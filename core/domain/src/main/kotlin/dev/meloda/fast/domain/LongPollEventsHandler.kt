@@ -230,8 +230,14 @@ class LongPollEventsHandler(
         }
     }
 
-    private fun <T : LongPollParsedEvent> emitEvent(eventType: LongPollEvent, event: T) {
-        listenersMap[eventType]?.forEach { it(event) }
+    /**
+     * Listeners are view models that keep their lists on the main thread, so events
+     * have to come there too: otherwise a list is changed while it is being read.
+     */
+    private suspend fun <T : LongPollParsedEvent> emitEvent(eventType: LongPollEvent, event: T) {
+        withContext(Dispatchers.Main) {
+            listenersMap[eventType]?.forEach { it(event) }
+        }
     }
 
     private fun <T : LongPollParsedEvent> registerListener(
