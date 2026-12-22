@@ -3,6 +3,7 @@ package dev.meloda.fast.messageshistory.presentation.attachments
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,11 +27,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
 import coil.imageLoader
@@ -58,6 +61,19 @@ fun File(
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // Telegram-like sizes in dp, independent of the system font scale.
+        val density = LocalDensity.current
+        val titleStyle = with(density) {
+            MaterialTheme.typography.bodyLarge.merge(
+                TextStyle(fontSize = 15.dp.toSp(), lineHeight = 18.dp.toSp())
+            )
+        }
+        val subtitleStyle = with(density) {
+            MaterialTheme.typography.bodyMedium.merge(
+                TextStyle(fontSize = 13.dp.toSp(), lineHeight = 16.dp.toSp())
+            )
+        }
+
         var errorLoading by remember {
             mutableStateOf(false)
         }
@@ -108,16 +124,30 @@ fun File(
                 contentScale = ContentScale.Crop
             )
         } else {
-            Text(
+            // Center the extension in the pill with a Box: a 36 dp line height alone
+            // leaves the text off-center because of font padding.
+            Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(24.dp))
                     .background(MaterialTheme.colorScheme.surfaceColorAtElevation(8.dp))
                     .size(width = 48.dp, height = 36.dp),
-                text = item.ext.uppercase(),
-                lineHeight = 36.sp,
-                textAlign = TextAlign.Center,
-                fontWeight = FontWeight.Medium
-            )
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = item.ext.uppercase(),
+                    style = subtitleStyle.merge(
+                        TextStyle(
+                            lineHeightStyle = LineHeightStyle(
+                                alignment = LineHeightStyle.Alignment.Center,
+                                trim = LineHeightStyle.Trim.Both
+                            )
+                        )
+                    ),
+                    textAlign = TextAlign.Center,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1
+                )
+            }
         }
 
         Spacer(modifier = Modifier.width(8.dp))
@@ -125,14 +155,15 @@ fun File(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = item.title,
-                style = MaterialTheme.typography.bodyLarge,
+                style = titleStyle,
+                fontWeight = FontWeight.Medium,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.MiddleEllipsis
             )
             LocalContentAlpha(alpha = ContentAlpha.medium) {
                 Text(
                     text = formattedSize,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = subtitleStyle,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
