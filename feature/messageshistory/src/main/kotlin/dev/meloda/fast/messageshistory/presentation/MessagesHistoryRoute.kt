@@ -4,6 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,13 +36,18 @@ fun MessagesHistoryRoute(
     val showKeyboard by viewModel.showKeyboard.collectAsStateWithLifecycle()
 
     // VK allows up to 10 attachments per message.
-    val pickPhotosLauncher = rememberLauncherForActivityResult(
+    val pickMediaLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(maxItems = 10)
-    ) { uris -> viewModel.onPhotosPicked(uris) }
+    ) { uris -> viewModel.onMediaPicked(uris) }
 
     val pickFilesLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
     ) { uris -> viewModel.onFilesPicked(uris) }
+
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onScreenVisibilityChanged(true)
+        onPauseOrDispose { viewModel.onScreenVisibilityChanged(false) }
+    }
 
     LaunchedEffect(navigationEvent) {
         val needToConsume = when (val navigation = navigationEvent) {
@@ -77,8 +83,8 @@ fun MessagesHistoryRoute(
         onPaginationConditionsMet = viewModel::onPaginationConditionsMet,
         onMessageInputChanged = viewModel::onMessageInputChanged,
         onPickPhotosClicked = {
-            pickPhotosLauncher.launch(
-                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            pickMediaLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
             )
         },
         onPickFilesClicked = { pickFilesLauncher.launch(arrayOf("*/*")) },
@@ -89,6 +95,7 @@ fun MessagesHistoryRoute(
         onMessageClicked = viewModel::onMessageClicked,
         onMessageLongClicked = viewModel::onMessageLongClicked,
         onPhotoClicked = onNavigateToPhotoViewer,
+        onFileClicked = viewModel::onFileClicked,
         onPinnedMessageClicked = viewModel::onPinnedMessageClicked,
         onUnpinMessageButtonClicked = viewModel::onUnpinMessageClicked,
         onEditSelectedMessageClicked = viewModel::onEditSelectedMessageClicked,

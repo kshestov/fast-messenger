@@ -3,6 +3,8 @@ package dev.meloda.fast.messageshistory
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.webkit.MimeTypeMap
 import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -26,6 +28,7 @@ import coil.imageLoader
 import coil.request.ImageRequest
 import com.conena.nanokt.collections.indexOfFirstOrNull
 import dev.meloda.fast.common.VkConstants
+import dev.meloda.fast.common.share.AttachmentKind
 import dev.meloda.fast.common.share.ShareInbox
 import dev.meloda.fast.common.extensions.getParcelableCompat
 import dev.meloda.fast.common.extensions.listenValue
@@ -60,6 +63,7 @@ import dev.meloda.fast.messageshistory.navigation.MessagesHistory
 import dev.meloda.fast.model.BaseError
 import dev.meloda.fast.model.LongPollParsedEvent
 import dev.meloda.fast.model.api.domain.FormatDataType
+import dev.meloda.fast.model.api.domain.VkFileDomain
 import dev.meloda.fast.model.api.domain.VkMessage
 import dev.meloda.fast.model.api.domain.VkPhotoDomain
 import dev.meloda.fast.network.VkErrorCode
@@ -123,6 +127,11 @@ class MessagesHistoryViewModelImpl(
     private var replyToCmId: Long? = null
 
     private var editMessage: VkMessage? = null
+
+    private val downloadingFileIds = mutableSetOf<Long>()
+
+    private var isScreenVisible = false
+    private var lastMarkedReadId = 0L
 
     private val uploadJobs = mutableMapOf<Long, Job>()
     private var nextAttachmentKey = 0L
@@ -346,9 +355,144 @@ class MessagesHistoryViewModelImpl(
         loadMessagesHistory(offset = 0)
     }
 
-    override fun onPhotosPicked(uris: List<Uri>) = addPendingAttachments(uris, isPhoto = true)
+    override fun onFileClicked(file: VkFileDomain) {
+        if (!downloadingFileIds.add(file.id)) return
 
-    override fun onFilesPicked(uris: List<Uri>) = addPendingAttachments(uris, isPhoto = false)
+        viewModelScope.launch {
+            val local = try {
+                withContext(Dispatchers.IO) { downloadDocument(file) }
+            } catch (_: Exception) {
+                null
+            } finally {
+                downloadingFileIds.remove(file.id)
+            }
+
+            if (local == null) {
+                Toast.makeText(
+                    applicationContext,
+                    R.string.file_download_failed,
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@launch
+            }
+
+            openDocument(local, file)
+        }
+    }
+
+    /**
+     * Downloads the document into the cache once and reuses it on the next tap.
+     * VK document URLs redirect to the storage server and need no token.
+     */
+    private fun downloadDocument(file: VkFileDomain): File {
+        val directory = File(applicationContext.cacheDir, "documents").apply { mkdirs() }
+        val safeTitle = file.title.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(100)
+        val name = if (safeTitle.endsWith(".${file.ext}", ignoreCase = true)) safeTitle
+        else "$safeTitle.${file.ext}"
+        val target = File(directory, "${file.ownerId}_${file.id}_$name")
+
+        if (target.exists() && target.length() > 0 &&
+            (file.size <= 0 || target.length() == file.size.toLong())
+        ) {
+            return target
+        }
+
+        // Called on the IO dispatcher: the toast has to be made on the main thread.
+        viewModelScope.launch {
+            Toast.makeText(applicationContext, R.string.file_downloading, Toast.LENGTH_SHORT).show()
+        }
+
+        val partial = File(directory, "${target.name}.part")
+        val connection = java.net.URL(file.url).openConnection() as java.net.HttpURLConnection
+        try {
+            connection.instanceFollowRedirects = true
+            connection.connectTimeout = 20_000
+            connection.readTimeout = 30_000
+            if (connection.responseCode !in 200..299) error("HTTP ${connection.responseCode}")
+            connection.inputStream.use { input ->
+                FileOutputStream(partial).use { output -> input.copyTo(output) }
+            }
+        } finally {
+            connection.disconnect()
+        }
+
+        if (!partial.renameTo(target)) error("Cannot save ${target.name}")
+        return target
+    }
+
+    private fun openDocument(local: File, file: VkFileDomain) {
+        val uri = FileProvider.getUriForFile(
+            applicationContext,
+            "${applicationContext.packageName}.provider",
+            local
+        )
+        val mimeType = MimeTypeMap.getSingleton()
+            .getMimeTypeFromExtension(file.ext.lowercase())
+            ?: "application/octet-stream"
+
+        val view = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, mimeType)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val chooser = Intent.createChooser(view, file.title)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        try {
+            applicationContext.startActivity(chooser)
+        } catch (_: Exception) {
+            Toast.makeText(
+                applicationContext,
+                R.string.file_no_app_to_open,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    override fun onScreenVisibilityChanged(isVisible: Boolean) {
+        isScreenVisible = isVisible
+        if (isVisible) markLatestIncomingAsRead()
+    }
+
+    /**
+     * Marks everything up to the latest incoming message as read, like opening the chat
+     * in the official app. Runs only while the chat is on screen, quietly: a failure
+     * here must not replace the chat with an error.
+     */
+    private fun markLatestIncomingAsRead() {
+        if (!isScreenVisible) return
+
+        val latest = messages.value
+            .filter { !it.isOut && it.id > 0 }
+            .maxByOrNull { it.id }
+            ?: return
+        if (latest.id <= lastMarkedReadId || latest.id <= screenState.value.convo.inRead) return
+
+        lastMarkedReadId = latest.id
+        messagesUseCase.markAsRead(
+            peerId = screenState.value.convoId,
+            startMessageId = latest.id
+        ).listenValue(viewModelScope) { state ->
+            state.processState(
+                error = { lastMarkedReadId = 0L },
+                success = {
+                    screenState.setValue { old ->
+                        old.copy(
+                            convo = old.convo.copy(
+                                inRead = maxOf(old.convo.inRead, latest.id),
+                                inReadCmId = maxOf(old.convo.inReadCmId, latest.cmId)
+                            )
+                        )
+                    }
+                    syncUiMessages()
+                }
+            )
+        }
+    }
+
+    /** Photos and videos from the gallery: the type of each file decides how it goes. */
+    override fun onMediaPicked(uris: List<Uri>) = addPendingAttachments(uris)
+
+    override fun onFilesPicked(uris: List<Uri>) =
+        addPendingAttachments(uris, kind = AttachmentKind.DOCUMENT)
 
     override fun onPendingAttachmentClicked(key: Long) {
         val attachment = screenState.value.attachments.firstOrNull { it.key == key } ?: return
@@ -377,22 +521,22 @@ class MessagesHistoryViewModelImpl(
             onMessageInputChanged(TextFieldValue(text, selection = TextRange(text.length)))
         }
 
-        val (photos, documents) = shared.files.partition { it.isPhoto }
-        addPendingAttachments(photos.map { Uri.parse(it.uri) }, isPhoto = true)
-        addPendingAttachments(documents.map { Uri.parse(it.uri) }, isPhoto = false)
+        addPendingAttachments(shared.files.map { Uri.parse(it.uri) })
     }
 
-    private fun addPendingAttachments(uris: List<Uri>, isPhoto: Boolean) {
+    /** [kind] forces the type; without it the MIME type of each file decides. */
+    private fun addPendingAttachments(uris: List<Uri>, kind: AttachmentKind? = null) {
         if (uris.isEmpty()) return
 
         val resolver = applicationContext.contentResolver
         val added = uris.map { uri ->
+            val mimeType = resolver.getType(uri)
             PendingAttachment(
                 key = nextAttachmentKey++,
                 uri = uri.toString(),
                 name = queryDisplayName(uri) ?: uri.lastPathSegment ?: "file",
-                mimeType = resolver.getType(uri),
-                isPhoto = isPhoto,
+                mimeType = mimeType,
+                kind = kind ?: AttachmentKind.of(mimeType),
                 uploaded = null,
                 isFailed = false
             )
@@ -422,15 +566,21 @@ class MessagesHistoryViewModelImpl(
 
             val state = try {
                 val peerId = screenState.value.convoId
-                if (attachment.isPhoto) {
-                    uploadAttachmentUseCase.uploadPhoto(
+                when (attachment.kind) {
+                    AttachmentKind.PHOTO -> uploadAttachmentUseCase.uploadPhoto(
                         peerId = peerId,
                         file = file,
                         fileName = attachment.name,
                         mimeType = attachment.mimeType
                     )
-                } else {
-                    uploadAttachmentUseCase.uploadDocument(
+
+                    AttachmentKind.VIDEO -> uploadAttachmentUseCase.uploadVideo(
+                        file = file,
+                        fileName = attachment.name,
+                        mimeType = attachment.mimeType
+                    )
+
+                    AttachmentKind.DOCUMENT -> uploadAttachmentUseCase.uploadDocument(
                         peerId = peerId,
                         file = file,
                         fileName = attachment.name,
@@ -853,6 +1003,8 @@ class MessagesHistoryViewModelImpl(
         messages.setValue { newMessages }
 
         syncUiMessages()
+
+        if (!message.isOut) markLatestIncomingAsRead()
     }
 
     private fun handleEditedMessage(event: LongPollParsedEvent.MessageEdited) {
@@ -1091,6 +1243,8 @@ class MessagesHistoryViewModelImpl(
                     this.messages.emit(fullMessages)
                     syncUiMessages()
                     canPaginate.setValue { itemsCountSufficient }
+
+                    if (offset == 0) markLatestIncomingAsRead()
                 }
             )
 

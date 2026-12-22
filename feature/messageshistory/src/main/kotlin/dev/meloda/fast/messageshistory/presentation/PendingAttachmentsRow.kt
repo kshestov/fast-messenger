@@ -1,5 +1,7 @@
 package dev.meloda.fast.messageshistory.presentation
 
+import android.media.MediaMetadataRetriever
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,17 +21,26 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import coil.compose.AsyncImage
+import dev.meloda.fast.common.share.AttachmentKind
 import dev.meloda.fast.messageshistory.model.PendingAttachment
 import dev.meloda.fast.ui.R
 
@@ -69,18 +80,23 @@ private fun PendingAttachmentItem(
 
     Box(
         modifier = Modifier
-            .size(width = if (attachment.isPhoto) ItemSize else ItemSize * 1.6f, height = ItemSize)
+            .size(
+                width = if (attachment.kind == AttachmentKind.DOCUMENT) ItemSize * 1.6f else ItemSize,
+                height = ItemSize
+            )
             .clip(ItemShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(onClick = onClick)
     ) {
-        if (attachment.isPhoto) {
+        if (attachment.kind == AttachmentKind.PHOTO) {
             AsyncImage(
                 model = attachment.uri,
                 contentDescription = attachment.name,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
+        } else if (attachment.kind == AttachmentKind.VIDEO) {
+            VideoThumbnail(uri = attachment.uri, contentDescription = attachment.name)
         } else {
             Column(
                 modifier = Modifier
@@ -154,6 +170,51 @@ private fun PendingAttachmentItem(
                 contentDescription = "Remove attachment",
                 tint = Color.White,
                 modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
+/** First frame of a local video with a play mark; Coil cannot decode video frames. */
+@Composable
+private fun VideoThumbnail(uri: String, contentDescription: String) {
+    val context = LocalContext.current
+    val frame by produceState<ImageBitmap?>(initialValue = null, uri) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                MediaMetadataRetriever().run {
+                    try {
+                        setDataSource(context, uri.toUri())
+                        getFrameAtTime(0)?.asImageBitmap()
+                    } finally {
+                        release()
+                    }
+                }
+            }.getOrNull()
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        frame?.let { bitmap ->
+            Image(
+                bitmap = bitmap,
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.45f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_play_arrow_fill_round_24),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(20.dp)
             )
         }
     }

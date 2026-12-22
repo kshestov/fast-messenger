@@ -4,9 +4,11 @@ import com.slack.eithernet.ApiResult
 import dev.meloda.fast.data.State
 import dev.meloda.fast.data.api.files.FilesRepository
 import dev.meloda.fast.data.api.photos.PhotosRepository
+import dev.meloda.fast.data.api.videos.VideosRepository
 import dev.meloda.fast.data.mapToState
 import dev.meloda.fast.model.api.domain.VkFileDomain
 import dev.meloda.fast.model.api.domain.VkPhotoDomain
+import dev.meloda.fast.model.api.domain.VkVideoDomain
 import dev.meloda.fast.model.api.requests.PhotosSaveMessagePhotoRequest
 import dev.meloda.fast.network.RestApiErrorDomain
 import dev.meloda.fast.network.VkErrorCode
@@ -20,7 +22,8 @@ import java.io.File
  */
 class UploadAttachmentUseCase(
     private val photosRepository: PhotosRepository,
-    private val filesRepository: FilesRepository
+    private val filesRepository: FilesRepository,
+    private val videosRepository: VideosRepository
 ) {
 
     suspend fun uploadPhoto(
@@ -76,6 +79,40 @@ class UploadAttachmentUseCase(
             .file
             ?.toDomain()
             ?: throw StepFailed(State.UNKNOWN_ERROR)
+    }
+
+    /**
+     * Video goes the other way round: video.save creates the video first and gives
+     * an upload URL, so the attachment is known before the file is sent.
+     */
+    suspend fun uploadVideo(
+        file: File,
+        fileName: String,
+        mimeType: String?
+    ): State<VkVideoDomain> = runSteps {
+        val saved = videosRepository.saveForMessage(name = fileName).orFail()
+        val uploaded = videosRepository.upload(
+            url = saved.uploadUrl,
+            file = file,
+            fileName = fileName,
+            mimeType = mimeType
+        ).orFail()
+
+        if (uploaded.error != null || uploaded.videoid == null) {
+            throw StepFailed(uploadError(uploaded.error))
+        }
+
+        VkVideoDomain(
+            id = saved.videoid,
+            ownerId = saved.ownerid,
+            images = emptyList(),
+            firstFrames = null,
+            accessKey = saved.accessKey,
+            title = saved.title ?: fileName,
+            views = 0,
+            duration = 0,
+            isShortVideo = false
+        )
     }
 
     private class StepFailed(val error: State.Error) : Exception()

@@ -309,8 +309,11 @@
     <string name="action_show_stacktrace">Показать стек-трейс</string>
     <string name="message_attachments_still_uploading">Дождись, пока файлы загрузятся</string>
     <string name="message_attachments_upload_failed">Не все файлы загрузились. Нажми на файл, чтобы повторить, или убери его</string>
-    <string name="attach_photo">Фото</string>
+    <string name="attach_photo">Фото или видео</string>
     <string name="attach_file">Файл</string>
     <string name="share_pick_chat_title">Выбери чат для отправки</string>
     <string name="share_pick_chat_files">Файлов: %1$d</string>
+    <string name="file_downloading">Скачиваю…</string>
+    <string name="file_download_failed">Не удалось скачать файл</string>
+    <string name="file_no_app_to_open">Нет приложения, чтобы открыть этот файл</string>
 </resources>

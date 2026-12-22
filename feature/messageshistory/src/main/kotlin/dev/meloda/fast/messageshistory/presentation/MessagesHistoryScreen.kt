@@ -1,5 +1,6 @@
 package dev.meloda.fast.messageshistory.presentation
 
+import dev.meloda.fast.model.api.domain.VkFileDomain
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutLinearInEasing
@@ -90,6 +91,7 @@ fun MessagesHistoryScreen(
     onMessageClicked: (Long) -> Unit = {},
     onMessageLongClicked: (Long) -> Unit = {},
     onPhotoClicked: (images: List<String>, index: Int) -> Unit = { _, _ -> },
+    onFileClicked: (VkFileDomain) -> Unit = {},
     onPinnedMessageClicked: (Long) -> Unit = {},
     onUnpinMessageButtonClicked: () -> Unit = {},
     onDeleteSelectedButtonClicked: () -> Unit = {},
@@ -257,6 +259,7 @@ fun MessagesHistoryScreen(
                 },
                 onMessageLongClicked = onMessageLongClicked,
                 onPhotoClicked = onPhotoClicked,
+                onFileClicked = onFileClicked,
                 onRequestMessageReply = onRequestReplyToMessage
             )
 

@@ -12,13 +12,8 @@ data class SharedContent(
     val text: String?
 ) {
     data class SharedFile(val uri: String, val mimeType: String?) {
-        /** VK takes these as photos; everything else goes as a document. */
-        val isPhoto: Boolean
-            get() = mimeType in PHOTO_MIME_TYPES
-    }
-
-    private companion object {
-        val PHOTO_MIME_TYPES = setOf("image/jpeg", "image/png", "image/gif", "image/webp")
+        val kind: AttachmentKind
+            get() = AttachmentKind.of(mimeType)
     }
 }
 

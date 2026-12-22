@@ -73,6 +73,7 @@ fun MessagesList(
     onMessageClicked: (Long) -> Unit = {},
     onMessageLongClicked: (Long) -> Unit = {},
     onPhotoClicked: (images: List<String>, index: Int) -> Unit = { _, _ -> },
+    onFileClicked: (VkFileDomain) -> Unit = {},
     onRequestMessageReply: (cmId: Long) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -105,11 +106,7 @@ fun MessagesList(
 //                        }
                 }
 
-                is VkFileDomain -> {
-                    context.startActivity(
-                        Intent(Intent.ACTION_VIEW, attachment.url.toUri())
-                    )
-                }
+                is VkFileDomain -> onFileClicked(attachment)
 
                 is VkLinkDomain -> {
                     context.startActivity(

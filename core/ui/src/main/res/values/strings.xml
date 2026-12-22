@@ -326,8 +326,11 @@
     <string name="action_show_stacktrace">Show stacktrace</string>
     <string name="message_attachments_still_uploading">Wait until the files are uploaded</string>
     <string name="message_attachments_upload_failed">Some files failed to upload. Tap a file to retry or remove it</string>
-    <string name="attach_photo">Photo</string>
+    <string name="attach_photo">Photo or video</string>
     <string name="attach_file">File</string>
     <string name="share_pick_chat_title">Pick a chat to send to</string>
     <string name="share_pick_chat_files">Files: %1$d</string>
+    <string name="file_downloading">Downloading…</string>
+    <string name="file_download_failed">Could not download the file</string>
+    <string name="file_no_app_to_open">No app can open this file</string>
 </resources>

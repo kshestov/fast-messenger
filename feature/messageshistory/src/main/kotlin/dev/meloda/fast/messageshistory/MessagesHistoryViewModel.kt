@@ -7,6 +7,7 @@ import dev.meloda.fast.messageshistory.model.MessageDialog
 import dev.meloda.fast.messageshistory.model.MessageNavigation
 import dev.meloda.fast.messageshistory.model.MessagesHistoryScreenState
 import dev.meloda.fast.model.BaseError
+import dev.meloda.fast.model.api.domain.VkFileDomain
 import dev.meloda.fast.model.api.domain.VkMessage
 import dev.meloda.fast.ui.model.vk.MessageUiItem
 import kotlinx.coroutines.flow.StateFlow
@@ -42,7 +43,7 @@ interface MessagesHistoryViewModel {
 
     fun onCloseButtonClicked()
     fun onRefresh()
-    fun onPhotosPicked(uris: List<Uri>)
+    fun onMediaPicked(uris: List<Uri>)
     fun onFilesPicked(uris: List<Uri>)
     fun onPendingAttachmentClicked(key: Long)
     fun onPendingAttachmentRemoved(key: Long)
@@ -72,6 +73,12 @@ interface MessagesHistoryViewModel {
     fun onRequestReplyToMessage(cmId: Long)
 
     fun onKeyboardShown()
+
+    /** Downloads the document and offers the apps that can open it. */
+    fun onFileClicked(file: VkFileDomain)
+
+    /** The chat is on screen (resumed) or not; incoming messages are read only while it is. */
+    fun onScreenVisibilityChanged(isVisible: Boolean)
 
     suspend fun loadMessageReadPeers(peerId: Long, cmId: Long): Int
 }
