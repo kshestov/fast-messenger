@@ -15,6 +15,7 @@ dependencies {
     api(projects.core.database)
 
     implementation(libs.retrofit)
+    implementation(libs.moshi.kotlin)
     implementation(libs.eithernet)
     implementation(libs.koin.android)
 }

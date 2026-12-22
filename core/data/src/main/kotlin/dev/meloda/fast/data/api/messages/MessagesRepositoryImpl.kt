@@ -2,6 +2,7 @@ package dev.meloda.fast.data.api.messages
 
 import com.slack.eithernet.ApiResult
 import dev.meloda.fast.common.VkConstants
+import dev.meloda.fast.data.ResponseSnapshots
 import dev.meloda.fast.data.VkGroupsMap
 import dev.meloda.fast.data.VkMemoryCache
 import dev.meloda.fast.data.VkUsersMap
@@ -37,6 +38,7 @@ import dev.meloda.fast.model.api.requests.MessagesRemoveChatUserRequest
 import dev.meloda.fast.model.api.requests.MessagesSendRequest
 import dev.meloda.fast.model.api.requests.MessagesUnpinMessageRequest
 import dev.meloda.fast.model.api.responses.MessagesGetConvoMembersResponse
+import dev.meloda.fast.model.api.responses.MessagesGetHistoryResponse
 import dev.meloda.fast.model.api.responses.MessagesGetReadPeersResponse
 import dev.meloda.fast.model.api.responses.MessagesSendResponse
 import dev.meloda.fast.network.RestApiErrorDomain
@@ -52,7 +54,8 @@ class MessagesRepositoryImpl(
     private val messageDao: MessageDao,
     private val userDao: UserDao,
     private val groupDao: GroupDao,
-    private val convoDao: ConvoDao
+    private val convoDao: ConvoDao,
+    private val snapshots: ResponseSnapshots
 ) : MessagesRepository {
 
     override suspend fun getHistory(
@@ -74,62 +77,89 @@ class MessagesRepositoryImpl(
             successMapper = { apiResponse ->
                 val response = apiResponse.requireResponse()
 
-                val profilesList = response.profiles.orEmpty().map(VkUserData::mapToDomain)
-                val groupsList = response.groups.orEmpty().map(VkGroupData::mapToDomain)
-                val contactsList = response.contacts.orEmpty().map(VkContactData::mapToDomain)
-
-                val usersMap = VkUsersMap.forUsers(profilesList)
-                val groupsMap = VkGroupsMap.forGroups(groupsList)
-
-                VkMemoryCache.appendUsers(profilesList)
-                VkMemoryCache.appendGroups(groupsList)
-                VkMemoryCache.appendContacts(contactsList)
-
-                val messages = response.items.map { item ->
-                    item.asDomain().let { message ->
-                        message.copy(
-                            user = usersMap.messageUser(message),
-                            group = groupsMap.messageGroup(message),
-                            actionUser = usersMap.messageActionUser(message),
-                            actionGroup = groupsMap.messageActionGroup(message),
-                            replyMessage = message.replyMessage.let { replyMessage ->
-                                replyMessage?.copy(
-                                    user = usersMap.messageUser(replyMessage),
-                                    group = groupsMap.messageGroup(replyMessage),
-                                    actionUser = usersMap.messageActionUser(replyMessage),
-                                    actionGroup = groupsMap.messageActionGroup(replyMessage),
-                                )
-                            }
-                        ).also { VkMemoryCache[message.id] = it }
-                    }
-                }
-
-                val convos = response.convos.orEmpty().map { item ->
-                    val message = messages.firstOrNull { it.id == item.lastMessageId }
-                    item.asDomain(message)
-                        .let { convo ->
-                            convo.copy(
-                                user = usersMap.convoUser(convo),
-                                group = groupsMap.convoGroup(convo)
-                            ).also { VkMemoryCache[convo.id] = it }
-                        }
-                }
+                val info = mapHistoryResponse(response)
 
                 launch(Dispatchers.IO) {
-                    convoDao.insertAll(convos.map(VkConvo::asEntity))
-                    messageDao.insertAll(messages.map(VkMessage::asEntity))
-                    userDao.insertAll(profilesList.map(VkUser::asEntity))
-                    groupDao.insertAll(groupsList.map(VkGroupDomain::asEntity))
+                    if (offset == null || offset == 0) {
+                        snapshots.save(
+                            key = historyKey(convoId),
+                            value = response,
+                            type = MessagesGetHistoryResponse::class.java
+                        )
+                    }
+
+                    convoDao.insertAll(info.convos.map(VkConvo::asEntity))
+                    messageDao.insertAll(info.messages.map(VkMessage::asEntity))
+                    userDao.insertAll(
+                        response.profiles.orEmpty().map { it.mapToDomain().asEntity() }
+                    )
+                    groupDao.insertAll(
+                        response.groups.orEmpty().map { it.mapToDomain().asEntity() }
+                    )
                 }
 
-                MessagesHistoryInfo(
-                    messages = messages,
-                    convos = convos
-                )
+                info
             },
             errorMapper = { error ->
                 error?.toDomain()
             }
+        )
+    }
+
+    override suspend fun getCachedHistory(
+        convoId: Long
+    ): MessagesHistoryInfo? = withContext(Dispatchers.IO) {
+        snapshots.load(historyKey(convoId), MessagesGetHistoryResponse::class.java)
+            ?.let(::mapHistoryResponse)
+    }
+
+    private fun historyKey(convoId: Long) = "history:$convoId"
+
+    private fun mapHistoryResponse(response: MessagesGetHistoryResponse): MessagesHistoryInfo {
+        val profilesList = response.profiles.orEmpty().map(VkUserData::mapToDomain)
+        val groupsList = response.groups.orEmpty().map(VkGroupData::mapToDomain)
+        val contactsList = response.contacts.orEmpty().map(VkContactData::mapToDomain)
+
+        val usersMap = VkUsersMap.forUsers(profilesList)
+        val groupsMap = VkGroupsMap.forGroups(groupsList)
+
+        VkMemoryCache.appendUsers(profilesList)
+        VkMemoryCache.appendGroups(groupsList)
+        VkMemoryCache.appendContacts(contactsList)
+
+        val messages = response.items.map { item ->
+            item.asDomain().let { message ->
+                message.copy(
+                    user = usersMap.messageUser(message),
+                    group = groupsMap.messageGroup(message),
+                    actionUser = usersMap.messageActionUser(message),
+                    actionGroup = groupsMap.messageActionGroup(message),
+                    replyMessage = message.replyMessage.let { replyMessage ->
+                        replyMessage?.copy(
+                            user = usersMap.messageUser(replyMessage),
+                            group = groupsMap.messageGroup(replyMessage),
+                            actionUser = usersMap.messageActionUser(replyMessage),
+                            actionGroup = groupsMap.messageActionGroup(replyMessage),
+                        )
+                    }
+                ).also { VkMemoryCache[message.id] = it }
+            }
+        }
+
+        val convos = response.convos.orEmpty().map { item ->
+            val message = messages.firstOrNull { it.id == item.lastMessageId }
+            item.asDomain(message)
+                .let { convo ->
+                    convo.copy(
+                        user = usersMap.convoUser(convo),
+                        group = groupsMap.convoGroup(convo)
+                    ).also { VkMemoryCache[convo.id] = it }
+                }
+        }
+
+        return MessagesHistoryInfo(
+            messages = messages,
+            convos = convos
         )
     }
 

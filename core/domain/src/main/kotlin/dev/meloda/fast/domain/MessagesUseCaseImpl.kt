@@ -34,6 +34,9 @@ class MessagesUseCaseImpl(
         ).mapToState()
     }
 
+    override suspend fun getCachedHistory(convoId: Long): MessagesHistoryInfo? =
+        repository.getCachedHistory(convoId)
+
     override fun getById(
         peerCmIds: List<Long>?,
         peerId: Long?,

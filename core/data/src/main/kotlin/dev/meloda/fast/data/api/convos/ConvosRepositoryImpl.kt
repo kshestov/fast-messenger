@@ -2,6 +2,7 @@ package dev.meloda.fast.data.api.convos
 
 import com.slack.eithernet.ApiResult
 import dev.meloda.fast.common.VkConstants
+import dev.meloda.fast.data.ResponseSnapshots
 import dev.meloda.fast.data.VkGroupsMap
 import dev.meloda.fast.data.VkMemoryCache
 import dev.meloda.fast.data.VkUsersMap
@@ -20,6 +21,7 @@ import dev.meloda.fast.model.api.domain.VkMessage
 import dev.meloda.fast.model.api.domain.VkUser
 import dev.meloda.fast.model.api.domain.asEntity
 import dev.meloda.fast.model.api.requests.ConvosGetRequest
+import dev.meloda.fast.model.api.responses.ConvosGetResponse
 import dev.meloda.fast.network.RestApiErrorDomain
 import dev.meloda.fast.network.mapApiDefault
 import dev.meloda.fast.network.mapApiResult
@@ -33,7 +35,8 @@ class ConvosRepositoryImpl(
     private val messageDao: MessageDao,
     private val userDao: UserDao,
     private val groupDao: GroupDao,
-    private val convoDao: ConvoDao
+    private val convoDao: ConvoDao,
+    private val snapshots: ResponseSnapshots
 ) : ConvosRepository {
 
     override suspend fun storeConvos(convos: List<VkConvo>) {
@@ -58,47 +61,26 @@ class ConvosRepositoryImpl(
             successMapper = { apiResponse ->
                 val response = apiResponse.requireResponse()
 
-                val profilesList = response.profiles.orEmpty().map(VkUserData::mapToDomain)
-                val groupsList = response.groups.orEmpty().map(VkGroupData::mapToDomain)
-                val contactsList = response.contacts.orEmpty().map(VkContactData::mapToDomain)
-
-                val usersMap = VkUsersMap.forUsers(profilesList)
-                val groupsMap = VkGroupsMap.forGroups(groupsList)
-
-                VkMemoryCache.appendUsers(profilesList)
-                VkMemoryCache.appendGroups(groupsList)
-                VkMemoryCache.appendContacts(contactsList)
-
-                val convos = response.items.map { item ->
-                    val lastMessage = item.lastMessage?.asDomain()?.let { message ->
-                        message.copy(
-                            user = usersMap.messageUser(message),
-                            group = groupsMap.messageGroup(message),
-                            actionUser = usersMap.messageActionUser(message),
-                            actionGroup = groupsMap.messageActionGroup(message),
-                            replyMessage = message.replyMessage?.copy(
-                                user = usersMap.messageUser(message),
-                                group = groupsMap.messageGroup(message),
-                                actionUser = usersMap.messageActionUser(message),
-                                actionGroup = groupsMap.messageActionGroup(message),
-                            )
-                        ).also { VkMemoryCache[message.id] = it }
-                    }
-                    item.convo.asDomain(lastMessage).let { convo ->
-                        convo.copy(
-                            user = usersMap.convoUser(convo),
-                            group = groupsMap.convoGroup(convo)
-                        ).also { VkMemoryCache[convo.id] = it }
-                    }
-                }
-
+                val convos = mapConvosResponse(response)
                 val messages = convos.mapNotNull(VkConvo::lastMessage)
 
                 launch(Dispatchers.IO) {
+                    if (offset == null || offset == 0) {
+                        snapshots.save(
+                            key = convosKey(filter),
+                            value = response,
+                            type = ConvosGetResponse::class.java
+                        )
+                    }
+
                     convoDao.insertAll(convos.map(VkConvo::asEntity))
                     messageDao.insertAll(messages.map(VkMessage::asEntity))
-                    userDao.insertAll(profilesList.map(VkUser::asEntity))
-                    groupDao.insertAll(groupsList.map(VkGroupDomain::asEntity))
+                    userDao.insertAll(
+                        response.profiles.orEmpty().map { it.mapToDomain().asEntity() }
+                    )
+                    groupDao.insertAll(
+                        response.groups.orEmpty().map { it.mapToDomain().asEntity() }
+                    )
                 }
 
                 convos
@@ -107,6 +89,51 @@ class ConvosRepositoryImpl(
                 error?.toDomain()
             }
         )
+    }
+
+    override suspend fun getCachedConvos(
+        filter: ConvosFilter
+    ): List<VkConvo>? = withContext(Dispatchers.IO) {
+        snapshots.load(convosKey(filter), ConvosGetResponse::class.java)
+            ?.let(::mapConvosResponse)
+    }
+
+    private fun convosKey(filter: ConvosFilter) = "convos:${filter.name}"
+
+    private fun mapConvosResponse(response: ConvosGetResponse): List<VkConvo> {
+        val profilesList = response.profiles.orEmpty().map(VkUserData::mapToDomain)
+        val groupsList = response.groups.orEmpty().map(VkGroupData::mapToDomain)
+        val contactsList = response.contacts.orEmpty().map(VkContactData::mapToDomain)
+
+        val usersMap = VkUsersMap.forUsers(profilesList)
+        val groupsMap = VkGroupsMap.forGroups(groupsList)
+
+        VkMemoryCache.appendUsers(profilesList)
+        VkMemoryCache.appendGroups(groupsList)
+        VkMemoryCache.appendContacts(contactsList)
+
+        return response.items.map { item ->
+            val lastMessage = item.lastMessage?.asDomain()?.let { message ->
+                message.copy(
+                    user = usersMap.messageUser(message),
+                    group = groupsMap.messageGroup(message),
+                    actionUser = usersMap.messageActionUser(message),
+                    actionGroup = groupsMap.messageActionGroup(message),
+                    replyMessage = message.replyMessage?.copy(
+                        user = usersMap.messageUser(message),
+                        group = groupsMap.messageGroup(message),
+                        actionUser = usersMap.messageActionUser(message),
+                        actionGroup = groupsMap.messageActionGroup(message),
+                    )
+                ).also { VkMemoryCache[message.id] = it }
+            }
+            item.convo.asDomain(lastMessage).let { convo ->
+                convo.copy(
+                    user = usersMap.convoUser(convo),
+                    group = groupsMap.convoGroup(convo)
+                ).also { VkMemoryCache[convo.id] = it }
+            }
+        }
     }
 
     override suspend fun getConvosById(

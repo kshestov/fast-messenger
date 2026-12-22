@@ -22,6 +22,7 @@ import dev.meloda.fast.data.api.users.UsersRepository
 import dev.meloda.fast.data.api.users.UsersRepositoryImpl
 import dev.meloda.fast.data.api.videos.VideosRepository
 import dev.meloda.fast.data.db.AccountsRepository
+import dev.meloda.fast.data.ResponseSnapshots
 import dev.meloda.fast.data.db.AccountsRepositoryImpl
 import dev.meloda.fast.data.interceptor.TokenRefreshInterceptor
 import dev.meloda.fast.database.di.databaseModule
@@ -39,6 +40,8 @@ val dataModule = module {
         dataStoreModule,
         networkModule,
     )
+
+    singleOf(::ResponseSnapshots)
 
     singleOf(::AccountRepositoryImpl) bind AccountRepository::class
 

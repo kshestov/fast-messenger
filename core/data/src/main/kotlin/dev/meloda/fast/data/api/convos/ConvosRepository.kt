@@ -15,6 +15,9 @@ interface ConvosRepository {
         filter: ConvosFilter
     ): ApiResult<List<VkConvo>, RestApiErrorDomain>
 
+    /** The first page saved after the last successful load, or null if there is none. */
+    suspend fun getCachedConvos(filter: ConvosFilter): List<VkConvo>?
+
     suspend fun getConvosById(
         peerIds: List<Long>,
         extended: Boolean? = null,

@@ -6,8 +6,10 @@ import androidx.room.TypeConverters
 import dev.meloda.fast.database.dao.ConvoDao
 import dev.meloda.fast.database.dao.GroupDao
 import dev.meloda.fast.database.dao.MessageDao
+import dev.meloda.fast.database.dao.ResponseSnapshotDao
 import dev.meloda.fast.database.dao.UserDao
 import dev.meloda.fast.database.typeconverters.Converters
+import dev.meloda.fast.model.database.ResponseSnapshotEntity
 import dev.meloda.fast.model.database.VkConvoEntity
 import dev.meloda.fast.model.database.VkGroupEntity
 import dev.meloda.fast.model.database.VkMessageEntity
@@ -18,10 +20,11 @@ import dev.meloda.fast.model.database.VkUserEntity
         VkUserEntity::class,
         VkGroupEntity::class,
         VkMessageEntity::class,
-        VkConvoEntity::class
+        VkConvoEntity::class,
+        ResponseSnapshotEntity::class
     ],
 
-    version = 13
+    version = 14
 )
 @TypeConverters(Converters::class)
 abstract class CacheDatabase : RoomDatabase() {
@@ -29,4 +32,5 @@ abstract class CacheDatabase : RoomDatabase() {
     abstract fun groupDao(): GroupDao
     abstract fun messageDao(): MessageDao
     abstract fun convoDao(): ConvoDao
+    abstract fun responseSnapshotDao(): ResponseSnapshotDao
 }

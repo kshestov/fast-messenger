@@ -15,6 +15,8 @@ interface ConvoUseCase : BaseUseCase {
         filter: ConvosFilter
     ): Flow<State<List<VkConvo>>>
 
+    suspend fun getCachedConvos(filter: ConvosFilter): List<VkConvo>?
+
     fun getById(
         peerIds: List<Long>,
         extended: Boolean? = null,

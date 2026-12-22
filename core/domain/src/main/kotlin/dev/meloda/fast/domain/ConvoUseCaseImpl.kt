@@ -31,6 +31,9 @@ class ConvoUseCaseImpl(
         ).mapToState()
     }
 
+    override suspend fun getCachedConvos(filter: ConvosFilter): List<VkConvo>? =
+        repository.getCachedConvos(filter)
+
     override fun getById(
         peerIds: List<Long>,
         extended: Boolean?,

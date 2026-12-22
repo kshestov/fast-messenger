@@ -24,6 +24,7 @@ val databaseModule = module {
     single { cacheDB().groupDao() }
     single { cacheDB().messageDao() }
     single { cacheDB().convoDao() }
+    single { cacheDB().responseSnapshotDao() }
 }
 
 private fun Scope.cacheDB(): CacheDatabase = get()

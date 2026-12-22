@@ -58,6 +58,7 @@ import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
+import dev.meloda.fast.model.BaseError
 import dev.meloda.fast.common.model.NetworkState
 import dev.meloda.fast.convos.model.ConvoIntent
 import dev.meloda.fast.convos.model.ConvosScreenState
@@ -296,7 +297,13 @@ fun ConvosScreen(
     ) { padding ->
         when {
             // TODO: 30.05.2026, Danil Nikolaev: move to UI State
-            screenState.error != null -> {
+            // A list shown from the cache stays on screen when the network
+            // fails; only a lost session or blocked account replaces it.
+            screenState.error != null && (
+                    screenState.convos.isEmpty() ||
+                            screenState.error is BaseError.SessionExpired ||
+                            screenState.error is BaseError.AccountBlocked
+                    ) -> {
                 VkErrorView(
                     baseError = screenState.error,
                     onButtonClick = { handleIntent(ConvoIntent.ErrorActionButtonClick) }

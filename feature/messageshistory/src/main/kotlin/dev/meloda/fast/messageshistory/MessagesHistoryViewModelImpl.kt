@@ -138,11 +138,15 @@ class MessagesHistoryViewModelImpl(
 
     private var formatData = VkMessage.FormatData("1", emptyList())
 
+    /** Set once the network has answered, so a late cache read can't overwrite it. */
+    private var historyLoadedFromNetwork = false
+
     init {
         val arguments = MessagesHistory.from(savedStateHandle).arguments
 
         screenState.setValue { old -> old.copy(convoId = arguments.convoId) }
 
+        showCachedHistory()
         loadConvo()
         loadMessagesHistory()
         takeSharedContent()
@@ -1212,6 +1216,42 @@ class MessagesHistoryViewModelImpl(
         }
     }
 
+    /**
+     * Shows the messages and the chat header saved by the last visit while the
+     * network loads the fresh ones, which then replace them.
+     */
+    private fun showCachedHistory() {
+        val convoId = screenState.value.convoId
+
+        VkMemoryCache.getConvo(convoId)?.let { convo ->
+            if (screenState.value.title.isEmpty()) {
+                screenState.setValue { old ->
+                    old.copy(
+                        convo = convo,
+                        title = convo.extractTitle(
+                            useContactName = AppSettings.General.useContactNames,
+                            resources = resourceProvider.resources
+                        ),
+                        avatar = convo.extractAvatar()
+                    )
+                }
+            }
+        }
+
+        viewModelScope.launch {
+            val cached = messagesUseCase.getCachedHistory(convoId)?.messages
+            if (cached.isNullOrEmpty() ||
+                historyLoadedFromNetwork ||
+                messages.value.isNotEmpty()
+            ) {
+                return@launch
+            }
+
+            messages.emit(cached.sorted())
+            syncUiMessages()
+        }
+    }
+
     private fun loadMessagesHistory(offset: Int = currentOffset.value) {
         messagesUseCase.getMessagesHistory(
             convoId = screenState.value.convoId,
@@ -1221,6 +1261,8 @@ class MessagesHistoryViewModelImpl(
             state.processState(
                 error = ::handleError,
                 success = { response ->
+                    historyLoadedFromNetwork = true
+
                     val messages = response.messages
                     val fullMessages = if (offset == 0) {
                         messages

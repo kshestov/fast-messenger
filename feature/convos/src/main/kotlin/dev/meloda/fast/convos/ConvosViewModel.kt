@@ -46,6 +46,7 @@ import dev.meloda.fast.common.buildImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.launch
 
 @Immutable
 class ConvosViewModel(
@@ -76,7 +77,11 @@ class ConvosViewModel(
 
     private val interactionsTimers = hashMapOf<Long, InteractionJob?>()
 
+    /** Set once the network has answered, so a late cache read can't overwrite it. */
+    private var loadedFromNetwork = false
+
     init {
+        showCachedConvos()
         loadConvos()
 
         eventsHandler.onMessageNew(::handleNewMessage)
@@ -281,6 +286,19 @@ class ConvosViewModel(
         }
     }
 
+    /** Shows the list saved by the last launch while the network one loads. */
+    private fun showCachedConvos() {
+        viewModelScope.launch {
+            val cached = convoUseCase.getCachedConvos(filter)
+            if (cached.isNullOrEmpty() || loadedFromNetwork || convos.isNotEmpty()) {
+                return@launch
+            }
+
+            replaceConvos(cached)
+            syncUiConvos()
+        }
+    }
+
     private fun loadConvos(offset: Int = currentOffset) {
         convoUseCase.getConvos(
             count = LOAD_COUNT,
@@ -292,6 +310,8 @@ class ConvosViewModel(
                     screenState.updateValue { copy(error = VkUtils.parseError(error)) }
                 },
                 success = { response ->
+                    loadedFromNetwork = true
+
                     val newConvos = if (offset == 0) {
                         response
                     } else {

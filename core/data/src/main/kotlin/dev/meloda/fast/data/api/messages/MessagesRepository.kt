@@ -20,6 +20,9 @@ interface MessagesRepository {
         count: Int?
     ): ApiResult<MessagesHistoryInfo, RestApiErrorDomain>
 
+    /** The newest page saved after the last successful load, or null if there is none. */
+    suspend fun getCachedHistory(convoId: Long): MessagesHistoryInfo?
+
     suspend fun getById(
         peerCmIds: List<Long>?,
         peerId: Long?,

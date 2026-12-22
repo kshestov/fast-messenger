@@ -19,6 +19,8 @@ interface MessagesUseCase : BaseUseCase {
         offset: Int?
     ): Flow<State<MessagesHistoryInfo>>
 
+    suspend fun getCachedHistory(convoId: Long): MessagesHistoryInfo?
+
     fun getById(
         peerCmIds: List<Long>?,
         peerId: Long?,

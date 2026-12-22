@@ -298,7 +298,13 @@ fun MessagesHistoryScreen(
                     Loader(modifier = Modifier.align(Alignment.Center))
                 }
 
-                baseError != null -> {
+                // Messages shown from the cache stay on screen when the network
+                // fails; only a lost session or blocked account replaces them.
+                baseError != null && (
+                        messages.values.isEmpty() ||
+                                baseError is BaseError.SessionExpired ||
+                                baseError is BaseError.AccountBlocked
+                        ) -> {
                     VkErrorView(baseError = baseError)
                 }
             }
