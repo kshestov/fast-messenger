@@ -91,7 +91,8 @@ interface MessagesRepository {
         attachments: List<VkAttachment>? = null,
         notParseLinks: Boolean = false,
         keepSnippets: Boolean = true,
-        keepForwardedMessages: Boolean = true
+        keepForwardedMessages: Boolean = true,
+        formatData: VkMessage.FormatData? = null
     ): ApiResult<Int, RestApiErrorDomain>
 
     suspend fun getChat(

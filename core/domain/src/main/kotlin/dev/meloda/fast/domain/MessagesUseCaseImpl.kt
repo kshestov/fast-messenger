@@ -70,6 +70,22 @@ class MessagesUseCaseImpl(
         ).mapToState()
     }
 
+    override fun editMessage(
+        peerId: Long,
+        cmId: Long,
+        message: String?,
+        attachments: List<VkAttachment>?,
+        formatData: VkMessage.FormatData?
+    ): Flow<State<Int>> = flowNewState {
+        repository.edit(
+            peerId = peerId,
+            cmId = cmId,
+            message = message,
+            attachments = attachments,
+            formatData = formatData
+        ).mapToState()
+    }
+
     override fun markAsRead(
         peerId: Long,
         startMessageId: Long

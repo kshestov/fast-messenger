@@ -163,7 +163,8 @@ data class MessagesEditRequest(
     val attachments: List<VkAttachment>?,
     val notParseLinks: Boolean,
     val keepSnippets: Boolean,
-    val keepForwardedMessages: Boolean
+    val keepForwardedMessages: Boolean,
+    val formatData: VkMessage.FormatData? = null
 ) {
 
     val map: Map<String, String>
@@ -179,13 +180,17 @@ data class MessagesEditRequest(
             lat?.let { this["lat"] = it.toString() }
             long?.let { this["long"] = it.toString() }
 
-            // TODO: 05/05/2024, Danil Nikolaev: add attachments
-//            attachments?.let {
-//                val attachments =
-//                    if (it.isEmpty()) ""
-//                    else it.joinToString() { it.asString() }
-//                this["attachment"] = attachments
-//            }
+            // messages.edit replaces the attachments, so the current ones are sent again.
+            attachments?.takeIf { it.isNotEmpty() }?.let { list ->
+                this["attachment"] = list.joinToString(separator = ",") { it.toString() }
+            }
+            formatData?.let {
+                this["format_data"] = "{\"version\":\"${formatData.version}\",\"items\":[" +
+                        formatData.items.joinToString(separator = ", ") { item ->
+                            "{\"type\":\"${item.type}\",\"offset\":${item.offset},\"length\":${item.length}}"
+                        } +
+                        "]}"
+            }
         }
 
 }

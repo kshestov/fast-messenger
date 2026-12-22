@@ -364,7 +364,8 @@ class MessagesRepositoryImpl(
         attachments: List<VkAttachment>?,
         notParseLinks: Boolean,
         keepSnippets: Boolean,
-        keepForwardedMessages: Boolean
+        keepForwardedMessages: Boolean,
+        formatData: VkMessage.FormatData?
     ): ApiResult<Int, RestApiErrorDomain> = withContext(Dispatchers.IO) {
         val requestModel = MessagesEditRequest(
             peerId = peerId,
@@ -376,7 +377,8 @@ class MessagesRepositoryImpl(
             attachments = attachments,
             notParseLinks = notParseLinks,
             keepSnippets = keepSnippets,
-            keepForwardedMessages = keepForwardedMessages
+            keepForwardedMessages = keepForwardedMessages,
+            formatData = formatData
         )
 
         messagesService.edit(requestModel.map).mapApiDefault()

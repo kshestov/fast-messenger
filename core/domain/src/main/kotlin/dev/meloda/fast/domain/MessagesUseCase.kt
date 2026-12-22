@@ -42,6 +42,14 @@ interface MessagesUseCase : BaseUseCase {
         startMessageId: Long
     ): Flow<State<Int>>
 
+    fun editMessage(
+        peerId: Long,
+        cmId: Long,
+        message: String?,
+        attachments: List<VkAttachment>?,
+        formatData: VkMessage.FormatData?
+    ): Flow<State<Int>>
+
     fun getHistoryAttachments(
         peerId: Long,
         count: Int? = null,

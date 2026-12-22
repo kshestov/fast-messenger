@@ -794,6 +794,8 @@ class MessagesHistoryViewModelImpl(
         editMessage = messageToEdit
 
         lastMessageText = screenState.value.message.text
+        // Keep the message's bold/italic/links while it is edited.
+        formatData = messageToEdit.formatData ?: VkMessage.FormatData("1", emptyList())
 
         var newState = screenState.value.copy(
             message = TextFieldValue(
@@ -817,6 +819,9 @@ class MessagesHistoryViewModelImpl(
 
     private fun stopEditMessage() {
         val lastText = lastMessageText.orEmpty().trim()
+        editMessage = null
+        replyToCmId = null
+        formatData = VkMessage.FormatData("1", emptyList())
 
         screenState.setValue { old ->
             old.copy(
@@ -1434,9 +1439,14 @@ class MessagesHistoryViewModelImpl(
     }
 
     private fun editCurrentEditMessage() {
-        replyToCmId = null
+        val original = editMessage ?: return
+        // trimEnd only: trimming the start would shift the format_data offsets.
+        val newText = screenState.value.message.text.trimEnd()
+        val newFormatData = formatData.takeIf { it.items.isNotEmpty() }
 
-        val newText = screenState.value.message.text
+        replyToCmId = null
+        editMessage = null
+        formatData = VkMessage.FormatData("1", emptyList())
 
         val lastText = lastMessageText.orEmpty().trim()
 
@@ -1449,23 +1459,49 @@ class MessagesHistoryViewModelImpl(
                 ),
                 actionMode = if (lastText.isBlank()) ActionMode.RECORD_AUDIO
                 else ActionMode.SEND,
-
-                // TODO: 13/03/2026, Danil Nikolaev: save last reply
                 replyTitle = null,
                 replyText = null
             )
         }
 
+        val unchanged = newText == original.text.orEmpty().trimEnd() &&
+                newFormatData == original.formatData?.takeIf { it.items.isNotEmpty() }
+        if (unchanged) {
+            syncUiMessages()
+            return
+        }
+
+        // Show the new text right away; roll back if VK refuses the edit.
+        replaceMessage(original.copy(text = newText, formatData = newFormatData))
+
+        messagesUseCase.editMessage(
+            peerId = original.peerId,
+            cmId = original.cmId,
+            message = newText.ifBlank { null },
+            attachments = original.attachments,
+            formatData = newFormatData
+        ).listenValue(viewModelScope) { state ->
+            state.processState(
+                success = {},
+                error = { error ->
+                    replaceMessage(original)
+                    val reason = (error as? State.Error.ApiError)?.errorMessage
+                    Toast.makeText(
+                        applicationContext,
+                        reason ?: resourceProvider.resources.getString(R.string.message_edit_failed),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            )
+        }
+    }
+
+    private fun replaceMessage(message: VkMessage) {
+        val newMessages = messages.value.toMutableList()
+        val index = newMessages.indexOfFirstOrNull { it.cmId == message.cmId } ?: return
+        newMessages[index] = message
+        messages.setValue { newMessages }
         syncUiMessages()
-
-        // TODO: 13/03/2026, Danil Nikolaev: actually edit message
-
-        val newMessage = editMessage?.copy(
-            replyMessage = if (replyToCmId == null) null else editMessage?.replyMessage,
-            text = newText
-        ) ?: return
-
-        // TODO: 13/03/2026, Danil Nikolaev: check if message is exact same, then do not edit
     }
 
     private fun markAsImportant(
