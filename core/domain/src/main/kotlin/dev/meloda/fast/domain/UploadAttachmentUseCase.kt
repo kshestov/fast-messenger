@@ -10,6 +10,7 @@ import dev.meloda.fast.model.api.domain.VkFileDomain
 import dev.meloda.fast.model.api.domain.VkPhotoDomain
 import dev.meloda.fast.model.api.domain.VkVideoDomain
 import dev.meloda.fast.model.api.requests.PhotosSaveMessagePhotoRequest
+import dev.meloda.fast.model.api.responses.PhotosUploadPhotoResponse
 import dev.meloda.fast.network.RestApiErrorDomain
 import dev.meloda.fast.network.VkErrorCode
 import java.io.File
@@ -32,18 +33,31 @@ class UploadAttachmentUseCase(
         fileName: String,
         mimeType: String?
     ): State<VkPhotoDomain> = runSteps {
-        val server = photosRepository.getMessagesUploadServer(peerId).orFail()
-        val uploaded = photosRepository.uploadPhoto(
-            url = server.uploadUrl,
-            file = file,
-            fileName = fileName,
-            mimeType = mimeType
-        ).orFail()
+        // The upload server now and then answers 200 with an empty "photo" and no
+        // error, about one upload in five; the same file goes through on a retry.
+        var attempt = 0
+        var uploaded: PhotosUploadPhotoResponse
+        while (true) {
+            attempt++
+            val server = photosRepository.getMessagesUploadServer(peerId).orFail()
+            uploaded = photosRepository.uploadPhoto(
+                url = server.uploadUrl,
+                file = file,
+                fileName = fileName,
+                mimeType = mimeType
+            ).orFail()
 
-        val photo = uploaded.photo
-        if (uploaded.server == null || uploaded.hash == null || photo.isNullOrBlank() || photo == "[]") {
-            throw StepFailed(uploadError(uploaded.error))
+            val photo = uploaded.photo
+            val accepted = uploaded.server != null && uploaded.hash != null &&
+                    !photo.isNullOrBlank() && photo != "[]"
+            if (accepted) break
+
+            if (uploaded.error != null || attempt >= PHOTO_UPLOAD_ATTEMPTS) {
+                throw StepFailed(uploadError(uploaded.error))
+            }
         }
+
+        val photo = uploaded.photo!!
 
         photosRepository.saveMessagePhoto(
             PhotosSaveMessagePhotoRequest(
@@ -113,6 +127,10 @@ class UploadAttachmentUseCase(
             duration = 0,
             isShortVideo = false
         )
+    }
+
+    private companion object {
+        const val PHOTO_UPLOAD_ATTEMPTS = 3
     }
 
     private class StepFailed(val error: State.Error) : Exception()
