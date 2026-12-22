@@ -1,6 +1,7 @@
 package dev.meloda.fast.data
 
 import androidx.core.net.toUri
+import dev.meloda.fast.network.interceptor.isVkApiRequest
 import okhttp3.Interceptor
 import okhttp3.Response
 import java.net.URLEncoder
@@ -8,6 +9,8 @@ import java.net.URLEncoder
 class AccessTokenInterceptor : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
+        if (!chain.request().isVkApiRequest()) return chain.proceed(chain.request())
+
         val builder = chain.request().url.newBuilder()
 
         val uri = builder.build().toUri().toString().toUri()

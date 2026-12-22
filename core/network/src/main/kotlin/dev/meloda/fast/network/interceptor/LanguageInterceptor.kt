@@ -10,6 +10,8 @@ import java.net.URLEncoder
 class LanguageInterceptor(private val provider: Provider<ApiLanguage>) : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
+        if (chain.request().isVkUploadRequest()) return chain.proceed(chain.request())
+
         val builder = chain.request().url.newBuilder()
 
         val uri = builder.build().toUri().toString().toUri()
