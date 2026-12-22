@@ -307,4 +307,8 @@
     <string name="action_close">Закрыть</string>
     <string name="action_hide_stacktrace">Скрыть стек-трейс</string>
     <string name="action_show_stacktrace">Показать стек-трейс</string>
+    <string name="message_attachments_still_uploading">Дождись, пока файлы загрузятся</string>
+    <string name="message_attachments_upload_failed">Не все файлы загрузились. Нажми на файл, чтобы повторить, или убери его</string>
+    <string name="attach_photo">Фото</string>
+    <string name="attach_file">Файл</string>
 </resources>

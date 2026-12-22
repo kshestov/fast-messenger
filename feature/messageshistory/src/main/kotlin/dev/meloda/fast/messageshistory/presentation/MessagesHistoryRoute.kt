@@ -1,5 +1,8 @@
 package dev.meloda.fast.messageshistory.presentation
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,6 +33,15 @@ fun MessagesHistoryRoute(
     val canPaginate by viewModel.canPaginate.collectAsStateWithLifecycle()
     val scrollIndex by viewModel.isNeedToScrollToIndex.collectAsStateWithLifecycle()
     val showKeyboard by viewModel.showKeyboard.collectAsStateWithLifecycle()
+
+    // VK allows up to 10 attachments per message.
+    val pickPhotosLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(maxItems = 10)
+    ) { uris -> viewModel.onPhotosPicked(uris) }
+
+    val pickFilesLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris -> viewModel.onFilesPicked(uris) }
 
     LaunchedEffect(navigationEvent) {
         val needToConsume = when (val navigation = navigationEvent) {
@@ -64,7 +76,14 @@ fun MessagesHistoryRoute(
         onRefresh = viewModel::onRefresh,
         onPaginationConditionsMet = viewModel::onPaginationConditionsMet,
         onMessageInputChanged = viewModel::onMessageInputChanged,
-        onAttachmentButtonClicked = viewModel::onAttachmentButtonClicked,
+        onPickPhotosClicked = {
+            pickPhotosLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            )
+        },
+        onPickFilesClicked = { pickFilesLauncher.launch(arrayOf("*/*")) },
+        onPendingAttachmentClicked = viewModel::onPendingAttachmentClicked,
+        onPendingAttachmentRemoved = viewModel::onPendingAttachmentRemoved,
         onActionButtonClicked = viewModel::onActionButtonClicked,
         onEmojiButtonLongClicked = viewModel::onEmojiButtonLongClicked,
         onMessageClicked = viewModel::onMessageClicked,

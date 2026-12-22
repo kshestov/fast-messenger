@@ -64,12 +64,10 @@ data class MessagesSendRequest(
                         "]}"
             }
 
-            // TODO: 05/05/2024, Danil Nikolaev: add attachments
-//            attachments?.let {
-//                this["attachment"] = it.joinToString() { attachment ->
-//                    attachment.asString(true)
-//                }
-//            }
+            // VkPhotoDomain and VkFileDomain print themselves as "photo{owner}_{id}_{key}".
+            attachments?.takeIf { it.isNotEmpty() }?.let { list ->
+                this["attachment"] = list.joinToString(separator = ",") { it.toString() }
+            }
         }
 }
 

@@ -4,7 +4,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.TextFieldValue
 import dev.meloda.fast.common.model.UiImage
-import dev.meloda.fast.model.api.domain.VkAttachment
 import dev.meloda.fast.model.api.domain.VkConvo
 import dev.meloda.fast.model.api.domain.VkMessage
 
@@ -15,7 +14,7 @@ data class MessagesHistoryScreenState(
     val status: String?,
     val avatar: UiImage,
     val message: TextFieldValue,
-    val attachments: List<VkAttachment>,
+    val attachments: List<PendingAttachment>,
     val isLoading: Boolean,
     val isPaginating: Boolean,
     val isPaginationExhausted: Boolean,

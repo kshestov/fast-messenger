@@ -12,6 +12,7 @@ import dev.meloda.fast.domain.LoadUserByIdUseCase
 import dev.meloda.fast.domain.LoadUsersByIdsUseCase
 import dev.meloda.fast.domain.QrLoginUseCase
 import dev.meloda.fast.domain.StoreUsersUseCase
+import dev.meloda.fast.domain.UploadAttachmentUseCase
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -33,4 +34,6 @@ val domainModule = module {
     singleOf(::GetMessageReadPeersUseCase)
 
     singleOf(::QrLoginUseCase)
+
+    singleOf(::UploadAttachmentUseCase)
 }

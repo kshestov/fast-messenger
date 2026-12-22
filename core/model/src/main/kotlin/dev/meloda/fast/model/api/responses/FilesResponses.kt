@@ -5,12 +5,18 @@ import dev.meloda.fast.model.api.data.VkFileData
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
 
+@JsonClass(generateAdapter = true)
 data class FilesGetMessagesUploadServerResponse(
     @Json(name = "upload_url")
     val uploadUrl: String
 )
 
-data class FilesUploadFileResponse(val file: String?, val error: String?)
+@JsonClass(generateAdapter = true)
+data class FilesUploadFileResponse(
+    @Json(name = "file") val file: String?,
+    @Json(name = "error") val error: String?,
+    @Json(name = "error_descr") val errorDescription: String?
+)
 
 @JsonClass(generateAdapter = true)
 data class FilesSaveFileResponse(

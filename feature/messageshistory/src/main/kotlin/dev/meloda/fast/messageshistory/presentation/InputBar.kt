@@ -10,6 +10,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
@@ -26,6 +27,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.contextmenu.builder.item
 import androidx.compose.foundation.text.contextmenu.modifier.appendTextContextMenuComponents
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -62,6 +65,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.meloda.fast.datastore.AppSettings
 import dev.meloda.fast.domain.util.annotated
 import dev.meloda.fast.messageshistory.model.ActionMode
+import dev.meloda.fast.messageshistory.model.PendingAttachment
 import dev.meloda.fast.ui.R
 import dev.meloda.fast.ui.components.FastTextField
 import dev.meloda.fast.ui.components.RippledClickContainer
@@ -77,6 +81,7 @@ fun InputBar(
     actionMode: ActionMode,
     replyTitle: String?,
     replyText: AnnotatedString?,
+    attachments: List<PendingAttachment> = emptyList(),
     showKeyboard: Boolean,
     onMessageInputChanged: (TextFieldValue) -> Unit = {},
     onBoldRequested: () -> Unit = {},
@@ -86,7 +91,10 @@ fun InputBar(
     onRegularRequested: () -> Unit = {},
     onSetMessageBarHeight: (Dp) -> Unit = {},
     onEmojiButtonLongClicked: () -> Unit = {},
-    onAttachmentButtonClicked: () -> Unit = {},
+    onPickPhotosClicked: () -> Unit = {},
+    onPickFilesClicked: () -> Unit = {},
+    onPendingAttachmentClicked: (key: Long) -> Unit = {},
+    onPendingAttachmentRemoved: (key: Long) -> Unit = {},
     onActionButtonClicked: () -> Unit = {},
     onReplyCloseClicked: () -> Unit = {},
     onKeyboardShown: () -> Unit
@@ -136,6 +144,14 @@ fun InputBar(
             .navigationBarsPadding()
             .imePadding()
     ) {
+        AnimatedVisibility(attachments.isNotEmpty()) {
+            PendingAttachmentsRow(
+                attachments = attachments,
+                onAttachmentClicked = onPendingAttachmentClicked,
+                onRemoveClicked = onPendingAttachmentRemoved
+            )
+        }
+
         AnimatedVisibility(replyTitle != null) {
             ReplyContainer(
                 modifier = Modifier.padding(
@@ -271,23 +287,59 @@ fun InputBar(
                 )
 
                 if (showAttachmentButton) {
-                    RippledClickContainer(
-                        modifier = Modifier.size(FloatingChipHeight),
-                        shape = CircleShape,
-                        onClick = {
-                            onAttachmentButtonClicked()
-                            if (AppSettings.General.enableHaptic) {
-                                view.performHapticFeedback(
-                                    HapticFeedbackConstantsCompat.REJECT
-                                )
+                    var showAttachMenu by remember { mutableStateOf(false) }
+
+                    Box {
+                        RippledClickContainer(
+                            modifier = Modifier.size(FloatingChipHeight),
+                            shape = CircleShape,
+                            onClick = {
+                                showAttachMenu = true
+                                if (AppSettings.General.enableHaptic) {
+                                    view.performHapticFeedback(
+                                        HapticFeedbackConstantsCompat.CONTEXT_CLICK
+                                    )
+                                }
                             }
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_attach_file_round_24),
+                                contentDescription = "Add attachment button",
+                                tint = iconTint,
+                            )
                         }
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_attach_file_round_24),
-                            contentDescription = "Add attachment button",
-                            tint = iconTint,
-                        )
+
+                        DropdownMenu(
+                            expanded = showAttachMenu,
+                            onDismissRequest = { showAttachMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(text = stringResource(R.string.attach_photo)) },
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_image_fill_round_24),
+                                        contentDescription = null
+                                    )
+                                },
+                                onClick = {
+                                    showAttachMenu = false
+                                    onPickPhotosClicked()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(text = stringResource(R.string.attach_file)) },
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_draft_fill_round_24),
+                                        contentDescription = null
+                                    )
+                                },
+                                onClick = {
+                                    showAttachMenu = false
+                                    onPickFilesClicked()
+                                }
+                            )
+                        }
                     }
                 }
             }

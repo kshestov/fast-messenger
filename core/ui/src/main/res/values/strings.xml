@@ -324,4 +324,8 @@
     <string name="action_close">Close</string>
     <string name="action_hide_stacktrace">Hide stacktrace</string>
     <string name="action_show_stacktrace">Show stacktrace</string>
+    <string name="message_attachments_still_uploading">Wait until the files are uploaded</string>
+    <string name="message_attachments_upload_failed">Some files failed to upload. Tap a file to retry or remove it</string>
+    <string name="attach_photo">Photo</string>
+    <string name="attach_file">File</string>
 </resources>

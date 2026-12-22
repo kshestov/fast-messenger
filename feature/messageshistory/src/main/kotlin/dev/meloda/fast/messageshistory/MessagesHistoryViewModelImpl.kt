@@ -4,6 +4,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
+import android.net.Uri
+import android.provider.OpenableColumns
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
@@ -41,6 +43,7 @@ import dev.meloda.fast.domain.GetMessageReadPeersUseCase
 import dev.meloda.fast.domain.LoadConvosByIdUseCase
 import dev.meloda.fast.domain.LongPollEventsHandler
 import dev.meloda.fast.domain.MessagesUseCase
+import dev.meloda.fast.domain.UploadAttachmentUseCase
 import dev.meloda.fast.domain.util.asPresentation
 import dev.meloda.fast.domain.util.extractAvatar
 import dev.meloda.fast.domain.util.extractReplySummary
@@ -51,6 +54,7 @@ import dev.meloda.fast.messageshistory.model.MessageDialog
 import dev.meloda.fast.messageshistory.model.MessageNavigation
 import dev.meloda.fast.messageshistory.model.MessageOption
 import dev.meloda.fast.messageshistory.model.MessagesHistoryScreenState
+import dev.meloda.fast.messageshistory.model.PendingAttachment
 import dev.meloda.fast.messageshistory.navigation.MessagesHistory
 import dev.meloda.fast.model.BaseError
 import dev.meloda.fast.model.LongPollParsedEvent
@@ -61,6 +65,8 @@ import dev.meloda.fast.network.VkErrorCode
 import dev.meloda.fast.ui.R
 import dev.meloda.fast.ui.model.vk.MessageUiItem
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -84,6 +90,7 @@ class MessagesHistoryViewModelImpl(
     private val userSettings: UserSettings,
     private val loadConvosByIdUseCase: LoadConvosByIdUseCase,
     private val getMessageReadPeersUseCase: GetMessageReadPeersUseCase,
+    private val uploadAttachmentUseCase: UploadAttachmentUseCase,
     eventsHandler: LongPollEventsHandler,
     savedStateHandle: SavedStateHandle
 ) : MessagesHistoryViewModel, ViewModel() {
@@ -115,6 +122,11 @@ class MessagesHistoryViewModelImpl(
     private var replyToCmId: Long? = null
 
     private var editMessage: VkMessage? = null
+
+    private val uploadJobs = mutableMapOf<Long, Job>()
+    private var nextAttachmentKey = 0L
+
+    private var formatData = VkMessage.FormatData("1", emptyList())
 
     init {
         val arguments = MessagesHistory.from(savedStateHandle).arguments
@@ -332,8 +344,138 @@ class MessagesHistoryViewModelImpl(
         loadMessagesHistory(offset = 0)
     }
 
-    override fun onAttachmentButtonClicked() {
+    override fun onPhotosPicked(uris: List<Uri>) = addPendingAttachments(uris, isPhoto = true)
 
+    override fun onFilesPicked(uris: List<Uri>) = addPendingAttachments(uris, isPhoto = false)
+
+    override fun onPendingAttachmentClicked(key: Long) {
+        val attachment = screenState.value.attachments.firstOrNull { it.key == key } ?: return
+        if (!attachment.isFailed) return
+
+        updatePendingAttachment(key) { it.copy(isFailed = false) }
+        startUpload(attachment.copy(isFailed = false))
+    }
+
+    override fun onPendingAttachmentRemoved(key: Long) {
+        uploadJobs.remove(key)?.cancel()
+        screenState.setValue { old ->
+            val attachments = old.attachments.filterNot { it.key == key }
+            old.copy(
+                attachments = attachments,
+                actionMode = idleActionMode(old.copy(attachments = attachments))
+            )
+        }
+    }
+
+    private fun addPendingAttachments(uris: List<Uri>, isPhoto: Boolean) {
+        if (uris.isEmpty()) return
+
+        val resolver = applicationContext.contentResolver
+        val added = uris.map { uri ->
+            PendingAttachment(
+                key = nextAttachmentKey++,
+                uri = uri.toString(),
+                name = queryDisplayName(uri) ?: uri.lastPathSegment ?: "file",
+                mimeType = resolver.getType(uri),
+                isPhoto = isPhoto,
+                uploaded = null,
+                isFailed = false
+            )
+        }
+
+        screenState.setValue { old ->
+            old.copy(
+                attachments = old.attachments + added,
+                actionMode = if (old.editCmId == null) ActionMode.SEND else old.actionMode
+            )
+        }
+
+        added.forEach(::startUpload)
+    }
+
+    private fun startUpload(attachment: PendingAttachment) {
+        uploadJobs[attachment.key]?.cancel()
+        uploadJobs[attachment.key] = viewModelScope.launch {
+            val file = withContext(Dispatchers.IO) {
+                runCatching { copyToCache(attachment) }.getOrNull()
+            }
+
+            if (file == null) {
+                updatePendingAttachment(attachment.key) { it.copy(isFailed = true) }
+                return@launch
+            }
+
+            val state = try {
+                val peerId = screenState.value.convoId
+                if (attachment.isPhoto) {
+                    uploadAttachmentUseCase.uploadPhoto(
+                        peerId = peerId,
+                        file = file,
+                        fileName = attachment.name,
+                        mimeType = attachment.mimeType
+                    )
+                } else {
+                    uploadAttachmentUseCase.uploadDocument(
+                        peerId = peerId,
+                        file = file,
+                        fileName = attachment.name,
+                        mimeType = attachment.mimeType
+                    )
+                }
+            } finally {
+                withContext(NonCancellable + Dispatchers.IO) { file.delete() }
+            }
+
+            state.processState(
+                error = {
+                    updatePendingAttachment(attachment.key) { it.copy(isFailed = true) }
+                },
+                success = { uploaded ->
+                    updatePendingAttachment(attachment.key) { it.copy(uploaded = uploaded) }
+                }
+            )
+            uploadJobs.remove(attachment.key)
+        }
+    }
+
+    private fun updatePendingAttachment(
+        key: Long,
+        transform: (PendingAttachment) -> PendingAttachment
+    ) {
+        screenState.setValue { old ->
+            old.copy(
+                attachments = old.attachments.map { if (it.key == key) transform(it) else it }
+            )
+        }
+    }
+
+    private fun queryDisplayName(uri: Uri): String? =
+        runCatching {
+            applicationContext.contentResolver.query(
+                uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        }.getOrNull()?.takeIf { it.isNotBlank() }
+
+    /** Uploads need a real file with a known length, so the picked content is copied first. */
+    private fun copyToCache(attachment: PendingAttachment): File {
+        val directory = File(applicationContext.cacheDir, "uploads").apply { mkdirs() }
+        val file = File(directory, "${attachment.key}_${System.nanoTime()}")
+
+        applicationContext.contentResolver.openInputStream(Uri.parse(attachment.uri)).use { input ->
+            requireNotNull(input) { "Cannot open ${attachment.uri}" }
+            FileOutputStream(file).use { output -> input.copyTo(output) }
+        }
+        return file
+    }
+
+    /** Action button mode when nothing is being edited: send if there is something to send. */
+    private fun idleActionMode(state: MessagesHistoryScreenState): ActionMode = when {
+        state.editCmId != null -> state.actionMode
+        state.message.text.isNotBlank() || state.attachments.isNotEmpty() -> ActionMode.SEND
+        state.actionMode.isRecord() -> state.actionMode
+        else -> ActionMode.RECORD_AUDIO
     }
 
     override fun onMessageInputChanged(newText: TextFieldValue) {
@@ -351,7 +493,8 @@ class MessagesHistoryViewModelImpl(
                             }
                         }
 
-                        newText.text.trim().isEmpty() -> ActionMode.RECORD_AUDIO
+                        newText.text.trim().isEmpty() && old.attachments.isEmpty() ->
+                            ActionMode.RECORD_AUDIO
                         else -> ActionMode.SEND
                     }
             )
@@ -527,7 +670,6 @@ class MessagesHistoryViewModelImpl(
         }
     }
 
-    private var formatData = VkMessage.FormatData("1", emptyList())
 
     private fun updateStyles() {
         val annotations =
@@ -997,7 +1139,26 @@ class MessagesHistoryViewModelImpl(
     }
 
     private fun sendMessage() {
-        lastMessageText = screenState.value.message.text
+        val pendingAttachments = screenState.value.attachments
+        if (pendingAttachments.any { it.isUploading }) {
+            Toast.makeText(
+                applicationContext,
+                R.string.message_attachments_still_uploading,
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+        if (pendingAttachments.any { it.isFailed }) {
+            Toast.makeText(
+                applicationContext,
+                R.string.message_attachments_upload_failed,
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+        val attachmentsToSend = pendingAttachments.mapNotNull { it.uploaded }.ifEmpty { null }
+
+        lastMessageText = screenState.value.message.text.takeIf { it.isNotBlank() }
 
         val newMessage = VkMessage(
             id = -1L - sendingMessages.size,
@@ -1016,7 +1177,7 @@ class MessagesHistoryViewModelImpl(
             updateTime = null,
             isImportant = false,
             forwards = null,
-            attachments = null,
+            attachments = attachmentsToSend,
             replyMessage = when {
                 replyToCmId != null -> messages.value.find { it.cmId == replyToCmId }
                 else -> null
@@ -1040,6 +1201,7 @@ class MessagesHistoryViewModelImpl(
         screenState.setValue { old ->
             old.copy(
                 message = TextFieldValue(),
+                attachments = emptyList(),
                 actionMode = ActionMode.RECORD_AUDIO,
                 replyTitle = null,
                 replyText = null
@@ -1066,7 +1228,7 @@ class MessagesHistoryViewModelImpl(
             randomId = newMessage.randomId,
             message = newMessage.text,
             forward = forward,
-            attachments = null,
+            attachments = attachmentsToSend,
             formatData = newMessage.formatData,
         ).listenValue(viewModelScope) { state ->
             state.processState(

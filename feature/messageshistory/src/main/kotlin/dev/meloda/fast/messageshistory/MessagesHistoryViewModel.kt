@@ -1,5 +1,6 @@
 package dev.meloda.fast.messageshistory
 
+import android.net.Uri
 import android.os.Bundle
 import androidx.compose.ui.text.input.TextFieldValue
 import dev.meloda.fast.messageshistory.model.MessageDialog
@@ -41,7 +42,10 @@ interface MessagesHistoryViewModel {
 
     fun onCloseButtonClicked()
     fun onRefresh()
-    fun onAttachmentButtonClicked()
+    fun onPhotosPicked(uris: List<Uri>)
+    fun onFilesPicked(uris: List<Uri>)
+    fun onPendingAttachmentClicked(key: Long)
+    fun onPendingAttachmentRemoved(key: Long)
     fun onMessageInputChanged(newText: TextFieldValue)
     fun onEmojiButtonLongClicked()
     fun onActionButtonClicked()

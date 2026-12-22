@@ -1,0 +1,100 @@
+package dev.meloda.fast.domain
+
+import com.slack.eithernet.ApiResult
+import dev.meloda.fast.data.State
+import dev.meloda.fast.data.api.files.FilesRepository
+import dev.meloda.fast.data.api.photos.PhotosRepository
+import dev.meloda.fast.data.mapToState
+import dev.meloda.fast.model.api.domain.VkFileDomain
+import dev.meloda.fast.model.api.domain.VkPhotoDomain
+import dev.meloda.fast.model.api.requests.PhotosSaveMessagePhotoRequest
+import dev.meloda.fast.network.RestApiErrorDomain
+import dev.meloda.fast.network.VkErrorCode
+import java.io.File
+
+/**
+ * Uploads a local file to VK so it can be attached to a message.
+ *
+ * Each upload takes three steps: ask VK for an upload server, send the file there,
+ * then save the uploaded file and get the attachment back.
+ */
+class UploadAttachmentUseCase(
+    private val photosRepository: PhotosRepository,
+    private val filesRepository: FilesRepository
+) {
+
+    suspend fun uploadPhoto(
+        peerId: Long,
+        file: File,
+        fileName: String,
+        mimeType: String?
+    ): State<VkPhotoDomain> = runSteps {
+        val server = photosRepository.getMessagesUploadServer(peerId).orFail()
+        val uploaded = photosRepository.uploadPhoto(
+            url = server.uploadUrl,
+            file = file,
+            fileName = fileName,
+            mimeType = mimeType
+        ).orFail()
+
+        val photo = uploaded.photo
+        if (uploaded.server == null || uploaded.hash == null || photo.isNullOrBlank() || photo == "[]") {
+            throw StepFailed(uploadError(uploaded.error))
+        }
+
+        photosRepository.saveMessagePhoto(
+            PhotosSaveMessagePhotoRequest(
+                photo = photo,
+                server = uploaded.server!!,
+                hash = uploaded.hash!!
+            )
+        ).orFail().firstOrNull()?.toDomain() ?: throw StepFailed(State.UNKNOWN_ERROR)
+    }
+
+    suspend fun uploadDocument(
+        peerId: Long,
+        file: File,
+        fileName: String,
+        mimeType: String?
+    ): State<VkFileDomain> = runSteps {
+        val server = filesRepository.getMessagesUploadServer(
+            peerId = peerId,
+            type = FilesRepository.FileType.DOC
+        ).orFail()
+        val uploaded = filesRepository.uploadFile(
+            url = server.uploadUrl,
+            file = file,
+            fileName = fileName,
+            mimeType = mimeType
+        ).orFail()
+
+        val uploadedFile = uploaded.file
+            ?: throw StepFailed(uploadError(uploaded.errorDescription ?: uploaded.error))
+
+        filesRepository.saveMessageFile(file = uploadedFile, title = fileName)
+            .orFail()
+            .file
+            ?.toDomain()
+            ?: throw StepFailed(State.UNKNOWN_ERROR)
+    }
+
+    private class StepFailed(val error: State.Error) : Exception()
+
+    private fun <T : Any> ApiResult<T, RestApiErrorDomain>.orFail(): T = when (this) {
+        is ApiResult.Success -> value
+        else -> throw StepFailed(mapToState() as State.Error)
+    }
+
+    private fun uploadError(message: String?): State.Error =
+        State.Error.ApiError(
+            errorCode = VkErrorCode.UNKNOWN_ERROR,
+            errorMessage = message ?: "Upload failed"
+        )
+
+    private suspend fun <T> runSteps(block: suspend () -> T): State<T> =
+        try {
+            State.Success(block())
+        } catch (failed: StepFailed) {
+            failed.error
+        }
+}
