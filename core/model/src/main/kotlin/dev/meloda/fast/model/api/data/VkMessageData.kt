@@ -27,7 +27,9 @@ data class VkMessageData(
     @Json(name = "update_time") val updateTime: Int?,
     @Json(name = "is_pinned") val isPinned: Boolean?,
     @Json(name = "pinned_at") val pinnedAt: Int?,
-    @Json(name = "format_data") val formatData: FormatData?
+    @Json(name = "format_data") val formatData: FormatData?,
+    @Json(name = "reactions") val reactions: List<VkReactionData>? = null,
+    @Json(name = "reaction_id") val myReactionId: Int? = null
 ) {
 
     @JsonClass(generateAdapter = true)
@@ -118,5 +120,7 @@ fun VkMessageData.asDomain(): VkMessage = VkMessage(
     isPinned = isPinned == true,
     formatData = formatData?.asDomain(),
     isSpam = false,
-    isDeleted = false
+    isDeleted = false,
+    reactions = reactions.orEmpty().map(VkReactionData::asDomain),
+    myReactionId = myReactionId
 )

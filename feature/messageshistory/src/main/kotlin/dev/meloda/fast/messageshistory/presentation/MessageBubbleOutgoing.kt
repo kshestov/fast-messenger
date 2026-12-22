@@ -3,6 +3,7 @@ package dev.meloda.fast.messageshistory.presentation
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -31,7 +32,8 @@ fun OutgoingMessageBubble(
     offsetX: Float = 0f,
     onClick: (VkAttachment) -> Unit = {},
     onLongClick: (VkAttachment) -> Unit = {},
-    onReplyClick: () -> Unit = {}
+    onReplyClick: () -> Unit = {},
+    onReactionClick: (reactionId: Int) -> Unit = {}
 ) {
     val currentOnClick by rememberUpdatedState(onClick)
     val currentOnLongClick by rememberUpdatedState(onLongClick)
@@ -68,24 +70,32 @@ fun OutgoingMessageBubble(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.End
             ) {
-                MessageBubble(
-                    modifier = Modifier,
-                    text = message.text,
-                    isOut = true,
-                    date = message.date,
-                    isEdited = message.isEdited,
-                    isRead = message.isRead,
-                    sendingStatus = message.sendingStatus,
-                    isPinned = message.isPinned,
-                    isImportant = message.isImportant,
-                    isSelected = message.isSelected,
-                    attachments = message.attachments,
-                    replyTitle = message.replyTitle,
-                    replySummary = message.replySummary,
-                    onClick = currentOnClick,
-                    onLongClick = currentOnLongClick,
-                    onReplyClick = currentOnReplyClick
-                )
+                Column(horizontalAlignment = Alignment.End) {
+                    MessageBubble(
+                        modifier = Modifier,
+                        text = message.text,
+                        isOut = true,
+                        date = message.date,
+                        isEdited = message.isEdited,
+                        isRead = message.isRead,
+                        sendingStatus = message.sendingStatus,
+                        isPinned = message.isPinned,
+                        isImportant = message.isImportant,
+                        isSelected = message.isSelected,
+                        attachments = message.attachments,
+                        replyTitle = message.replyTitle,
+                        replySummary = message.replySummary,
+                        onClick = currentOnClick,
+                        onLongClick = currentOnLongClick,
+                        onReplyClick = currentOnReplyClick
+                    )
+
+                    MessageReactions(
+                        reactions = message.reactions,
+                        horizontalAlignment = Alignment.End,
+                        onClick = onReactionClick
+                    )
+                }
             }
         }
     }

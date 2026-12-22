@@ -74,7 +74,8 @@ fun MessagesList(
     onMessageLongClicked: (Long) -> Unit = {},
     onPhotoClicked: (images: List<String>, index: Int) -> Unit = { _, _ -> },
     onFileClicked: (VkFileDomain) -> Unit = {},
-    onRequestMessageReply: (cmId: Long) -> Unit = {}
+    onRequestMessageReply: (cmId: Long) -> Unit = {},
+    onReactionClicked: (cmId: Long, reactionId: Int) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     val theme = LocalThemeConfig.current
@@ -114,6 +115,14 @@ fun MessagesList(
                     )
                 }
             }
+        }
+    }
+
+    val onReactionClick by rememberUpdatedState { message: MessageUiItem.Message, reactionId: Int ->
+        when {
+            screenState.editCmId != null -> Unit
+            isSelectedAtLeastOne -> onMessageClicked(message.id)
+            else -> onReactionClicked(message.cmId, reactionId)
         }
     }
 
@@ -297,6 +306,9 @@ fun MessagesList(
                                         onRequestScrollToCmId(item.replyCmId!!)
                                     }
                                 },
+                                onReactionClick = { reactionId ->
+                                    onReactionClick(item, reactionId)
+                                },
                                 offsetX = offsetAnimatable.value
                             )
                         } else {
@@ -323,6 +335,9 @@ fun MessagesList(
                                     if (item.replyCmId != null) {
                                         onRequestScrollToCmId(item.replyCmId!!)
                                     }
+                                },
+                                onReactionClick = { reactionId ->
+                                    onReactionClick(item, reactionId)
                                 },
                                 offsetX = offsetAnimatable.value
                             )

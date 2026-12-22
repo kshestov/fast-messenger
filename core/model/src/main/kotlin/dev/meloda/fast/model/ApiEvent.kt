@@ -19,7 +19,8 @@ enum class ApiEvent(val value: Int) {
     PHOTO_UPLOADING(65),
     VIDEO_UPLOADING(66),
     FILE_UPLOADING(67),
-    UNREAD_COUNT_UPDATE(80);
+    UNREAD_COUNT_UPDATE(80),
+    MESSAGE_REACTIONS_CHANGED(601);
 
     companion object {
         fun parse(value: Int) = entries.first { it.value == value }

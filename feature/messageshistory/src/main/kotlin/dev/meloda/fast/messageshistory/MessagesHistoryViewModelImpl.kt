@@ -66,6 +66,8 @@ import dev.meloda.fast.model.LongPollParsedEvent
 import dev.meloda.fast.model.api.domain.FormatDataType
 import dev.meloda.fast.model.api.domain.VkFileDomain
 import dev.meloda.fast.model.api.domain.VkMessage
+import dev.meloda.fast.model.api.domain.VkReactionAsset
+import dev.meloda.fast.model.api.domain.withMyReaction
 import dev.meloda.fast.model.api.domain.VkPhotoDomain
 import dev.meloda.fast.network.VkErrorCode
 import dev.meloda.fast.ui.R
@@ -137,6 +139,9 @@ class MessagesHistoryViewModelImpl(
     private val uploadJobs = mutableMapOf<Long, Job>()
     private var nextAttachmentKey = 0L
 
+    /** Messages whose reaction is being sent: VK must get the changes one by one. */
+    private val reactionRequests = mutableSetOf<Long>()
+
     private var formatData = VkMessage.FormatData("1", emptyList())
 
     /** Set once the network has answered, so a late cache read can't overwrite it. */
@@ -151,6 +156,7 @@ class MessagesHistoryViewModelImpl(
         loadConvo()
         loadMessagesHistory()
         takeSharedContent()
+        loadReactionAssets()
 
         eventsHandler.onMessageNew(::handleNewMessage)
         eventsHandler.onMessageEdit(::handleEditedMessage)
@@ -161,6 +167,7 @@ class MessagesHistoryViewModelImpl(
         eventsHandler.onMessageMarkAsImportant(::handleMessageMarkedAsImportant)
         eventsHandler.onMessageMarkAsSpam(::handleMessageMarkedAsSpam)
         eventsHandler.onMessageMarkAsNotSpam(::handleMessageMarkedAsNotSpam)
+        eventsHandler.onMessageReactionsChange(::handleMessageReactionsChanged)
     }
 
     override fun onNavigationConsumed() {
@@ -265,6 +272,14 @@ class MessagesHistoryViewModelImpl(
     override fun onDialogItemPicked(dialog: MessageDialog, bundle: Bundle) {
         when (dialog) {
             is MessageDialog.MessageOptions -> {
+                if (bundle.containsKey("reactionId")) {
+                    onReactionClicked(
+                        cmId = dialog.message.cmId,
+                        reactionId = bundle.getInt("reactionId")
+                    )
+                    return
+                }
+
 //                val messageId = bundle.getLong("messageId")
                 val cmId = bundle.getLong("cmId")
 
@@ -1150,6 +1165,79 @@ class MessagesHistoryViewModelImpl(
         }
     }
 
+    private fun handleMessageReactionsChanged(event: LongPollParsedEvent.MessageReactionsChanged) {
+        if (event.peerId != screenState.value.convoId) return
+
+        updateMessageReactions(event.cmId) { message ->
+            message.copy(
+                reactions = event.reactions,
+                myReactionId = if (event.isMyReactionChanged) event.myReactionId
+                else message.myReactionId
+            )
+        }
+    }
+
+    private fun updateMessageReactions(cmId: Long, transform: (VkMessage) -> VkMessage) {
+        val update = { list: List<VkMessage> ->
+            list.map { if (it.cmId == cmId) transform(it) else it }
+        }
+
+        messages.update(update)
+        // The selection is looked up by equal messages, so it has to follow the list.
+        selectedMessages.update(update)
+        syncUiMessages()
+    }
+
+    override fun onReactionClicked(cmId: Long, reactionId: Int) {
+        val message = messages.value.firstOrNull { it.cmId == cmId } ?: return
+        if (message.id <= 0 || !screenState.value.convo.canSendReactions) return
+        if (!reactionRequests.add(cmId)) return
+
+        val newReactionId = reactionId.takeIf { it != message.myReactionId }
+
+        updateMessageReactions(cmId) { it.withMyReaction(newReactionId) }
+
+        messagesUseCase.setReaction(
+            peerId = screenState.value.convoId,
+            cmId = cmId,
+            reactionId = newReactionId
+        ).listenValue(viewModelScope) { state ->
+            state.processState(
+                error = {
+                    reactionRequests.remove(cmId)
+                    updateMessageReactions(cmId) { it.withMyReaction(message.myReactionId) }
+                    Toast.makeText(
+                        applicationContext,
+                        R.string.reaction_change_failed,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                },
+                success = { reactionRequests.remove(cmId) }
+            )
+        }
+    }
+
+    private fun loadReactionAssets() {
+        viewModelScope.launch {
+            applyReactionAssets(messagesUseCase.getCachedReactionAssets())
+
+            messagesUseCase.getReactionAssets().listenValue(viewModelScope) { state ->
+                state.processState(
+                    // Without the pictures the chat works as before, so there is nothing to show.
+                    error = {},
+                    success = ::applyReactionAssets
+                )
+            }
+        }
+    }
+
+    private fun applyReactionAssets(assets: List<VkReactionAsset>) {
+        if (assets.isEmpty() || assets == screenState.value.reactionAssets) return
+
+        screenState.setValue { old -> old.copy(reactionAssets = assets) }
+        syncUiMessages()
+    }
+
     private fun handleMessageMarkedAsSpam(event: LongPollParsedEvent.MessageMarkedAsSpam) {
         if (event.peerId != screenState.value.convoId) return
 
@@ -1767,6 +1855,8 @@ class MessagesHistoryViewModelImpl(
         val messages = messages.value
         val selectedMessages = selectedMessages.value
 
+        val reactionImages = screenState.value.reactionAssets.associate { it.id to it.imageUrl }
+
         val newUiMessages = messages.mapIndexed { index, message ->
             message.asPresentation(
                 resourceProvider = resourceProvider,
@@ -1776,7 +1866,8 @@ class MessagesHistoryViewModelImpl(
                 showTimeInActionMessages = AppSettings.Experimental.showTimeInActionMessages,
                 convo = screenState.value.convo,
                 isSelected = screenState.value.editCmId == message.cmId ||
-                        selectedMessages.indexOfFirstOrNull { it.id == message.id } != null
+                        selectedMessages.indexOfFirstOrNull { it.id == message.id } != null,
+                reactionImages = reactionImages
             )
         }
         uiMessages.setValue { newUiMessages }

@@ -5,6 +5,7 @@ import dev.meloda.fast.model.api.data.VkChatData
 import dev.meloda.fast.model.api.domain.VkAttachment
 import dev.meloda.fast.model.api.domain.VkAttachmentHistoryMessage
 import dev.meloda.fast.model.api.domain.VkMessage
+import dev.meloda.fast.model.api.domain.VkReactionAsset
 import dev.meloda.fast.model.api.responses.MessagesGetConvoMembersResponse
 import dev.meloda.fast.model.api.responses.MessagesGetReadPeersResponse
 import dev.meloda.fast.model.api.responses.MessagesSendResponse
@@ -120,4 +121,17 @@ interface MessagesRepository {
         peerId: Long,
         cmId: Long
     ): ApiResult<MessagesGetReadPeersResponse, RestApiErrorDomain>
+
+    /** Reaction pictures from VK: asked once per app run, then served from memory. */
+    suspend fun getReactionAssets(): ApiResult<List<VkReactionAsset>, RestApiErrorDomain>
+
+    /** Reaction pictures saved by an earlier run. */
+    suspend fun getCachedReactionAssets(): List<VkReactionAsset>
+
+    /** Puts [reactionId] on the message, or takes the current user's reaction back with null. */
+    suspend fun setReaction(
+        peerId: Long,
+        cmId: Long,
+        reactionId: Int?
+    ): ApiResult<Int, RestApiErrorDomain>
 }

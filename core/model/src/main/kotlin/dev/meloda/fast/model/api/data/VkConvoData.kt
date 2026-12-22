@@ -85,6 +85,7 @@ data class VkConvoData(
             @Json(name = "can_call") val canCall: Boolean,
             @Json(name = "can_use_mass_mentions") val canUseMassMentions: Boolean,
             @Json(name = "can_change_style") val canChangeStyle: Boolean,
+            @Json(name = "can_send_reactions") val canSendReactions: Boolean? = null,
         )
 
         @JsonClass(generateAdapter = true)
@@ -143,6 +144,7 @@ data class VkConvoData(
         pinnedMessage = chatSettings?.pinnedMessage?.mapToDomain(),
         user = null,
         group = null,
-        isArchived = isArchived == true
+        isArchived = isArchived == true,
+        canSendReactions = chatSettings?.acl?.canSendReactions != false
     )
 }

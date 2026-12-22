@@ -2,6 +2,7 @@ package dev.meloda.fast.common.di
 
 import android.content.Context
 import coil.ImageLoader
+import coil.decode.SvgDecoder
 import coil.annotation.ExperimentalCoilApi
 import coil.disk.DiskCache
 import dev.meloda.fast.MainViewModel
@@ -64,6 +65,8 @@ val applicationModule = module {
         val context: Context = get()
         ImageLoader.Builder(context)
             .crossfade(true)
+            // VK gives the pictures of message reactions as SVG.
+            .components { add(SvgDecoder.Factory()) }
             .diskCache {
                 // Same folder as Coil's default, so pictures already saved stay.
                 // Pictures share one 5 GB limit with documents and the database.

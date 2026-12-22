@@ -37,7 +37,10 @@ data class VkMessage(
     val actionUser: VkUser?,
     val actionGroup: VkGroupDomain?,
 
-    val isDeleted: Boolean
+    val isDeleted: Boolean,
+
+    val reactions: List<VkReaction> = emptyList(),
+    val myReactionId: Int? = null
 ) {
 
     fun isPeerChat() = peerId > 2_000_000_000

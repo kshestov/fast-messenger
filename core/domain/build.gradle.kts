@@ -20,4 +20,6 @@ dependencies {
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
+
+    testImplementation(libs.junit)
 }

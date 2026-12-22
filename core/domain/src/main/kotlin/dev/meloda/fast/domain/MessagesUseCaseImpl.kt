@@ -7,6 +7,7 @@ import dev.meloda.fast.data.mapToState
 import dev.meloda.fast.model.api.domain.VkAttachment
 import dev.meloda.fast.model.api.domain.VkAttachmentHistoryMessage
 import dev.meloda.fast.model.api.domain.VkMessage
+import dev.meloda.fast.model.api.domain.VkReactionAsset
 import dev.meloda.fast.model.api.responses.MessagesSendResponse
 import kotlinx.coroutines.flow.Flow
 
@@ -165,6 +166,25 @@ class MessagesUseCaseImpl(
             cmIds = cmIds,
             spam = spam,
             deleteForAll = deleteForAll
+        ).mapToState()
+    }
+
+    override suspend fun getCachedReactionAssets(): List<VkReactionAsset> =
+        repository.getCachedReactionAssets()
+
+    override fun getReactionAssets(): Flow<State<List<VkReactionAsset>>> = flowNewState {
+        repository.getReactionAssets().mapToState()
+    }
+
+    override fun setReaction(
+        peerId: Long,
+        cmId: Long,
+        reactionId: Int?
+    ): Flow<State<Int>> = flowNewState {
+        repository.setReaction(
+            peerId = peerId,
+            cmId = cmId,
+            reactionId = reactionId
         ).mapToState()
     }
 }

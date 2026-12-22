@@ -227,6 +227,10 @@ class LongPollEventsHandler(
             is LongPollParsedEvent.UnreadCounter -> {
                 emitEvent(LongPollEvent.UNREAD_COUNTER_UPDATE, event)
             }
+
+            is LongPollParsedEvent.MessageReactionsChanged -> {
+                emitEvent(LongPollEvent.MESSAGE_REACTIONS_CHANGED, event)
+            }
         }
     }
 
@@ -259,6 +263,12 @@ class LongPollEventsHandler(
 
     fun onMessageMarkAsImportant(block: (LongPollParsedEvent.MessageMarkedAsImportant) -> Unit) {
         registerListener(LongPollEvent.MARKED_AS_IMPORTANT, block)
+    }
+
+    fun onMessageReactionsChange(
+        block: (LongPollParsedEvent.MessageReactionsChanged) -> Unit
+    ) {
+        registerListener(LongPollEvent.MESSAGE_REACTIONS_CHANGED, block)
     }
 
     fun onMessageMarkAsSpam(block: (LongPollParsedEvent.MessageMarkedAsSpam) -> Unit) {

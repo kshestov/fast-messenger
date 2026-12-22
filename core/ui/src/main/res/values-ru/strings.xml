@@ -321,4 +321,6 @@
     <string name="share_images_as_photo">Как фото</string>
     <string name="share_images_as_file">Файлом</string>
     <string name="message_edit_failed">Не удалось изменить сообщение</string>
+    <string name="reaction">Реакция</string>
+    <string name="reaction_change_failed">Не удалось изменить реакцию</string>
 </resources>

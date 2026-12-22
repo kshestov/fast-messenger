@@ -9,6 +9,7 @@ import dev.meloda.fast.model.api.responses.MessagesGetByIdResponse
 import dev.meloda.fast.model.api.responses.MessagesGetConvoMembersResponse
 import dev.meloda.fast.model.api.responses.MessagesGetHistoryAttachmentsResponse
 import dev.meloda.fast.model.api.responses.MessagesGetHistoryResponse
+import dev.meloda.fast.model.api.responses.MessagesGetReactionsAssetsResponse
 import dev.meloda.fast.model.api.responses.MessagesGetReadPeersResponse
 import dev.meloda.fast.model.api.responses.MessagesMarkAsImportantResponse
 import dev.meloda.fast.model.api.responses.MessagesSendResponse
@@ -115,4 +116,19 @@ interface MessagesService {
     suspend fun getMessageReadPeers(
         @FieldMap params: Map<String, String>
     ): ApiResult<ApiResponse<MessagesGetReadPeersResponse>, RestApiError>
+
+    @POST(MessagesUrls.GET_REACTIONS_ASSETS)
+    suspend fun getReactionsAssets(): ApiResult<ApiResponse<MessagesGetReactionsAssetsResponse>, RestApiError>
+
+    @FormUrlEncoded
+    @POST(MessagesUrls.SEND_REACTION)
+    suspend fun sendReaction(
+        @FieldMap params: Map<String, String>
+    ): ApiResult<ApiResponse<Int>, RestApiError>
+
+    @FormUrlEncoded
+    @POST(MessagesUrls.DELETE_REACTION)
+    suspend fun deleteReaction(
+        @FieldMap params: Map<String, String>
+    ): ApiResult<ApiResponse<Int>, RestApiError>
 }

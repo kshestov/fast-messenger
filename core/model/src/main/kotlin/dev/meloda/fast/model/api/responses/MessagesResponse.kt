@@ -8,6 +8,7 @@ import dev.meloda.fast.model.api.data.VkContactData
 import dev.meloda.fast.model.api.data.VkConvoData
 import dev.meloda.fast.model.api.data.VkGroupData
 import dev.meloda.fast.model.api.data.VkMessageData
+import dev.meloda.fast.model.api.data.VkReactionAssetData
 import dev.meloda.fast.model.api.data.VkUserData
 
 @JsonClass(generateAdapter = true)
@@ -76,4 +77,11 @@ data class MessagesGetReadPeersResponse(
     @Json(name = "items") val items: List<Long>,
     @Json(name = "total_count") val totalCount: Int,
     @Json(name = "profiles") val profiles: List<VkUserData>?,
+)
+
+@JsonClass(generateAdapter = true)
+data class MessagesGetReactionsAssetsResponse(
+    @Json(name = "assets") val assets: List<VkReactionAssetData>?,
+    /** Reactions that can be sent, in the order of the picker. */
+    @Json(name = "reaction_ids") val reactionIds: List<Int>?
 )
