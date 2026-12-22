@@ -11,10 +11,13 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.meloda.fast.ui.R
@@ -34,6 +37,14 @@ fun BoxScope.DateStatus(
     isRead: Boolean
 ) {
     val theme = LocalThemeConfig.current
+
+    // 12 dp, like Telegram, independent of the system font scale.
+    val density = LocalDensity.current
+    val dateTextStyle = remember(density) {
+        with(density) {
+            TextStyle(fontSize = 12.dp.toSp(), lineHeight = 14.dp.toSp())
+        }
+    }
 
     Row(
         modifier = modifier.then(
@@ -73,12 +84,11 @@ fun BoxScope.DateStatus(
         Spacer(modifier = Modifier.width(4.dp))
         Text(
             text = date,
-            style = MaterialTheme.typography.labelSmall
+            style = MaterialTheme.typography.labelSmall.merge(dateTextStyle)
         )
 
-        Spacer(modifier = Modifier.width(4.dp))
-
         if (isOut) {
+            Spacer(modifier = Modifier.width(4.dp))
             Icon(
                 modifier = Modifier.size(14.dp),
                 painter = painterResource(

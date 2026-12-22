@@ -1,5 +1,11 @@
 package dev.meloda.fast.messageshistory.presentation
 
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
@@ -32,6 +37,26 @@ import dev.meloda.fast.ui.R
 import dev.meloda.fast.ui.basic.ContentAlpha
 import dev.meloda.fast.ui.basic.LocalContentAlpha
 import dev.meloda.fast.ui.components.RippledClickContainer
+
+/** 15 dp medium, like Telegram, independent of the system font scale. */
+@Composable
+private fun pinnedTitleStyle(): TextStyle = with(LocalDensity.current) {
+    MaterialTheme.typography.bodyMedium.merge(
+        TextStyle(
+            fontSize = 15.dp.toSp(),
+            lineHeight = 18.dp.toSp(),
+            fontWeight = FontWeight.Medium
+        )
+    )
+}
+
+/** 15 dp, like Telegram, independent of the system font scale. */
+@Composable
+private fun pinnedTextStyle(): TextStyle = with(LocalDensity.current) {
+    MaterialTheme.typography.bodyMedium.merge(
+        TextStyle(fontSize = 15.dp.toSp(), lineHeight = 18.dp.toSp())
+    )
+}
 
 @Composable
 fun PinnedMessageContainer(
@@ -45,18 +70,19 @@ fun PinnedMessageContainer(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(42.dp)
+            .height(46.dp)
             .clickable(onClick = onPinnedMessageClicked)
-            .padding(start = 12.dp),
+            .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_keep_fill_round_24),
-            contentDescription = null,
+        // Accent bar instead of a pin icon, like in Telegram.
+        Box(
             modifier = Modifier
-                .rotate(45f)
-                .alpha(0.5f),
+                .width(2.dp)
+                .height(30.dp)
+                .clip(RoundedCornerShape(1.dp))
+                .background(MaterialTheme.colorScheme.primary)
         )
 
         Column(
@@ -64,7 +90,7 @@ fun PinnedMessageContainer(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                style = pinnedTitleStyle(),
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -73,7 +99,7 @@ fun PinnedMessageContainer(
                 LocalContentAlpha(alpha = ContentAlpha.medium) {
                     Text(
                         text = summary,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = pinnedTextStyle(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

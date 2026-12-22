@@ -7,7 +7,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.tooling.preview.Preview
 
 @Composable
@@ -16,6 +21,7 @@ fun MessageTextContainer(
     text: AnnotatedString?,
     isOut: Boolean,
     isSelected: Boolean,
+    onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
     if (text == null) return
 
@@ -25,6 +31,7 @@ fun MessageTextContainer(
                 modifier = modifier,
                 text = text,
                 isOut = isOut,
+                onTextLayout = onTextLayout,
             )
         }
     } else {
@@ -32,6 +39,7 @@ fun MessageTextContainer(
             modifier = modifier,
             text = text,
             isOut = isOut,
+            onTextLayout = onTextLayout,
         )
     }
 }
@@ -41,6 +49,7 @@ fun MessageText(
     modifier: Modifier = Modifier,
     text: AnnotatedString,
     isOut: Boolean,
+    onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
     val replacedColor = if (isOut) {
         MaterialTheme.colorScheme.onPrimaryContainer
@@ -77,9 +86,27 @@ fun MessageText(
         builder.toAnnotatedString()
     }
 
+    // Sizes are set in dp, like in Telegram: 17 dp text with ~1.2 line spacing,
+    // independent of the system font scale.
+    val density = LocalDensity.current
+    val textStyle = remember(density) {
+        with(density) {
+            TextStyle(
+                fontSize = 17.dp.toSp(),
+                lineHeight = 20.dp.toSp(),
+                lineHeightStyle = LineHeightStyle(
+                    alignment = LineHeightStyle.Alignment.Center,
+                    trim = LineHeightStyle.Trim.None
+                )
+            )
+        }
+    }
+
     Text(
         text = newText,
         modifier = modifier,
+        style = MaterialTheme.typography.bodyLarge.merge(textStyle),
+        onTextLayout = onTextLayout,
     )
 }
 

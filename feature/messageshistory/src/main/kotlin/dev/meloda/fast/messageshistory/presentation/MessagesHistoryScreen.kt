@@ -221,6 +221,8 @@ fun MessagesHistoryScreen(
                 .padding(end = padding.calculateEndPadding(LayoutDirection.Ltr))
                 .padding(bottom = padding.calculateBottomPadding()),
         ) {
+            ChatWallpaper(modifier = Modifier.matchParentSize())
+
             MessagesList(
                 modifier = Modifier.align(Alignment.BottomStart),
                 screenState = screenState,

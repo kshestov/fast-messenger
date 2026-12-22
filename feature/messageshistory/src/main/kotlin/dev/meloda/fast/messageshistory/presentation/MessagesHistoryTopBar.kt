@@ -10,7 +10,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -18,11 +22,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,24 +32,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.view.HapticFeedbackConstantsCompat
 import coil.compose.AsyncImage
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import dev.chrisbanes.haze.materials.HazeMaterials
 import dev.meloda.fast.datastore.AppSettings
 import dev.meloda.fast.ui.R
-import dev.meloda.fast.ui.theme.LocalThemeConfig
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalHazeMaterialsApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MessagesHistoryTopBar(
     modifier: Modifier = Modifier,
@@ -70,214 +69,222 @@ fun MessagesHistoryTopBar(
     onEditSelectedMessageClicked: () -> Unit = {}
 ) {
     val view = LocalView.current
-    val theme = LocalThemeConfig.current
 
     var dropDownMenuExpanded by remember {
         mutableStateOf(false)
     }
 
-    TopAppBar(
+    val isDefaultMode = !isMessagesSelecting && !isEditing
+
+    Row(
         modifier = modifier
-            .then(
-                if (theme.enableBlur) {
-                    Modifier.hazeEffect(
-                        state = hazeState,
-                        style = HazeMaterials.thick()
-                    )
-                } else Modifier
-            )
             .fillMaxWidth()
-            .then(
-                if (!isClickable) Modifier
-                else Modifier.clickable {
-                    onTopBarClicked()
-                }
-            ),
-        title = {
-            Row(
-//                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically
+            .statusBarsPadding()
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        FloatingChip(
+            modifier = Modifier.size(TopBarChipHeight),
+            hazeState = hazeState,
+            shape = CircleShape
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable {
+                        if (isDefaultMode) onBack() else onClose()
+                    },
+                contentAlignment = Alignment.Center
             ) {
-                AnimatedVisibility(!isMessagesSelecting && !isEditing) {
-                    Row {
-                        if (isPeerAccount) {
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary)
-                            ) {
-                                Icon(
-                                    modifier = Modifier
-                                        .align(Alignment.Center)
-                                        .size(24.dp),
-                                    painter = painterResource(id = R.drawable.ic_bookmark_round_24),
-                                    contentDescription = "Favorites icon",
-                                    tint = MaterialTheme.colorScheme.onPrimary
-                                )
-                            }
-                        } else {
-                            when {
-                                avatarUrl != null -> {
-                                    AsyncImage(
-                                        model = avatarUrl,
-                                        contentDescription = "Profile Image",
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(CircleShape),
-                                        placeholder = painterResource(id = R.drawable.ic_account_circle_fill_round_24),
-                                    )
-                                }
-
-                                avatarResourceId != null -> {
-                                    Image(
-                                        painter = painterResource(avatarResourceId),
-                                        contentDescription = null,
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(CircleShape)
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.width(12.dp))
-                    }
-                }
-
-                Text(
-                    modifier = Modifier.animateContentSize(),
-                    text = title,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.headlineSmall
-                )
-            }
-        },
-        navigationIcon = {
-            IconButton(
-                onClick = {
-                    if (!isMessagesSelecting && !isEditing) onBack()
-                    else onClose()
-                }
-            ) {
-                Crossfade(targetState = !isMessagesSelecting && !isEditing) { state ->
+                Crossfade(targetState = isDefaultMode) { state ->
                     Icon(
                         painter = painterResource(
-                            if (state) {
-                                R.drawable.ic_arrow_back_round_24
-                            } else {
-                                R.drawable.ic_close_round_24
-                            }
+                            if (state) R.drawable.ic_arrow_back_round_24
+                            else R.drawable.ic_close_round_24
                         ),
-                        contentDescription = if (state) "Close button"
-                        else "Back button"
+                        contentDescription = if (state) "Back button" else "Close button"
                     )
                 }
             }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-        actions = {
-            if (isMessagesSelecting) {
-                AnimatedVisibility(showReplyAction) {
-                    IconButton(
-                        onClick = {
-                            if (AppSettings.General.enableHaptic) {
-                                view.performHapticFeedback(HapticFeedbackConstantsCompat.REJECT)
-                            }
-                        }
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_reply_round_24),
-                            contentDescription = null
-                        )
-                    }
+        }
+
+        Spacer(modifier = Modifier.width(6.dp))
+
+        FloatingChip(
+            modifier = Modifier
+                .weight(1f)
+                .height(TopBarChipHeight)
+                .then(
+                    if (!isClickable) Modifier
+                    else Modifier.clickable { onTopBarClicked() }
+                ),
+            hazeState = hazeState
+        ) {
+            AnimatedVisibility(isDefaultMode) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(modifier = Modifier.width(2.dp))
+                    TopBarAvatar(
+                        isPeerAccount = isPeerAccount,
+                        avatarUrl = avatarUrl,
+                        avatarResourceId = avatarResourceId
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
                 }
-                IconButton(
-                    onClick = {
-                        if (AppSettings.General.enableHaptic) {
-                            view.performHapticFeedback(HapticFeedbackConstantsCompat.REJECT)
-                        }
-                    }
+            }
+
+            if (!isDefaultMode) {
+                Spacer(modifier = Modifier.width(16.dp))
+            }
+
+
+            Text(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 16.dp)
+                    .animateContentSize(),
+                text = title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = titleTextStyle()
+            )
+        }
+
+        val actions: List<TopBarAction> = if (isMessagesSelecting) {
+            buildList {
+                if (showReplyAction) {
+                    add(TopBarAction(R.drawable.ic_reply_round_24) { view.reject() })
+                }
+                add(TopBarAction(R.drawable.ic_reply_all_round_24) { view.reject() })
+                add(TopBarAction(R.drawable.ic_forward_round_24) { view.reject() })
+                if (showEditAction) {
+                    add(TopBarAction(R.drawable.ic_edit_round_24, onEditSelectedMessageClicked))
+                }
+                add(TopBarAction(R.drawable.ic_delete_round_24, onDeleteSelectedButtonClicked))
+            }
+        } else if (AppSettings.General.showManualRefreshOptions) {
+            listOf(TopBarAction(R.drawable.ic_more_vert_round_24) { dropDownMenuExpanded = true })
+        } else {
+            emptyList()
+        }
+
+        AnimatedVisibility(actions.isNotEmpty()) {
+            Row {
+                Spacer(modifier = Modifier.width(6.dp))
+
+                FloatingChip(
+                    modifier = Modifier
+                        .height(TopBarChipHeight)
+                        .animateContentSize(),
+                    hazeState = hazeState
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_reply_all_round_24),
-                        contentDescription = null
-                    )
-                }
-                IconButton(
-                    onClick = {
-                        if (AppSettings.General.enableHaptic) {
-                            view.performHapticFeedback(HapticFeedbackConstantsCompat.REJECT)
+                    actions.forEach { action ->
+                        Box(
+                            modifier = Modifier
+                                .size(TopBarChipHeight)
+                                .clickable(onClick = action.onClick),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painter = painterResource(action.iconResId),
+                                contentDescription = null
+                            )
                         }
-                    }
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_forward_round_24),
-                        contentDescription = null
-                    )
-                }
-
-                AnimatedVisibility(showEditAction) {
-                    IconButton(onClick = onEditSelectedMessageClicked) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_edit_round_24),
-                            contentDescription = null
-                        )
-                    }
-                }
-
-                IconButton(onClick = onDeleteSelectedButtonClicked) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_delete_round_24),
-                        contentDescription = null
-                    )
-                }
-            } else {
-                val dropDownItems = mutableListOf<@Composable () -> Unit>()
-
-                if (AppSettings.General.showManualRefreshOptions) {
-                    dropDownItems += {
-                        DropdownMenuItem(
-                            onClick = {
-                                onRefresh()
-                                dropDownMenuExpanded = false
-                            },
-                            text = {
-                                Text(text = stringResource(R.string.action_refresh))
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_refresh_round_24),
-                                    contentDescription = null
-                                )
-                            }
-                        )
-                    }
-                }
-
-                if (dropDownItems.isNotEmpty()) {
-                    IconButton(
-                        onClick = { dropDownMenuExpanded = true }
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_more_vert_round_24),
-                            contentDescription = "Options"
-                        )
                     }
                 }
 
                 DropdownMenu(
                     modifier = Modifier.defaultMinSize(minWidth = 140.dp),
                     expanded = dropDownMenuExpanded,
-                    onDismissRequest = {
-                        dropDownMenuExpanded = false
-                    },
-                    offset = DpOffset(x = (-4).dp, y = (-60).dp)
+                    onDismissRequest = { dropDownMenuExpanded = false },
+                    offset = DpOffset(x = (-4).dp, y = 0.dp)
                 ) {
-                    dropDownItems.forEach { it.invoke() }
+                    DropdownMenuItem(
+                        onClick = {
+                            onRefresh()
+                            dropDownMenuExpanded = false
+                        },
+                        text = { Text(text = stringResource(R.string.action_refresh)) },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_refresh_round_24),
+                                contentDescription = null
+                            )
+                        }
+                    )
                 }
             }
         }
+    }
+}
+
+private class TopBarAction(
+    val iconResId: Int,
+    val onClick: () -> Unit
+)
+
+private fun android.view.View.reject() {
+    if (AppSettings.General.enableHaptic) {
+        performHapticFeedback(HapticFeedbackConstantsCompat.REJECT)
+    }
+}
+
+/** Chat title: 16 dp, semibold, independent of the system font scale. */
+@Composable
+private fun titleTextStyle(): TextStyle {
+    val density = LocalDensity.current
+    return MaterialTheme.typography.titleMedium.merge(
+        with(density) {
+            TextStyle(
+                fontSize = 16.dp.toSp(),
+                lineHeight = 20.dp.toSp(),
+                fontWeight = FontWeight.SemiBold
+            )
+        }
     )
+}
+
+@Composable
+private fun TopBarAvatar(
+    isPeerAccount: Boolean,
+    avatarUrl: String?,
+    avatarResourceId: Int?
+) {
+    val avatarModifier = Modifier
+        .size(42.dp)
+        .clip(CircleShape)
+
+    when {
+        isPeerAccount -> {
+            Box(
+                modifier = avatarModifier.background(MaterialTheme.colorScheme.primary),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    modifier = Modifier.size(22.dp),
+                    painter = painterResource(id = R.drawable.ic_bookmark_round_24),
+                    contentDescription = "Favorites icon",
+                    tint = MaterialTheme.colorScheme.onPrimary
+                )
+            }
+        }
+
+        avatarUrl != null -> {
+            AsyncImage(
+                model = avatarUrl,
+                contentDescription = "Profile Image",
+                modifier = avatarModifier,
+                placeholder = painterResource(id = R.drawable.ic_account_circle_fill_round_24),
+            )
+        }
+
+        avatarResourceId != null -> {
+            Image(
+                painter = painterResource(avatarResourceId),
+                contentDescription = null,
+                modifier = avatarModifier
+            )
+        }
+
+        else -> Spacer(modifier = Modifier.size(42.dp))
+    }
 }

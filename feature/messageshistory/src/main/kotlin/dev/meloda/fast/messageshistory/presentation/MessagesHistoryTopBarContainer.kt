@@ -1,25 +1,28 @@
 package dev.meloda.fast.messageshistory.presentation
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import dev.chrisbanes.haze.materials.HazeMaterials
 import dev.meloda.fast.common.extensions.orDots
 import dev.meloda.fast.model.api.domain.VkMessage
-import dev.meloda.fast.ui.theme.LocalThemeConfig
 
-@OptIn(ExperimentalHazeMaterialsApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MessagesHistoryTopBarContainer(
     modifier: Modifier = Modifier,
@@ -50,23 +53,23 @@ fun MessagesHistoryTopBarContainer(
     onPinnedMessageClicked: (Long) -> Unit = {},
     onUnpinMessageButtonClicked: () -> Unit = {}
 ) {
-    val theme = LocalThemeConfig.current
+    // Darkens the status bar and the area under the floating controls,
+    // so that messages scrolled under them do not mix with the controls.
+    val scrimColor = MaterialTheme.colorScheme.background
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(topBarContainerColor.copy(alpha = topBarContainerColorAlpha))
-            .then(
-                if (theme.enableBlur) {
-                    Modifier.hazeEffect(
-                        state = hazeState,
-                        style = HazeMaterials.thick()
-                    )
-                } else Modifier
+            .background(
+                Brush.verticalGradient(
+                    0f to scrimColor.copy(alpha = 0.92f),
+                    0.55f to scrimColor.copy(alpha = 0.75f),
+                    1f to Color.Transparent
+                )
             )
     ) {
         MessagesHistoryTopBar(
-            modifier = modifier,
+            modifier = Modifier,
             hazeState = hazeState,
             showReplyAction = showReplyAction,
             showEditAction = showEditAction,
@@ -85,23 +88,35 @@ fun MessagesHistoryTopBarContainer(
             onEditSelectedMessageClicked = onEditSelectedMessageClicked
         )
 
-        if (showHorizontalProgressBar) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        }
-        AnimatedVisibility(!showHorizontalProgressBar) {
-            HorizontalDivider()
+        AnimatedVisibility(showHorizontalProgressBar) {
+            LinearProgressIndicator(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 28.dp)
+                    .clip(FloatingChipShape)
+            )
         }
 
         if (showPinnedContainer) {
-            PinnedMessageContainer(
-                modifier = Modifier,
-                title = pinnedTitle.orDots(),
-                summary = pinnedSummary,
-                canChangePin = showUnpinButton,
-                onPinnedMessageClicked = { onPinnedMessageClicked(pinnedMessage?.id ?: -1) },
-                onUnpinMessageButtonClicked = onUnpinMessageButtonClicked
-            )
-            HorizontalDivider()
+            FloatingChip(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp),
+                hazeState = hazeState,
+                shape = FloatingChipShape
+            ) {
+                PinnedMessageContainer(
+                    modifier = Modifier,
+                    title = pinnedTitle.orDots(),
+                    summary = pinnedSummary,
+                    canChangePin = showUnpinButton,
+                    onPinnedMessageClicked = { onPinnedMessageClicked(pinnedMessage?.id ?: -1) },
+                    onUnpinMessageButtonClicked = onUnpinMessageButtonClicked
+                )
+            }
         }
+
+        // Room for the scrim to fade out below the controls.
+        Spacer(modifier = Modifier.height(20.dp))
     }
 }
