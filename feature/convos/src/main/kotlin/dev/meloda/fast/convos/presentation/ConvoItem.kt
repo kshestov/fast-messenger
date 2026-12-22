@@ -222,11 +222,11 @@ fun ConvoItem(
                         Box(
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .size(18.dp)
+                                .size(14.4.dp)
                                 .background(
                                     MaterialTheme.colorScheme.background
                                 )
-                                .padding(2.dp)
+                                .padding(1.6.dp)
                                 .align(Alignment.BottomEnd)
                         ) {
                             Box(
