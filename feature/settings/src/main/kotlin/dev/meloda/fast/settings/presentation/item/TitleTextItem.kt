@@ -44,7 +44,8 @@ fun TitleTextItem(
                 enabled = item.isEnabled,
                 onClick = { onClick(item.key) },
                 onLongClick = { onLongClick(item.key) },
-            )
+            ),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Spacer(modifier = Modifier.width(16.dp))
         Column(
@@ -52,7 +53,7 @@ fun TitleTextItem(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.Start
         ) {
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             LocalContentAlpha(
                 alpha = if (item.isEnabled) ContentAlpha.high
@@ -61,7 +62,7 @@ fun TitleTextItem(
                 item.title?.let { title ->
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = itemTitleStyle(),
                         maxLines = if (currentTheme.enableMultiline) Int.MAX_VALUE else 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -80,7 +81,7 @@ fun TitleTextItem(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
         }
         Spacer(modifier = Modifier.width(16.dp))
     }

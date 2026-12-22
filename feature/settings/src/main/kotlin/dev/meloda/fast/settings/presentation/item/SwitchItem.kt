@@ -57,14 +57,14 @@ fun SwitchItem(
         Column(
             modifier = Modifier.weight(1f)
         ) {
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             LocalContentAlpha(
                 alpha = if (item.isEnabled) ContentAlpha.high else ContentAlpha.disabled
             ) {
                 item.title?.let { title ->
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = itemTitleStyle(),
                         maxLines = if (currentTheme.enableMultiline) Int.MAX_VALUE else 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -83,7 +83,7 @@ fun SwitchItem(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
         }
         Row {
             Spacer(modifier = Modifier.width(16.dp))

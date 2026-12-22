@@ -65,7 +65,8 @@ fun ListItem(
                     showDialog = true
                 },
                 onLongClick = onLongClick,
-            )
+            ),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Spacer(modifier = Modifier.width(16.dp))
         Column(
@@ -73,14 +74,14 @@ fun ListItem(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.Start
         ) {
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             LocalContentAlpha(
                 alpha = if (item.isEnabled) ContentAlpha.high else ContentAlpha.disabled
             ) {
                 item.title?.let { title ->
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = itemTitleStyle(),
                         maxLines = if (currentTheme.enableMultiline) Int.MAX_VALUE else 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -99,7 +100,7 @@ fun ListItem(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
         }
         Spacer(modifier = Modifier.width(16.dp))
     }
