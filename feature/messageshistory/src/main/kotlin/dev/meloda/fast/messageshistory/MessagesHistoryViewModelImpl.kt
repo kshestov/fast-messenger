@@ -179,6 +179,12 @@ class MessagesHistoryViewModelImpl(
     }
 
     override fun onDialogConfirmed(dialog: MessageDialog, bundle: Bundle) {
+        if (dialog is MessageDialog.SharedImagesMode) {
+            this.dialog.setValue { null }
+            addSharedImages(dialog, asFile = bundle.getBoolean("asFile"))
+            return
+        }
+
         onDialogDismissed(dialog)
 
         when (dialog) {
@@ -252,6 +258,7 @@ class MessagesHistoryViewModelImpl(
     }
 
     override fun onDialogDismissed(dialog: MessageDialog) {
+        // Closing the shared pictures dialog without a choice drops the pictures.
         this.dialog.setValue { null }
     }
 
@@ -337,6 +344,7 @@ class MessagesHistoryViewModelImpl(
             is MessageDialog.MessageSpam -> Unit
             is MessageDialog.MessagePin -> Unit
             is MessageDialog.MessagesDelete -> Unit
+            is MessageDialog.SharedImagesMode -> Unit
         }
     }
 
@@ -529,7 +537,25 @@ class MessagesHistoryViewModelImpl(
             onMessageInputChanged(TextFieldValue(text, selection = TextRange(text.length)))
         }
 
-        addPendingAttachments(shared.files.map { Uri.parse(it.uri) })
+        val uris = shared.files.map { Uri.parse(it.uri) }
+        val resolver = applicationContext.contentResolver
+        val (images, others) = uris.partition { uri ->
+            AttachmentKind.of(resolver.getType(uri)) == AttachmentKind.PHOTO
+        }
+
+        addPendingAttachments(others)
+
+        // Like Telegram: shared pictures may go compressed or as original files.
+        if (images.isNotEmpty()) {
+            dialog.setValue { MessageDialog.SharedImagesMode(images.map(Uri::toString)) }
+        }
+    }
+
+    private fun addSharedImages(dialog: MessageDialog.SharedImagesMode, asFile: Boolean) {
+        addPendingAttachments(
+            uris = dialog.uris.map(Uri::parse),
+            kind = if (asFile) AttachmentKind.DOCUMENT else null
+        )
     }
 
     /** [kind] forces the type; without it the MIME type of each file decides. */

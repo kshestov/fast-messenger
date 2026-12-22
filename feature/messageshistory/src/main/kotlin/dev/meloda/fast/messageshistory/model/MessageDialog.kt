@@ -16,6 +16,9 @@ sealed class MessageDialog {
         val isSpam: Boolean
     ) : MessageDialog()
 
+    /** Pictures shared from another app: send them as photos or as files. */
+    data class SharedImagesMode(val uris: List<String>) : MessageDialog()
+
     data class MessageMarkImportance(
         val message: VkMessage,
         val isImportant: Boolean

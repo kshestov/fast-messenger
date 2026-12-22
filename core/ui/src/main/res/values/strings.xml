@@ -333,5 +333,9 @@
     <string name="file_downloading">Downloading…</string>
     <string name="file_download_failed">Could not download the file</string>
     <string name="file_no_app_to_open">No app can open this file</string>
+    <string name="share_images_mode_title">How to send the pictures?</string>
+    <string name="share_images_mode_text">A photo is compressed. A file keeps the original quality.</string>
+    <string name="share_images_as_photo">As photo</string>
+    <string name="share_images_as_file">As file</string>
     <string name="message_edit_failed">Could not edit the message</string>
 </resources>

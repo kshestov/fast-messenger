@@ -105,7 +105,32 @@ fun HandleDialogs(
                 onDismissed = { onDismissed(dialog) }
             )
         }
+
+        is MessageDialog.SharedImagesMode -> {
+            SharedImagesModeDialog(
+                onPicked = { asFile -> onConfirmed(dialog, bundleOf("asFile" to asFile)) },
+                onDismissed = { onDismissed(dialog) }
+            )
+        }
     }
+}
+
+/** Asks, as Telegram does, whether shared pictures go as photos or as files. */
+@Composable
+fun SharedImagesModeDialog(
+    onPicked: (asFile: Boolean) -> Unit,
+    onDismissed: () -> Unit = {},
+) {
+    MaterialDialog(
+        onDismissRequest = onDismissed,
+        icon = ImageVector.vectorResource(R.drawable.ic_image_fill_round_24),
+        title = stringResource(R.string.share_images_mode_title),
+        text = stringResource(R.string.share_images_mode_text),
+        confirmText = stringResource(R.string.share_images_as_photo),
+        confirmAction = { onPicked(false) },
+        cancelText = stringResource(R.string.share_images_as_file),
+        cancelAction = { onPicked(true) }
+    )
 }
 
 

@@ -315,5 +315,9 @@
     <string name="file_downloading">Завантажую…</string>
     <string name="file_download_failed">Не вдалося завантажити файл</string>
     <string name="file_no_app_to_open">Немає застосунку, щоб відкрити цей файл</string>
+    <string name="share_images_mode_title">Як надіслати зображення?</string>
+    <string name="share_images_mode_text">Фото стискається. Файл іде в оригінальній якості.</string>
+    <string name="share_images_as_photo">Як фото</string>
+    <string name="share_images_as_file">Файлом</string>
     <string name="message_edit_failed">Не вдалося змінити повідомлення</string>
 </resources>
