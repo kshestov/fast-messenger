@@ -73,9 +73,9 @@ fun ValidationRoute(
 
     LaunchedEffect(isNeedToOpenLogin) {
         if (isNeedToOpenLogin) {
+            val code = screenState.code
             viewModel.onNavigatedToLogin()
 
-            val code = screenState.code
             if (code == null) {
                 onBack()
             } else {
@@ -120,6 +120,8 @@ fun ValidationScreen(
             when (validationType) {
                 ValidationType.SMS, ValidationType.SMS2 -> "SMS with the code is sent to ${screenState.phoneMask}"
                 ValidationType.APP -> "Enter the code from the code generator application"
+                ValidationType.CALL_RESET -> "You will receive a call to ${screenState.phoneMask}. Enter the last 6 digits of the number that called you"
+                ValidationType.UNKNOWN -> "Enter the confirmation code"
 
                 null -> ""
             }

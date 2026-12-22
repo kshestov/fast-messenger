@@ -372,6 +372,10 @@ class LoginViewModel(
                             LoginDialog.Error()
                         )
                     }
+
+                    is OAuthErrorDomain.ServerError -> {
+                        setDialog(LoginDialog.Error(errorText = error.description))
+                    }
                 }
             }
 

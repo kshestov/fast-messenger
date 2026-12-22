@@ -11,6 +11,6 @@ enum class VkOAuthError(val value: String) {
 
     companion object {
         fun parse(value: String): VkOAuthError = entries.firstOrNull { it.value == value }
-            ?: throw IllegalArgumentException("Unknown error with value: $value")
+            ?: UNKNOWN
     }
 }

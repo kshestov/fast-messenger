@@ -31,4 +31,5 @@ sealed class OAuthErrorDomain {
     data object WrongValidationCode : OAuthErrorDomain()
     data object WrongValidationCodeFormat : OAuthErrorDomain()
     data object TooManyTriesError:  OAuthErrorDomain()
+    data class ServerError(val description: String?) : OAuthErrorDomain()
 }

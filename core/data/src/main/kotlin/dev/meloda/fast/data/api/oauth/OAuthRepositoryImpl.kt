@@ -107,6 +107,13 @@ class OAuthRepositoryImpl(
                             VkOAuthErrorType.USERNAME_OR_PASSWORD_IS_INCORRECT -> {
                                 OAuthErrorDomain.InvalidCredentialsError
                             }
+
+
+                            VkOAuthErrorType.UNKNOWN -> {
+
+                                OAuthErrorDomain.ServerError(response.errorDescription)
+
+                            }
                         }
                     }
 
@@ -205,6 +212,13 @@ class OAuthRepositoryImpl(
 
                                 VkOAuthErrorType.USERNAME_OR_PASSWORD_IS_INCORRECT -> {
                                     OAuthErrorDomain.InvalidCredentialsError
+                                }
+
+
+                                VkOAuthErrorType.UNKNOWN -> {
+
+                                    OAuthErrorDomain.ServerError(response.errorDescription)
+
                                 }
                             }
                         }
