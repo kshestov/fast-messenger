@@ -120,16 +120,14 @@ fun MessagesList(
         }
     }
 
-    val onAttachmentLongClick by rememberUpdatedState { message: MessageUiItem.Message, attachment: VkAttachment ->
-        if (isSelectedAtLeastOne) {
-            onMessageLongClicked(message.id)
-            uiMessages
-        } else {
-            when (attachment) {
-                is VkPhotoDomain -> {
-                    val maxSize = attachment.getMaxSize()
-                }
+    // A long press on an attachment selects its message, like a long press on the bubble.
+    // Otherwise a message with nothing but a photo could never be selected or deleted.
+    val onAttachmentLongClick by rememberUpdatedState { message: MessageUiItem.Message, _: VkAttachment ->
+        if (screenState.editCmId == null) {
+            if (AppSettings.General.enableHaptic) {
+                view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             }
+            onMessageLongClicked(message.id)
         }
     }
 
