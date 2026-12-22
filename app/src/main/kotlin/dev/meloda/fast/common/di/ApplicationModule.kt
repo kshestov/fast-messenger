@@ -1,10 +1,13 @@
 package dev.meloda.fast.common.di
 
+import android.content.Context
 import coil.ImageLoader
 import coil.annotation.ExperimentalCoilApi
+import coil.disk.DiskCache
 import dev.meloda.fast.MainViewModel
 import dev.meloda.fast.auth.authModule
 import dev.meloda.fast.chatmaterials.di.chatMaterialsModule
+import dev.meloda.fast.common.CacheBudget
 import dev.meloda.fast.common.LongPollController
 import dev.meloda.fast.common.LongPollControllerImpl
 import dev.meloda.fast.common.NetworkStateListener
@@ -58,8 +61,17 @@ val applicationModule = module {
     viewModelOf(::MainViewModel) { qualifier = qualifier("main") }
 
     single<ImageLoader> {
-        ImageLoader.Builder(get())
+        val context: Context = get()
+        ImageLoader.Builder(context)
             .crossfade(true)
+            .diskCache {
+                // Same folder as Coil's default, so pictures already saved stay.
+                // Pictures share one 5 GB limit with documents and the database.
+                DiskCache.Builder()
+                    .directory(CacheBudget.imageCacheDir(context))
+                    .maxSizeBytes(CacheBudget.imageCacheLimit(context))
+                    .build()
+            }
             .build()
             .also {
                 it.diskCache?.directory?.toFile()?.listFiles()

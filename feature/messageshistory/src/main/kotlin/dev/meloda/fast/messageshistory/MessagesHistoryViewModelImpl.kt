@@ -27,6 +27,7 @@ import androidx.lifecycle.viewModelScope
 import coil.imageLoader
 import coil.request.ImageRequest
 import com.conena.nanokt.collections.indexOfFirstOrNull
+import dev.meloda.fast.common.CacheBudget
 import dev.meloda.fast.common.VkConstants
 import dev.meloda.fast.common.share.AttachmentKind
 import dev.meloda.fast.common.share.ShareInbox
@@ -398,6 +399,8 @@ class MessagesHistoryViewModelImpl(
         if (target.exists() && target.length() > 0 &&
             (file.size <= 0 || target.length() == file.size.toLong())
         ) {
+            // Opened again: the cache limit removes the oldest documents first.
+            target.setLastModified(System.currentTimeMillis())
             return target
         }
 
@@ -421,6 +424,7 @@ class MessagesHistoryViewModelImpl(
         }
 
         if (!partial.renameTo(target)) error("Cannot save ${target.name}")
+        CacheBudget.trim(applicationContext)
         return target
     }
 

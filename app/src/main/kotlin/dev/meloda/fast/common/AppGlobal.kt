@@ -43,6 +43,9 @@ class AppGlobal : Application(), ImageLoaderFactory {
             .also { FastLogger.setInstance(it) }
 
         get<NetworkObserver>().start()
+
+        // Keep pictures, documents and the database within one size limit.
+        Thread({ CacheBudget.trim(this) }, "cache-trim").start()
     }
 
     override fun newImageLoader(): ImageLoader = get()
