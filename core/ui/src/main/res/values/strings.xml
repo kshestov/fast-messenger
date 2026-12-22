@@ -328,4 +328,6 @@
     <string name="message_attachments_upload_failed">Some files failed to upload. Tap a file to retry or remove it</string>
     <string name="attach_photo">Photo</string>
     <string name="attach_file">File</string>
+    <string name="share_pick_chat_title">Pick a chat to send to</string>
+    <string name="share_pick_chat_files">Files: %1$d</string>
 </resources>

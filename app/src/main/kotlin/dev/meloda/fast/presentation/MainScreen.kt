@@ -31,6 +31,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.Scaffold
@@ -72,6 +74,9 @@ import dev.meloda.fast.ui.theme.LocalReselectedTab
 import dev.meloda.fast.ui.theme.LocalThemeConfig
 import dev.meloda.fast.ui.theme.LocalUser
 import dev.meloda.fast.common.ImmutableList
+import dev.meloda.fast.common.share.ShareInbox
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.meloda.fast.ui.R
 
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
@@ -114,6 +119,8 @@ fun MainScreen(
         )
     }
 
+    val sharedContent by ShareInbox.content.collectAsStateWithLifecycle()
+
     var tabReselected by remember {
         mutableStateOf(navigationItems.associate { it.route to false })
     }
@@ -123,13 +130,20 @@ fun MainScreen(
         Scaffold(
             bottomBar = {
                 // Floating pill navigation, like Telegram's.
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         .padding(bottom = 8.dp),
-                    contentAlignment = Alignment.Center
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    sharedContent?.let { content ->
+                        SharePickChatBanner(
+                            filesCount = content.files.size,
+                            onCancel = ShareInbox::clear
+                        )
+                    }
+
                     Row(
                         modifier = Modifier
                             .height(56.dp)
@@ -289,6 +303,46 @@ fun MainScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+/** Shown above the navigation while shared files wait for the user to pick a chat. */
+@Composable
+private fun SharePickChatBanner(
+    filesCount: Int,
+    onCancel: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .padding(horizontal = 12.dp)
+            .padding(bottom = 8.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.primaryContainer)
+            .padding(start = 16.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.share_pick_chat_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+            if (filesCount > 0) {
+                Text(
+                    text = stringResource(R.string.share_pick_chat_files, filesCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                )
+            }
+        }
+        IconButton(onClick = onCancel) {
+            Icon(
+                painter = painterResource(R.drawable.ic_close_round_24),
+                contentDescription = "Cancel sharing",
+                tint = MaterialTheme.colorScheme.onPrimaryContainer
+            )
         }
     }
 }

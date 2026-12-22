@@ -310,4 +310,6 @@
     <string name="message_attachments_upload_failed">Не всі файли завантажилися. Натисни на файл, щоб повторити, або прибери його</string>
     <string name="attach_photo">Фото</string>
     <string name="attach_file">Файл</string>
+    <string name="share_pick_chat_title">Обери чат для надсилання</string>
+    <string name="share_pick_chat_files">Файлів: %1$d</string>
 </resources>

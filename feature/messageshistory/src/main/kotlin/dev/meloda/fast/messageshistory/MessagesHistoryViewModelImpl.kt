@@ -26,6 +26,7 @@ import coil.imageLoader
 import coil.request.ImageRequest
 import com.conena.nanokt.collections.indexOfFirstOrNull
 import dev.meloda.fast.common.VkConstants
+import dev.meloda.fast.common.share.ShareInbox
 import dev.meloda.fast.common.extensions.getParcelableCompat
 import dev.meloda.fast.common.extensions.listenValue
 import dev.meloda.fast.common.extensions.orDots
@@ -135,6 +136,7 @@ class MessagesHistoryViewModelImpl(
 
         loadConvo()
         loadMessagesHistory()
+        takeSharedContent()
 
         eventsHandler.onMessageNew(::handleNewMessage)
         eventsHandler.onMessageEdit(::handleEditedMessage)
@@ -365,6 +367,19 @@ class MessagesHistoryViewModelImpl(
                 actionMode = idleActionMode(old.copy(attachments = attachments))
             )
         }
+    }
+
+    /** Puts files and text shared from another app into this chat's input. */
+    private fun takeSharedContent() {
+        val shared = ShareInbox.take() ?: return
+
+        shared.text?.let { text ->
+            onMessageInputChanged(TextFieldValue(text, selection = TextRange(text.length)))
+        }
+
+        val (photos, documents) = shared.files.partition { it.isPhoto }
+        addPendingAttachments(photos.map { Uri.parse(it.uri) }, isPhoto = true)
+        addPendingAttachments(documents.map { Uri.parse(it.uri) }, isPhoto = false)
     }
 
     private fun addPendingAttachments(uris: List<Uri>, isPhoto: Boolean) {

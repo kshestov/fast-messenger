@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Intent
+import android.net.Uri
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -17,10 +18,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import dev.meloda.fast.MainViewModel
 import dev.meloda.fast.common.AppConstants
+import dev.meloda.fast.common.share.ShareInbox
+import dev.meloda.fast.common.share.SharedContent
 import dev.meloda.fast.datastore.AppSettings
 import dev.meloda.fast.domain.LongPollEventsHandler
 import dev.meloda.fast.logger.FastLogger
@@ -66,6 +70,8 @@ class MainActivity : AppCompatActivity() {
         createNotificationChannels()
         requestNotificationPermissions()
 
+        if (savedInstanceState == null) handleShareIntent(intent)
+
         setContent {
             val logger: FastLogger = koinInject()
 
@@ -88,6 +94,42 @@ class MainActivity : AppCompatActivity() {
                 )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleShareIntent(intent)
+    }
+
+    /** Keeps what another app shared until the user picks a chat for it. */
+    private fun handleShareIntent(intent: Intent?) {
+        if (intent == null) return
+
+        val uris: List<Uri> = when (intent.action) {
+            Intent.ACTION_SEND -> listOfNotNull(
+                IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+            )
+
+            Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(
+                intent, Intent.EXTRA_STREAM, Uri::class.java
+            ).orEmpty()
+
+            else -> return
+        }
+        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+            ?.takeIf { it.isNotBlank() }
+
+        // VK allows up to 10 attachments per message.
+        val files = uris.take(10).map { uri ->
+            SharedContent.SharedFile(
+                uri = uri.toString(),
+                mimeType = contentResolver.getType(uri) ?: intent.type
+            )
+        }
+        if (files.isEmpty() && text == null) return
+
+        ShareInbox.offer(SharedContent(files = files, text = text))
     }
 
     private fun createNotificationChannels() {
