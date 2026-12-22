@@ -1,5 +1,8 @@
 package dev.meloda.fast.convos.presentation
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -22,7 +25,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -178,7 +180,16 @@ fun ConvosScreen(
                             ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.headlineSmall
+                            style = MaterialTheme.typography.headlineSmall.merge(
+                                with(LocalDensity.current) {
+                                    // 22 dp bold, like Telegram's title.
+                                    TextStyle(
+                                        fontSize = 22.dp.toSp(),
+                                        lineHeight = 28.dp.toSp(),
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            )
                         )
                     },
                     navigationIcon = {
@@ -256,9 +267,6 @@ fun ConvosScreen(
                 }
                 AnimatedVisibility(showHorizontalProgressBar) {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
-                AnimatedVisibility(!showHorizontalProgressBar) {
-                    HorizontalDivider()
                 }
             }
         },

@@ -28,6 +28,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import coil.compose.AsyncImage
 import dev.meloda.fast.profile.model.ProfileScreenState
 import dev.meloda.fast.ui.R
@@ -115,7 +117,12 @@ fun ProfileScreen(
 
                 Text(
                     text = screenState.fullName.orEmpty(),
-                    style = MaterialTheme.typography.headlineLarge
+                    // 24 semibold, like the profile name in Telegram.
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontSize = 24.sp,
+                        lineHeight = 30.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 )
             }
         }

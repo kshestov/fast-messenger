@@ -79,8 +79,6 @@ fun ConvosList(
                     )
                     else Modifier
             )
-
-            Spacer(modifier = Modifier.height(8.dp))
         }
 
         item {

@@ -1,5 +1,9 @@
 package dev.meloda.fast.convos.presentation
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
@@ -45,7 +49,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import dev.meloda.fast.ui.R
 import dev.meloda.fast.ui.basic.ContentAlpha
@@ -72,6 +75,46 @@ fun ConvoItem(
 ) {
     val hapticFeedback = LocalHapticFeedback.current
 
+    // Sizes are set in dp, like in Telegram, independent of the system font scale.
+    val density = LocalDensity.current
+    val typography = MaterialTheme.typography
+    val titleStyle = remember(density, typography) {
+        with(density) {
+            typography.titleMedium.merge(
+                TextStyle(
+                    fontSize = 16.dp.toSp(),
+                    lineHeight = 20.dp.toSp(),
+                    fontWeight = FontWeight.SemiBold
+                )
+            )
+        }
+    }
+    val messageStyle = remember(density, typography) {
+        with(density) {
+            typography.bodyLarge.merge(
+                TextStyle(fontSize = 15.dp.toSp(), lineHeight = 19.dp.toSp())
+            )
+        }
+    }
+    val dateStyle = remember(density, typography) {
+        with(density) {
+            typography.bodySmall.merge(
+                TextStyle(fontSize = 13.dp.toSp(), lineHeight = 16.dp.toSp())
+            )
+        }
+    }
+    val badgeStyle = remember(density, typography) {
+        with(density) {
+            typography.labelMedium.merge(
+                TextStyle(
+                    fontSize = 13.dp.toSp(),
+                    lineHeight = 16.dp.toSp(),
+                    fontWeight = FontWeight.Medium
+                )
+            )
+        }
+    }
+
     val bottomStartCornerRadius by animateDpAsState(
         targetValue = if (convo.isExpanded) 10.dp else 34.dp,
         label = "bottomStartCornerRadius"
@@ -89,7 +132,7 @@ fun ConvoItem(
             )
     ) {
         val showBackground by remember(convo) {
-            derivedStateOf { convo.isUnread || convo.isExpanded }
+            derivedStateOf { convo.isExpanded }
         }
 
         AnimatedVisibility(
@@ -116,8 +159,8 @@ fun ConvoItem(
         Column(modifier = Modifier.fillMaxWidth()) {
             Spacer(modifier = Modifier.height(8.dp))
             Row(modifier = Modifier.fillMaxWidth()) {
-                Spacer(modifier = Modifier.width(16.dp))
-                Box(modifier = Modifier.size(56.dp)) {
+                Spacer(modifier = Modifier.width(10.dp))
+                Box(modifier = Modifier.size(54.dp)) {
                     if (isUserAccount) {
                         Box(
                             modifier = Modifier
@@ -181,11 +224,7 @@ fun ConvoItem(
                                 .clip(CircleShape)
                                 .size(18.dp)
                                 .background(
-                                    if (convo.isUnread) {
-                                        MaterialTheme.colorScheme.surfaceColorAtElevation(5.dp)
-                                    } else {
-                                        MaterialTheme.colorScheme.background
-                                    }
+                                    MaterialTheme.colorScheme.background
                                 )
                                 .padding(2.dp)
                                 .align(Alignment.BottomEnd)
@@ -205,11 +244,7 @@ fun ConvoItem(
                                 .clip(CircleShape)
                                 .size(16.dp)
                                 .background(
-                                    if (convo.isUnread) {
-                                        MaterialTheme.colorScheme.surfaceColorAtElevation(5.dp)
-                                    } else {
-                                        MaterialTheme.colorScheme.background
-                                    }
+                                    MaterialTheme.colorScheme.background
                                 )
                                 .padding(2.dp)
                                 .align(Alignment.TopEnd)
@@ -233,124 +268,131 @@ fun ConvoItem(
                     }
                 }
 
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.width(12.dp))
 
                 Column(
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 54.dp),
+                    verticalArrangement = Arrangement.Center
                 ) {
-                    Text(
-                        text = convo.title,
-                        minLines = 1,
-                        maxLines = maxLines,
-                        style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp),
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            modifier = Modifier.weight(1f),
+                            text = convo.title,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = titleStyle,
+                        )
 
-                    Row {
-                        if (convo.interactionText != null) {
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        LocalContentAlpha(alpha = ContentAlpha.medium) {
                             Text(
-                                text = convo.interactionText.orEmpty(),
-                                color = MaterialTheme.colorScheme.primary
+                                text = convo.date,
+                                maxLines = 1,
+                                style = dateStyle
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            DotsFlashing(
-                                modifier = Modifier
-                                    .align(Alignment.Bottom)
-                                    .padding(bottom = 7.dp),
-                                dotSize = 4.dp,
-                                dotColor = MaterialTheme.colorScheme.primary
-                            )
-                        } else {
-                            convo.attachmentImage?.getResourcePainter()?.let { painter ->
-                                Column {
-                                    Spacer(modifier = Modifier.height(4.dp))
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(3.dp))
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (convo.interactionText != null) {
+                                Text(
+                                    text = convo.interactionText.orEmpty(),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = messageStyle
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                DotsFlashing(
+                                    modifier = Modifier
+                                        .align(Alignment.Bottom)
+                                        .padding(bottom = 7.dp),
+                                    dotSize = 4.dp,
+                                    dotColor = MaterialTheme.colorScheme.primary
+                                )
+                            } else {
+                                convo.attachmentImage?.getResourcePainter()?.let { painter ->
                                     Icon(
-                                        modifier = Modifier.size(14.dp),
+                                        modifier = Modifier.size(16.dp),
                                         painter = painter,
                                         contentDescription = "attachment image",
                                         tint = MaterialTheme.colorScheme.primary
                                     )
+
+                                    Spacer(modifier = Modifier.width(3.dp))
                                 }
 
-                                Spacer(modifier = Modifier.width(2.dp))
-                            }
+                                LocalContentAlpha(alpha = ContentAlpha.medium) {
+                                    Text(
+                                        modifier = Modifier.weight(1f),
+                                        text = kotlin.run {
+                                            val builder =
+                                                AnnotatedString.Builder(convo.message.text)
 
-                            LocalContentAlpha(alpha = ContentAlpha.medium) {
-                                Text(
-                                    modifier = Modifier.weight(1f),
-                                    text = kotlin.run {
-                                        val builder =
-                                            AnnotatedString.Builder(convo.message.text)
+                                            convo.message.spanStyles.forEach { spanStyleRange ->
+                                                val updatedSpanStyle =
+                                                    if (spanStyleRange.item.color == Color.Red) {
+                                                        spanStyleRange.item.copy(color = MaterialTheme.colorScheme.primary)
+                                                    } else {
+                                                        spanStyleRange.item
+                                                    }
 
-                                        convo.message.spanStyles.forEach { spanStyleRange ->
-                                            val updatedSpanStyle =
-                                                if (spanStyleRange.item.color == Color.Red) {
-                                                    spanStyleRange.item.copy(color = MaterialTheme.colorScheme.primary)
-                                                } else {
-                                                    spanStyleRange.item
-                                                }
+                                                builder.addStyle(
+                                                    style = updatedSpanStyle,
+                                                    start = spanStyleRange.start,
+                                                    end = spanStyleRange.end
+                                                )
+                                            }
 
-                                            builder.addStyle(
-                                                style = updatedSpanStyle,
-                                                start = spanStyleRange.start,
-                                                end = spanStyleRange.end
-                                            )
-                                        }
+                                            convo.message.paragraphStyles.forEach { style ->
+                                                builder.addStyle(
+                                                    style = style.item,
+                                                    start = style.start,
+                                                    end = style.end
+                                                )
+                                            }
 
-                                        convo.message.paragraphStyles.forEach { style ->
-                                            builder.addStyle(
-                                                style = style.item,
-                                                start = style.start,
-                                                end = style.end
-                                            )
-                                        }
-
-                                        builder.toAnnotatedString()
-                                    },
-                                    minLines = 1,
-                                    maxLines = maxLines,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                            builder.toAnnotatedString()
+                                        },
+                                        minLines = 1,
+                                        maxLines = maxLines,
+                                        style = messageStyle,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
-                    }
-                }
 
-                Spacer(modifier = Modifier.width(4.dp))
-                Column {
-                    LocalContentAlpha(alpha = ContentAlpha.medium) {
-                        Text(
-                            text = convo.date,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-
-                    convo.unreadCount?.let { count ->
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .defaultMinSize(
-                                    minWidth = 20.dp,
-                                    minHeight = 20.dp
-                                )
-                                .background(MaterialTheme.colorScheme.primary)
-                                .align(Alignment.CenterHorizontally)
-                                .padding(horizontal = if (count.length > 1) 2.dp else 0.dp)
-                        ) {
-                            Text(
+                        convo.unreadCount?.let { count ->
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Box(
                                 modifier = Modifier
-                                    .padding(2.dp)
-                                    .align(Alignment.Center),
-                                text = count,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
+                                    .clip(CircleShape)
+                                    .defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
+                                    .background(MaterialTheme.colorScheme.primary)
+                                    .padding(horizontal = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = count,
+                                    style = badgeStyle,
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                            }
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.width(24.dp))
+                Spacer(modifier = Modifier.width(14.dp))
             }
 
             AnimatedVisibility(convo.isExpanded) {

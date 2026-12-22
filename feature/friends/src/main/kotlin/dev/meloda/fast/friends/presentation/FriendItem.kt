@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -40,11 +42,11 @@ fun FriendItem(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(12.dp))
 
         val friendAvatar = friend.avatar?.extractUrl()
 
-        Box(modifier = Modifier.size(56.dp)) {
+        Box(modifier = Modifier.size(48.dp)) {
             Image(
                 modifier = Modifier
                     .fillMaxSize()
@@ -71,7 +73,7 @@ fun FriendItem(
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .size(18.dp)
+                        .size(16.dp)
                         .background(MaterialTheme.colorScheme.background)
                         .padding(2.dp)
                         .align(Alignment.BottomEnd)
@@ -86,13 +88,19 @@ fun FriendItem(
             }
         }
 
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(14.dp))
 
         Text(
             text = friend.title,
             minLines = 1,
             maxLines = maxLines,
-            style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp),
+            overflow = TextOverflow.Ellipsis,
+            // 16 dp semibold, like contact names in Telegram.
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontSize = 16.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.SemiBold
+            ),
             modifier = Modifier.weight(1f)
         )
 
