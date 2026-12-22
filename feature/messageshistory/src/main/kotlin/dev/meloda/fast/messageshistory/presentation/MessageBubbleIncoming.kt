@@ -52,7 +52,8 @@ fun IncomingMessageBubble(
     offsetX: Float = 0f,
     onClick: (VkAttachment) -> Unit = {},
     onLongClick: (VkAttachment) -> Unit = {},
-    onReplyClick: () -> Unit = {}
+    onReplyClick: () -> Unit = {},
+    onReactionClick: (reactionId: Int) -> Unit = {}
 ) {
     val density = LocalDensity.current
 
@@ -152,6 +153,11 @@ fun IncomingMessageBubble(
                         onBubbleWidthChange = {
                             bubbleContainerWidth = with(density) { it.toDp() }
                         }
+                    )
+
+                    MessageReactions(
+                        reactions = message.reactions,
+                        onClick = onReactionClick
                     )
                 }
             }

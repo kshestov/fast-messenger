@@ -320,4 +320,6 @@
     <string name="share_images_as_photo">Як фото</string>
     <string name="share_images_as_file">Файлом</string>
     <string name="message_edit_failed">Не вдалося змінити повідомлення</string>
+    <string name="reaction">Реакція</string>
+    <string name="reaction_change_failed">Не вдалося змінити реакцію</string>
 </resources>

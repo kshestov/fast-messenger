@@ -92,6 +92,7 @@ fun MessagesHistoryScreen(
     onMessageLongClicked: (Long) -> Unit = {},
     onPhotoClicked: (images: List<String>, index: Int) -> Unit = { _, _ -> },
     onFileClicked: (VkFileDomain) -> Unit = {},
+    onReactionClicked: (cmId: Long, reactionId: Int) -> Unit = { _, _ -> },
     onPinnedMessageClicked: (Long) -> Unit = {},
     onUnpinMessageButtonClicked: () -> Unit = {},
     onDeleteSelectedButtonClicked: () -> Unit = {},
@@ -260,7 +261,8 @@ fun MessagesHistoryScreen(
                 onMessageLongClicked = onMessageLongClicked,
                 onPhotoClicked = onPhotoClicked,
                 onFileClicked = onFileClicked,
-                onRequestMessageReply = onRequestReplyToMessage
+                onRequestMessageReply = onRequestReplyToMessage,
+                onReactionClicked = onReactionClicked
             )
 
             InputBar(

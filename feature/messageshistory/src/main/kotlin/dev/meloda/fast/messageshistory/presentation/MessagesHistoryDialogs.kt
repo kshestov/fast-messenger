@@ -34,6 +34,7 @@ import dev.meloda.fast.messageshistory.model.MessageDialog
 import dev.meloda.fast.messageshistory.model.MessageOption
 import dev.meloda.fast.messageshistory.model.MessagesHistoryScreenState
 import dev.meloda.fast.model.api.domain.VkMessage
+import dev.meloda.fast.model.api.domain.VkReactionAsset
 import dev.meloda.fast.ui.R
 import dev.meloda.fast.ui.basic.ContentAlpha
 import dev.meloda.fast.ui.basic.LocalContentAlpha
@@ -201,8 +202,26 @@ fun MessageOptionsDialog(
         }
     }
 
+    val availableReactions = remember(screenState.reactionAssets) {
+        screenState.reactionAssets.filter(VkReactionAsset::isAvailable)
+    }
+
     MaterialDialog(onDismissRequest = onDismissed) {
         Spacer(modifier = Modifier.height(4.dp))
+        if (message.id > 0 &&
+            screenState.convo.canSendReactions &&
+            availableReactions.isNotEmpty()
+        ) {
+            ReactionPicker(
+                assets = availableReactions,
+                myReactionId = message.myReactionId,
+                onPicked = { reactionId ->
+                    onDismissed()
+                    onItemPicked(bundleOf("reactionId" to reactionId))
+                }
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+        }
         if (showReadPeers) {
             var viewCount by remember {
                 mutableStateOf<Int?>(null)

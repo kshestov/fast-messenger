@@ -7,6 +7,7 @@ import dev.meloda.fast.common.extensions.listenValue
 import dev.meloda.fast.common.extensions.toList
 import dev.meloda.fast.data.UserConfig
 import dev.meloda.fast.data.processState
+import dev.meloda.fast.domain.util.parseReactionsChanged
 import dev.meloda.fast.logger.FastLogger
 import dev.meloda.fast.model.ApiEvent
 import dev.meloda.fast.model.ConvoFlags
@@ -72,6 +73,7 @@ class LongPollUpdatesParser(
             ApiEvent.UNREAD_COUNT_UPDATE -> parseUnreadCounterUpdate(eventType, event)
             ApiEvent.MESSAGE_UPDATED -> parseMessageUpdated(eventType, event)
             ApiEvent.MESSAGE_CACHE_CLEAR -> parseMessageCacheClear(eventType, event)
+            ApiEvent.MESSAGE_REACTIONS_CHANGED -> parseMessageReactionsChanged(eventType, event)
         }
     }
 
@@ -557,6 +559,18 @@ class LongPollUpdatesParser(
                 continuation.resume(emptyList())
             }
         }
+    }
+
+    private fun parseMessageReactionsChanged(
+        eventType: ApiEvent,
+        event: List<Any>
+    ): List<LongPollParsedEvent> {
+        logger.debug(this::class, "parseMessageReactionsChanged(): $eventType: $event")
+
+        // A shape we don't know must not break the other updates of the same answer.
+        return runCatching { listOfNotNull(parseReactionsChanged(event)) }
+            .onFailure { logger.error(this::class, "parseMessageReactionsChanged()", it) }
+            .getOrDefault(emptyList())
     }
 
     private suspend fun loadMessage(

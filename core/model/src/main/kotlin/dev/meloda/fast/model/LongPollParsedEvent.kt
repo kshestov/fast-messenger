@@ -2,6 +2,7 @@ package dev.meloda.fast.model
 
 import dev.meloda.fast.model.api.domain.VkConvo
 import dev.meloda.fast.model.api.domain.VkMessage
+import dev.meloda.fast.model.api.domain.VkReaction
 
 sealed interface LongPollParsedEvent {
 
@@ -94,5 +95,14 @@ sealed interface LongPollParsedEvent {
     data class ChatArchived(
         val convo: VkConvo,
         val archived: Boolean
+    ) : LongPollParsedEvent
+
+    data class MessageReactionsChanged(
+        val peerId: Long,
+        val cmId: Long,
+        val reactions: List<VkReaction>,
+        /** The event is about the current user's own reaction, possibly put on another device. */
+        val isMyReactionChanged: Boolean,
+        val myReactionId: Int?
     ) : LongPollParsedEvent
 }

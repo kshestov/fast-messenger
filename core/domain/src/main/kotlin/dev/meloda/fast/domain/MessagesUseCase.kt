@@ -5,6 +5,7 @@ import dev.meloda.fast.data.api.messages.MessagesHistoryInfo
 import dev.meloda.fast.model.api.domain.VkAttachment
 import dev.meloda.fast.model.api.domain.VkAttachmentHistoryMessage
 import dev.meloda.fast.model.api.domain.VkMessage
+import dev.meloda.fast.model.api.domain.VkReactionAsset
 import dev.meloda.fast.model.api.responses.MessagesSendResponse
 import kotlinx.coroutines.flow.Flow
 
@@ -89,4 +90,14 @@ interface MessagesUseCase : BaseUseCase {
         spam: Boolean = false,
         deleteForAll: Boolean = false
     ): Flow<State<List<Any>>>
+
+    suspend fun getCachedReactionAssets(): List<VkReactionAsset>
+
+    fun getReactionAssets(): Flow<State<List<VkReactionAsset>>>
+
+    fun setReaction(
+        peerId: Long,
+        cmId: Long,
+        reactionId: Int?
+    ): Flow<State<Int>>
 }

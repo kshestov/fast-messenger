@@ -6,6 +6,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import dev.meloda.fast.common.model.UiImage
 import dev.meloda.fast.model.api.domain.VkConvo
 import dev.meloda.fast.model.api.domain.VkMessage
+import dev.meloda.fast.model.api.domain.VkReactionAsset
 
 @Immutable
 data class MessagesHistoryScreenState(
@@ -27,6 +28,7 @@ data class MessagesHistoryScreenState(
     val replyTitle: String?,
     val replyText: AnnotatedString?,
     val editCmId: Long?,
+    val reactionAssets: List<VkReactionAsset> = emptyList(),
 ) {
 
     companion object {

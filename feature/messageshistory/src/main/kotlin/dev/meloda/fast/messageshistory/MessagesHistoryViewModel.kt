@@ -74,6 +74,9 @@ interface MessagesHistoryViewModel {
 
     fun onKeyboardShown()
 
+    /** Puts the reaction on the message, or takes it back when it is already the user's own. */
+    fun onReactionClicked(cmId: Long, reactionId: Int)
+
     /** Downloads the document and offers the apps that can open it. */
     fun onFileClicked(file: VkFileDomain)
 

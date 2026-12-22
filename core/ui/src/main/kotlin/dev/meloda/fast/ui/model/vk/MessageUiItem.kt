@@ -36,7 +36,8 @@ sealed class MessageUiItem(
         val attachments: ImmutableList<VkAttachment>?,
         val replyCmId: Long?,
         val replyTitle: String?,
-        val replySummary: AnnotatedString?
+        val replySummary: AnnotatedString?,
+        val reactions: List<UiReaction> = emptyList()
     ) : MessageUiItem(id, cmId)
 
     @Stable

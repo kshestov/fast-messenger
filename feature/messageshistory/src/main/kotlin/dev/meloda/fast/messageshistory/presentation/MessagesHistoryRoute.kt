@@ -96,6 +96,7 @@ fun MessagesHistoryRoute(
         onMessageLongClicked = viewModel::onMessageLongClicked,
         onPhotoClicked = onNavigateToPhotoViewer,
         onFileClicked = viewModel::onFileClicked,
+        onReactionClicked = viewModel::onReactionClicked,
         onPinnedMessageClicked = viewModel::onPinnedMessageClicked,
         onUnpinMessageButtonClicked = viewModel::onUnpinMessageClicked,
         onEditSelectedMessageClicked = viewModel::onEditSelectedMessageClicked,

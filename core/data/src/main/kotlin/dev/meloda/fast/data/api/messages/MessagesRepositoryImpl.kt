@@ -21,6 +21,7 @@ import dev.meloda.fast.model.api.domain.VkAttachmentHistoryMessage
 import dev.meloda.fast.model.api.domain.VkConvo
 import dev.meloda.fast.model.api.domain.VkGroupDomain
 import dev.meloda.fast.model.api.domain.VkMessage
+import dev.meloda.fast.model.api.domain.VkReactionAsset
 import dev.meloda.fast.model.api.domain.VkUser
 import dev.meloda.fast.model.api.domain.asEntity
 import dev.meloda.fast.model.api.requests.MessagesCreateChatRequest
@@ -39,6 +40,7 @@ import dev.meloda.fast.model.api.requests.MessagesSendRequest
 import dev.meloda.fast.model.api.requests.MessagesUnpinMessageRequest
 import dev.meloda.fast.model.api.responses.MessagesGetConvoMembersResponse
 import dev.meloda.fast.model.api.responses.MessagesGetHistoryResponse
+import dev.meloda.fast.model.api.responses.MessagesGetReactionsAssetsResponse
 import dev.meloda.fast.model.api.responses.MessagesGetReadPeersResponse
 import dev.meloda.fast.model.api.responses.MessagesSendResponse
 import dev.meloda.fast.network.RestApiErrorDomain
@@ -57,6 +59,9 @@ class MessagesRepositoryImpl(
     private val convoDao: ConvoDao,
     private val snapshots: ResponseSnapshots
 ) : MessagesRepository {
+
+    @Volatile
+    private var reactionAssets: List<VkReactionAsset>? = null
 
     override suspend fun getHistory(
         convoId: Long,
@@ -469,5 +474,73 @@ class MessagesRepositoryImpl(
                 "fields" to VkConstants.USER_FIELDS
             )
         ).mapApiDefault()
+    }
+
+    override suspend fun getReactionAssets(): ApiResult<List<VkReactionAsset>, RestApiErrorDomain> =
+        withContext(Dispatchers.IO) {
+            reactionAssets?.let { return@withContext ApiResult.success(it) }
+
+            messagesService.getReactionsAssets().mapApiResult(
+                successMapper = { apiResponse ->
+                    val response = apiResponse.requireResponse()
+
+                    launch(Dispatchers.IO) {
+                        snapshots.save(
+                            key = REACTION_ASSETS_KEY,
+                            value = response,
+                            type = MessagesGetReactionsAssetsResponse::class.java
+                        )
+                    }
+
+                    mapReactionAssets(response).also { reactionAssets = it }
+                },
+                errorMapper = { error -> error?.toDomain() }
+            )
+        }
+
+    override suspend fun getCachedReactionAssets(): List<VkReactionAsset> =
+        withContext(Dispatchers.IO) {
+            reactionAssets
+                ?: snapshots
+                    .load(REACTION_ASSETS_KEY, MessagesGetReactionsAssetsResponse::class.java)
+                    ?.let(::mapReactionAssets)
+                    .orEmpty()
+        }
+
+    /** Reactions that can be sent come first, in the order VK gives for the picker. */
+    private fun mapReactionAssets(
+        response: MessagesGetReactionsAssetsResponse
+    ): List<VkReactionAsset> {
+        val assets = response.assets.orEmpty()
+        val availableIds = response.reactionIds ?: assets.map { it.reactionId }
+
+        return assets
+            .mapNotNull { it.asDomain(isAvailable = it.reactionId in availableIds) }
+            .sortedBy { asset ->
+                availableIds.indexOf(asset.id).takeIf { it >= 0 } ?: Int.MAX_VALUE
+            }
+    }
+
+    override suspend fun setReaction(
+        peerId: Long,
+        cmId: Long,
+        reactionId: Int?
+    ): ApiResult<Int, RestApiErrorDomain> = withContext(Dispatchers.IO) {
+        val params = mapOf(
+            "peer_id" to peerId.toString(),
+            "cmid" to cmId.toString()
+        )
+
+        if (reactionId == null) {
+            messagesService.deleteReaction(params).mapApiDefault()
+        } else {
+            messagesService
+                .sendReaction(params + ("reaction_id" to reactionId.toString()))
+                .mapApiDefault()
+        }
+    }
+
+    private companion object {
+        const val REACTION_ASSETS_KEY = "reaction_assets"
     }
 }

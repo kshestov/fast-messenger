@@ -7,6 +7,7 @@ import dev.meloda.fast.model.api.domain.VkMessage
 import dev.meloda.fast.ui.R
 import dev.meloda.fast.ui.model.vk.MessageUiItem
 import dev.meloda.fast.ui.model.vk.SendingStatus
+import dev.meloda.fast.ui.model.vk.UiReaction
 import dev.meloda.fast.common.ImmutableList.Companion.toImmutableList
 
 fun VkMessage.asPresentation(
@@ -16,7 +17,8 @@ fun VkMessage.asPresentation(
     prevMessage: VkMessage?,
     nextMessage: VkMessage?,
     showTimeInActionMessages: Boolean,
-    isSelected: Boolean
+    isSelected: Boolean,
+    reactionImages: Map<Int, String> = emptyMap()
 ): MessageUiItem = when {
     action != null -> MessageUiItem.ActionMessage(
         id = id,
@@ -60,6 +62,14 @@ fun VkMessage.asPresentation(
         attachments = attachments?.ifEmpty { null }?.toImmutableList(),
         replyCmId = replyMessage?.cmId,
         replyTitle = extractReplyTitle(),
-        replySummary = replyMessage?.extractReplySummary(resourceProvider.resources)
+        replySummary = replyMessage?.extractReplySummary(resourceProvider.resources),
+        reactions = reactions.map { reaction ->
+            UiReaction(
+                id = reaction.id,
+                count = reaction.count,
+                imageUrl = reactionImages[reaction.id],
+                isMine = reaction.id == myReactionId
+            )
+        }
     )
 }

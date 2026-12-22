@@ -123,6 +123,7 @@ dependencies {
     implementation(libs.koin.androidx.compose.navigation)
 
     implementation(libs.coil)
+    implementation(libs.coil.svg)
 
     implementation(libs.core.ktx)
 

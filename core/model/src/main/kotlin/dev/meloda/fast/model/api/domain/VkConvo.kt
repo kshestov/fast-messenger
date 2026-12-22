@@ -35,7 +35,9 @@ data class VkConvo(
     val lastMessage: VkMessage?,
     val pinnedMessage: VkMessage?,
     val user: VkUser?,
-    val group: VkGroupDomain?
+    val group: VkGroupDomain?,
+
+    val canSendReactions: Boolean = true
 ) {
 
     fun isPinned(): Boolean = majorId > 0

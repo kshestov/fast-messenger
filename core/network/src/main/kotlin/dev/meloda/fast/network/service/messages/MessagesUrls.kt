@@ -23,4 +23,7 @@ object MessagesUrls {
     const val GET_HISTORY_ATTACHMENTS = "$URL/messages.getHistoryAttachments"
     const val CREATE_CHAT = "$URL/messages.createChat"
     const val GET_MESSAGE_READ_PEERS = "$URL/messages.getMessageReadPeers"
+    const val GET_REACTIONS_ASSETS = "$URL/messages.getReactionsAssets"
+    const val SEND_REACTION = "$URL/messages.sendReaction"
+    const val DELETE_REACTION = "$URL/messages.deleteReaction"
 }
