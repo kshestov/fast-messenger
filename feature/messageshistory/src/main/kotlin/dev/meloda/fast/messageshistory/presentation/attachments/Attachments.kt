@@ -37,6 +37,7 @@ import dev.meloda.fast.model.api.domain.VkAudioDomain
 import dev.meloda.fast.model.api.domain.VkAudioMessageDomain
 import dev.meloda.fast.model.api.domain.VkFileDomain
 import dev.meloda.fast.model.api.domain.VkGiftDomain
+import dev.meloda.fast.model.api.domain.VkChannelMessage
 import dev.meloda.fast.model.api.domain.VkLinkDomain
 import dev.meloda.fast.model.api.domain.VkPhotoDomain
 import dev.meloda.fast.model.api.domain.VkStickerDomain
@@ -197,6 +198,14 @@ fun Attachments(
                             .toImmutableList(),
                         isPlaying = false,
                         onPlayClick = {}
+                    )
+                }
+
+                AttachmentType.CHANNEL_MESSAGE -> {
+                    ChannelMessage(
+                        item = attachment as VkChannelMessage,
+                        onClick = currentOnClick,
+                        onLongClick = currentOnLongClick
                     )
                 }
 

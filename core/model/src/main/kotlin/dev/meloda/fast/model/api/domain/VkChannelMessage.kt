@@ -17,7 +17,11 @@ data class VkChannelMessage(
     data class ChannelInfo(
         val title: String,
         val photoBase: String?
-    )
+    ) {
+        /** Channel avatar URL with the given side in pixels, or null without an avatar. */
+        fun photoUrl(size: Int): String? =
+            photoBase?.takeIf(String::isNotBlank)?.sized(size)
+    }
 
     override val type: AttachmentType = AttachmentType.CHANNEL_MESSAGE
 }
