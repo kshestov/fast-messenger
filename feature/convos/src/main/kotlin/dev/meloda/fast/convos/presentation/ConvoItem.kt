@@ -287,6 +287,26 @@ fun ConvoItem(
 
                         Spacer(modifier = Modifier.width(8.dp))
 
+                        // Read status of our last message, the same marks as in the chat:
+                        // a clock while sending, one check when sent, two when read.
+                        // Not shown in the chat with yourself, where nobody reads.
+                        val lastMessage = convo.lastMessage
+                        if (lastMessage != null && lastMessage.isOut && !convo.isAccount) {
+                            Icon(
+                                modifier = Modifier.size(16.dp),
+                                painter = painterResource(
+                                    when {
+                                        lastMessage.id <= 0 -> R.drawable.ic_schedule_round_24
+                                        convo.isUnread -> R.drawable.ic_check_round_24
+                                        else -> R.drawable.ic_done_all_round_24
+                                    }
+                                ),
+                                tint = MaterialTheme.colorScheme.primary,
+                                contentDescription = null
+                            )
+                            Spacer(modifier = Modifier.width(3.dp))
+                        }
+
                         LocalContentAlpha(alpha = ContentAlpha.medium) {
                             Text(
                                 text = convo.date,
