@@ -15,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
@@ -23,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import dev.meloda.fast.ui.R
 import dev.meloda.fast.ui.model.vk.SendingStatus
 import dev.meloda.fast.ui.theme.LocalThemeConfig
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun BoxScope.DateStatus(
@@ -38,13 +38,7 @@ fun BoxScope.DateStatus(
 ) {
     val theme = LocalThemeConfig.current
 
-    // 12 dp, like Telegram, independent of the system font scale.
-    val density = LocalDensity.current
-    val dateTextStyle = remember(density) {
-        with(density) {
-            TextStyle(fontSize = 12.dp.toSp(), lineHeight = 14.dp.toSp())
-        }
-    }
+    val dateTextStyle = remember { TextStyle(fontSize = 12.sp, lineHeight = 14.sp) }
 
     Row(
         modifier = modifier.then(

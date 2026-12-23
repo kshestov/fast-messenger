@@ -22,7 +22,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -33,6 +32,7 @@ import dev.meloda.fast.common.ImmutableList.Companion.toImmutableList
 import dev.meloda.fast.model.api.domain.VkAttachment
 import dev.meloda.fast.model.api.domain.VkChannelMessage
 import dev.meloda.fast.ui.R
+import androidx.compose.ui.unit.sp
 
 /**
  * A post forwarded from a VK channel: the channel avatar and title, the post text
@@ -45,27 +45,21 @@ fun ChannelMessage(
     onClick: (VkAttachment) -> Unit = {},
     onLongClick: (VkAttachment) -> Unit = {}
 ) {
-    val density = LocalDensity.current
     val typography = MaterialTheme.typography
 
-    // Sizes in dp, like the message text, independent of the system font scale.
-    val titleStyle = remember(density, typography) {
-        with(density) {
-            typography.titleSmall.merge(
-                TextStyle(
-                    fontSize = 15.dp.toSp(),
-                    lineHeight = 18.dp.toSp(),
-                    fontWeight = FontWeight.SemiBold
-                )
+    val titleStyle = remember(typography) {
+        typography.titleSmall.merge(
+            TextStyle(
+                fontSize = 15.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.SemiBold
             )
-        }
+        )
     }
-    val textStyle = remember(density, typography) {
-        with(density) {
-            typography.bodyLarge.merge(
-                TextStyle(fontSize = 17.dp.toSp(), lineHeight = 20.dp.toSp())
-            )
-        }
+    val textStyle = remember(typography) {
+        typography.bodyLarge.merge(
+            TextStyle(fontSize = 17.sp, lineHeight = 20.sp)
+        )
     }
 
     val avatarUrl = remember(item) { item.channelInfo.photoUrl(size = 100) }

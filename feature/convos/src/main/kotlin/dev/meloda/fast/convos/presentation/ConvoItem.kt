@@ -2,7 +2,6 @@ package dev.meloda.fast.convos.presentation
 
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
@@ -59,6 +58,7 @@ import dev.meloda.fast.ui.model.vk.UiConvo
 import dev.meloda.fast.ui.util.getImage
 import dev.meloda.fast.ui.util.getResourcePainter
 import dev.meloda.fast.ui.util.getString
+import androidx.compose.ui.unit.sp
 
 val BirthdayColor = Color(0xffb00b69)
 
@@ -76,43 +76,34 @@ fun ConvoItem(
     val hapticFeedback = LocalHapticFeedback.current
 
     // Sizes are set in dp, like in Telegram, independent of the system font scale.
-    val density = LocalDensity.current
     val typography = MaterialTheme.typography
-    val titleStyle = remember(density, typography) {
-        with(density) {
-            typography.titleMedium.merge(
-                TextStyle(
-                    fontSize = 16.dp.toSp(),
-                    lineHeight = 20.dp.toSp(),
-                    fontWeight = FontWeight.SemiBold
-                )
+    val titleStyle = remember(typography) {
+        typography.titleMedium.merge(
+            TextStyle(
+                fontSize = 16.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.SemiBold
             )
-        }
+        )
     }
-    val messageStyle = remember(density, typography) {
-        with(density) {
-            typography.bodyLarge.merge(
-                TextStyle(fontSize = 15.dp.toSp(), lineHeight = 19.dp.toSp())
-            )
-        }
+    val messageStyle = remember(typography) {
+        typography.bodyLarge.merge(
+            TextStyle(fontSize = 15.sp, lineHeight = 19.sp)
+        )
     }
-    val dateStyle = remember(density, typography) {
-        with(density) {
-            typography.bodySmall.merge(
-                TextStyle(fontSize = 13.dp.toSp(), lineHeight = 16.dp.toSp())
-            )
-        }
+    val dateStyle = remember(typography) {
+        typography.bodySmall.merge(
+            TextStyle(fontSize = 13.sp, lineHeight = 16.sp)
+        )
     }
-    val badgeStyle = remember(density, typography) {
-        with(density) {
-            typography.labelMedium.merge(
-                TextStyle(
-                    fontSize = 13.dp.toSp(),
-                    lineHeight = 16.dp.toSp(),
-                    fontWeight = FontWeight.Medium
-                )
+    val badgeStyle = remember(typography) {
+        typography.labelMedium.merge(
+            TextStyle(
+                fontSize = 13.sp,
+                lineHeight = 16.sp,
+                fontWeight = FontWeight.Medium
             )
-        }
+        )
     }
 
     val bottomStartCornerRadius by animateDpAsState(

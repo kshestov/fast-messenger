@@ -12,12 +12,16 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.navigation.NavController
@@ -113,9 +117,24 @@ fun AppTheme(
         }
     }
 
-    MaterialExpressiveTheme(
-        colorScheme = colorScheme,
-        typography = typography,
-        content = content
-    )
+    // Text follows the system font scale, shrunk a little: the app's sizes
+    // are tuned to look right at about 95% of what the system asks for.
+    val systemDensity = LocalDensity.current
+    val appDensity = remember(systemDensity) {
+        Density(
+            density = systemDensity.density,
+            fontScale = systemDensity.fontScale * APP_FONT_SCALE
+        )
+    }
+
+    CompositionLocalProvider(LocalDensity provides appDensity) {
+        MaterialExpressiveTheme(
+            colorScheme = colorScheme,
+            typography = typography,
+            content = content
+        )
+    }
 }
+
+/** The app's text size relative to the system font scale. */
+private const val APP_FONT_SCALE = 0.95f

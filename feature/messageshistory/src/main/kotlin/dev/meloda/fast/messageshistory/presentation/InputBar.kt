@@ -71,6 +71,7 @@ import dev.meloda.fast.messageshistory.model.PendingAttachment
 import dev.meloda.fast.ui.R
 import dev.meloda.fast.ui.components.FastTextField
 import dev.meloda.fast.ui.components.RippledClickContainer
+import androidx.compose.ui.unit.sp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -130,12 +131,10 @@ fun InputBar(
         bottomEnd = FloatingChipHeight / 2
     )
 
-    // Input text: 17 dp like message text, independent of the system font scale.
-    val inputTextStyle = with(density) {
-        LocalTextStyle.current.merge(
-            TextStyle(fontSize = 17.dp.toSp(), lineHeight = 20.dp.toSp())
-        )
-    }
+    // Input text: the same 17 sp as message text.
+    val inputTextStyle = LocalTextStyle.current.merge(
+        TextStyle(fontSize = 17.sp, lineHeight = 20.sp)
+    )
 
     val iconTint = MaterialTheme.colorScheme.onSurfaceVariant
 

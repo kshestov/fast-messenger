@@ -1,6 +1,5 @@
 package dev.meloda.fast.settings.navigation
 
-import dev.meloda.fast.ui.components.WithoutFontScale
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalView
@@ -42,12 +41,10 @@ fun NavGraphBuilder.settingsScreen(
             }.collect()
         }
 
-        WithoutFontScale {
-            SettingsRoute(
-                handleIntent = viewModel::handleIntent,
-                screenState = screenState,
-            )
-        }
+        SettingsRoute(
+            handleIntent = viewModel::handleIntent,
+            screenState = screenState,
+        )
     }
 }
 

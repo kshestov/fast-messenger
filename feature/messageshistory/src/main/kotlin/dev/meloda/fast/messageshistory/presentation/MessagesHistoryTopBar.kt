@@ -33,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -47,6 +46,7 @@ import coil.compose.AsyncImage
 import dev.chrisbanes.haze.HazeState
 import dev.meloda.fast.datastore.AppSettings
 import dev.meloda.fast.ui.R
+import androidx.compose.ui.unit.sp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -241,33 +241,27 @@ private fun android.view.View.reject() {
     }
 }
 
-/** Chat title: 16 dp, semibold, independent of the system font scale. */
+/** Chat title: 16 sp, semibold. */
 @Composable
 private fun titleTextStyle(): TextStyle {
-    val density = LocalDensity.current
     return MaterialTheme.typography.titleMedium.merge(
-        with(density) {
-            TextStyle(
-                fontSize = 16.dp.toSp(),
-                lineHeight = 20.dp.toSp(),
-                fontWeight = FontWeight.SemiBold
-            )
-        }
+        TextStyle(
+            fontSize = 16.sp,
+            lineHeight = 20.sp,
+            fontWeight = FontWeight.SemiBold
+        )
     )
 }
 
-/** Status under the title: 12 dp, muted, independent of the system font scale. */
+/** Status under the title: 12 sp, muted. */
 @Composable
 private fun subtitleTextStyle(): TextStyle {
-    val density = LocalDensity.current
     return MaterialTheme.typography.bodySmall.merge(
-        with(density) {
-            TextStyle(
-                fontSize = 12.dp.toSp(),
-                lineHeight = 14.dp.toSp(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        TextStyle(
+            fontSize = 12.sp,
+            lineHeight = 14.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     )
 }
 

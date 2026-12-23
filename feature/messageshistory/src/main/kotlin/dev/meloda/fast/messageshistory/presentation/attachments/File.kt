@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
@@ -41,6 +40,7 @@ import dev.meloda.fast.common.util.AndroidUtils
 import dev.meloda.fast.model.api.domain.VkFileDomain
 import dev.meloda.fast.ui.basic.ContentAlpha
 import dev.meloda.fast.ui.basic.LocalContentAlpha
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun File(
@@ -61,18 +61,12 @@ fun File(
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Telegram-like sizes in dp, independent of the system font scale.
-        val density = LocalDensity.current
-        val titleStyle = with(density) {
-            MaterialTheme.typography.bodyLarge.merge(
-                TextStyle(fontSize = 15.dp.toSp(), lineHeight = 18.dp.toSp())
-            )
-        }
-        val subtitleStyle = with(density) {
-            MaterialTheme.typography.bodyMedium.merge(
-                TextStyle(fontSize = 13.dp.toSp(), lineHeight = 16.dp.toSp())
-            )
-        }
+        val titleStyle = MaterialTheme.typography.bodyLarge.merge(
+            TextStyle(fontSize = 15.sp, lineHeight = 18.sp)
+        )
+        val subtitleStyle = MaterialTheme.typography.bodyMedium.merge(
+            TextStyle(fontSize = 13.sp, lineHeight = 16.sp)
+        )
 
         var errorLoading by remember {
             mutableStateOf(false)

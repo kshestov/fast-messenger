@@ -39,7 +39,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -55,6 +54,7 @@ import dev.meloda.fast.model.api.domain.VkVideoMessageDomain
 import dev.meloda.fast.ui.R
 import dev.meloda.fast.ui.theme.LocalThemeConfig
 import kotlinx.coroutines.delay
+import androidx.compose.ui.unit.sp
 
 private const val PROGRESS_TICK_MS = 50L
 private const val PAUSE_BUTTON_VISIBLE_MS = 1500L
@@ -235,13 +235,10 @@ fun VideoMessage(
         }
 
         // Mirrors the message time badge the bubble draws at the bottom end:
-        // same pill, same 12 dp text, same 6 dp inset, so the two sit on one line.
+        // same pill, same 12 sp text, same 6 dp inset, so the two sit on one line.
         if (shownSeconds != null) {
             val isDark = LocalThemeConfig.current.darkMode
-            val density = LocalDensity.current
-            val textStyle = remember(density) {
-                with(density) { TextStyle(fontSize = 12.dp.toSp(), lineHeight = 14.dp.toSp()) }
-            }
+            val textStyle = remember { TextStyle(fontSize = 12.sp, lineHeight = 14.sp) }
 
             Text(
                 text = formatDuration(shownSeconds),

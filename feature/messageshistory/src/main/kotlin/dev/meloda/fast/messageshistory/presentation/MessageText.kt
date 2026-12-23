@@ -7,13 +7,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun MessageTextContainer(
@@ -86,20 +85,16 @@ fun MessageText(
         builder.toAnnotatedString()
     }
 
-    // Sizes are set in dp, like in Telegram: 17 dp text with ~1.2 line spacing,
-    // independent of the system font scale.
-    val density = LocalDensity.current
-    val textStyle = remember(density) {
-        with(density) {
-            TextStyle(
-                fontSize = 17.dp.toSp(),
-                lineHeight = 20.dp.toSp(),
-                lineHeightStyle = LineHeightStyle(
-                    alignment = LineHeightStyle.Alignment.Center,
-                    trim = LineHeightStyle.Trim.None
-                )
+    // 17 sp text with ~1.2 line spacing.
+    val textStyle = remember {
+        TextStyle(
+            fontSize = 17.sp,
+            lineHeight = 20.sp,
+            lineHeightStyle = LineHeightStyle(
+                alignment = LineHeightStyle.Alignment.Center,
+                trim = LineHeightStyle.Trim.None
             )
-        }
+        )
     }
 
     Text(

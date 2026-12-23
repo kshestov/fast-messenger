@@ -2,7 +2,6 @@ package dev.meloda.fast.convos.presentation
 
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -80,6 +79,7 @@ import dev.meloda.fast.ui.util.isScrollingUp
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlin.time.Duration.Companion.milliseconds
+import androidx.compose.ui.unit.sp
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -182,14 +182,11 @@ fun ConvosScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.headlineSmall.merge(
-                                with(LocalDensity.current) {
-                                    // 22 dp bold, like Telegram's title.
-                                    TextStyle(
-                                        fontSize = 22.dp.toSp(),
-                                        lineHeight = 28.dp.toSp(),
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
+                                TextStyle(
+                                    fontSize = 22.sp,
+                                    lineHeight = 28.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
                             )
                         )
                     },

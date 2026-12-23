@@ -1,6 +1,5 @@
 package dev.meloda.fast.presentation
 
-import dev.meloda.fast.ui.components.WithoutFontScale
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.appcompat.app.AppCompatActivity
@@ -23,7 +22,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -77,6 +75,7 @@ import dev.meloda.fast.common.ImmutableList
 import dev.meloda.fast.common.share.ShareInbox
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.meloda.fast.ui.R
+import androidx.compose.ui.unit.sp
 
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
@@ -111,13 +110,9 @@ fun MainScreen(
 
     val profileImageUrl = LocalUser.current?.photo(100)
 
-    // 12 dp labels, like Telegram, independent of the system font scale.
-    val density = LocalDensity.current
-    val navLabelStyle = with(density) {
-        MaterialTheme.typography.labelMedium.merge(
-            TextStyle(fontSize = 12.dp.toSp(), lineHeight = 14.dp.toSp())
-        )
-    }
+    val navLabelStyle = MaterialTheme.typography.labelMedium.merge(
+        TextStyle(fontSize = 12.sp, lineHeight = 14.sp)
+    )
 
     val sharedContent by ShareInbox.content.collectAsStateWithLifecycle()
 
@@ -125,181 +120,178 @@ fun MainScreen(
         mutableStateOf(navigationItems.associate { it.route to false })
     }
 
-    // Main tabs ignore the system font scale, like Telegram: sizes stay in dp.
-    WithoutFontScale {
-        Scaffold(
-            bottomBar = {
-                // Floating pill navigation, like Telegram's.
-                Column(
+    Scaffold(
+        bottomBar = {
+            // Floating pill navigation, like Telegram's.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(bottom = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                sharedContent?.let { content ->
+                    SharePickChatBanner(
+                        filesCount = content.files.size,
+                        onCancel = ShareInbox::clear
+                    )
+                }
+
+                Row(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(bottom = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    sharedContent?.let { content ->
-                        SharePickChatBanner(
-                            filesCount = content.files.size,
-                            onCancel = ShareInbox::clear
+                        .height(56.dp)
+                        .clip(CircleShape)
+                        .then(
+                            if (theme.enableBlur) {
+                                Modifier.hazeEffect(
+                                    state = hazeState,
+                                    style = HazeMaterials.regular(NavigationBarDefaults.containerColor)
+                                )
+                            } else {
+                                Modifier.background(
+                                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f)
+                                )
+                            }
                         )
-                    }
+                        .padding(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    navigationItems.forEachIndexed { index, item ->
+                        val isSelected = selectedItemIndex == index
+                        val itemBackground by animateColorAsState(
+                            targetValue = if (isSelected) {
+                                MaterialTheme.colorScheme.secondaryContainer
+                            } else Color.Transparent,
+                            label = "navItemBackground"
+                        )
+                        val itemContentColor =
+                            if (isSelected) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
 
-                    Row(
-                        modifier = Modifier
-                            .height(56.dp)
-                            .clip(CircleShape)
-                            .then(
-                                if (theme.enableBlur) {
-                                    Modifier.hazeEffect(
-                                        state = hazeState,
-                                        style = HazeMaterials.regular(NavigationBarDefaults.containerColor)
-                                    )
-                                } else {
-                                    Modifier.background(
-                                        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f)
-                                    )
-                                }
-                            )
-                            .padding(4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        navigationItems.forEachIndexed { index, item ->
-                            val isSelected = selectedItemIndex == index
-                            val itemBackground by animateColorAsState(
-                                targetValue = if (isSelected) {
-                                    MaterialTheme.colorScheme.secondaryContainer
-                                } else Color.Transparent,
-                                label = "navItemBackground"
-                            )
-                            val itemContentColor =
-                                if (isSelected) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurfaceVariant
+                        Column(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .widthIn(min = 76.dp)
+                                .clip(CircleShape)
+                                .background(itemBackground)
+                                .clickable {
+                                    if (selectedItemIndex != index) {
+                                        val currentRoute = navigationItems[selectedItemIndex].route
 
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxHeight()
-                                    .widthIn(min = 76.dp)
-                                    .clip(CircleShape)
-                                    .background(itemBackground)
-                                    .clickable {
-                                        if (selectedItemIndex != index) {
-                                            val currentRoute = navigationItems[selectedItemIndex].route
-
-                                            selectedItemIndex = index
-                                            navController.navigate(item.route) {
-                                                popUpTo(route = currentRoute) {
-                                                    inclusive = true
-                                                }
+                                        selectedItemIndex = index
+                                        navController.navigate(item.route) {
+                                            popUpTo(route = currentRoute) {
+                                                inclusive = true
                                             }
-                                        } else {
-                                            tabReselected = tabReselected.toMutableMap().also {
-                                                it[navigationItems[index].route] = true
-                                            }
-                                        }
-                                    }
-                                    .padding(horizontal = 12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                CompositionLocalProvider(LocalContentColor provides itemContentColor) {
-                                    if (index == navigationItems.size - 1) {
-                                        var isLoading by remember {
-                                            mutableStateOf(true)
-                                        }
-                                        Box(modifier = Modifier.size(24.dp)) {
-                                            if (isLoading) {
-                                                Icon(
-                                                    painter = painterResource(
-                                                        id = if (isSelected) item.selectedIconResId
-                                                        else item.unselectedIconResId
-                                                    ),
-                                                    contentDescription = null
-                                                )
-                                            }
-                                            SubcomposeAsyncImage(
-                                                model = profileImageUrl,
-                                                contentDescription = "Profile Image",
-                                                modifier = Modifier
-                                                    .size(24.dp)
-                                                    .clip(CircleShape)
-                                                    .alpha(if (isLoading) 0f else 1f),
-                                                onSuccess = { isLoading = false }
-                                            )
                                         }
                                     } else {
-                                        Icon(
-                                            painter = painterResource(
-                                                id = if (isSelected) item.selectedIconResId
-                                                else item.unselectedIconResId
-                                            ),
-                                            contentDescription = null
+                                        tabReselected = tabReselected.toMutableMap().also {
+                                            it[navigationItems[index].route] = true
+                                        }
+                                    }
+                                }
+                                .padding(horizontal = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            CompositionLocalProvider(LocalContentColor provides itemContentColor) {
+                                if (index == navigationItems.size - 1) {
+                                    var isLoading by remember {
+                                        mutableStateOf(true)
+                                    }
+                                    Box(modifier = Modifier.size(24.dp)) {
+                                        if (isLoading) {
+                                            Icon(
+                                                painter = painterResource(
+                                                    id = if (isSelected) item.selectedIconResId
+                                                    else item.unselectedIconResId
+                                                ),
+                                                contentDescription = null
+                                            )
+                                        }
+                                        SubcomposeAsyncImage(
+                                            model = profileImageUrl,
+                                            contentDescription = "Profile Image",
+                                            modifier = Modifier
+                                                .size(24.dp)
+                                                .clip(CircleShape)
+                                                .alpha(if (isLoading) 0f else 1f),
+                                            onSuccess = { isLoading = false }
                                         )
                                     }
-
-                                    Text(
-                                        text = stringResource(item.titleResId),
-                                        maxLines = 1,
-                                        style = navLabelStyle,
-                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                                } else {
+                                    Icon(
+                                        painter = painterResource(
+                                            id = if (isSelected) item.selectedIconResId
+                                            else item.unselectedIconResId
+                                        ),
+                                        contentDescription = null
                                     )
                                 }
+
+                                Text(
+                                    text = stringResource(item.titleResId),
+                                    maxLines = 1,
+                                    style = navLabelStyle,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                                )
                             }
                         }
                     }
                 }
             }
-        ) { padding ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
+        }
+    ) { padding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+        ) {
+            CompositionLocalProvider(
+                LocalHazeState provides hazeState,
+                LocalBottomPadding provides padding.calculateBottomPadding(),
+                LocalReselectedTab provides tabReselected,
+                LocalNavController provides navController
             ) {
-                CompositionLocalProvider(
-                    LocalHazeState provides hazeState,
-                    LocalBottomPadding provides padding.calculateBottomPadding(),
-                    LocalReselectedTab provides tabReselected,
-                    LocalNavController provides navController
+                NavHost(
+                    navController = navController,
+                    startDestination = MainGraph,
+                    enterTransition = { fadeIn(animationSpec = tween(200)) },
+                    exitTransition = { fadeOut(animationSpec = tween(200)) }
                 ) {
-                    NavHost(
-                        navController = navController,
-                        startDestination = MainGraph,
+                    navigation<MainGraph>(
+                        startDestination = navigationItems[selectedItemIndex].route,
                         enterTransition = { fadeIn(animationSpec = tween(200)) },
                         exitTransition = { fadeOut(animationSpec = tween(200)) }
                     ) {
-                        navigation<MainGraph>(
-                            startDestination = navigationItems[selectedItemIndex].route,
-                            enterTransition = { fadeIn(animationSpec = tween(200)) },
-                            exitTransition = { fadeOut(animationSpec = tween(200)) }
-                        ) {
-                            friendsScreen(
-                                activity = activity,
-                                onError = onError,
-                                onPhotoClicked = onPhotoClicked,
-                                onMessageClicked = onMessageClicked,
-                                onScrolledToTop = {
-                                    tabReselected = tabReselected.toMutableMap().also {
-                                        it[Friends] = false
+                        friendsScreen(
+                            activity = activity,
+                            onError = onError,
+                            onPhotoClicked = onPhotoClicked,
+                            onMessageClicked = onMessageClicked,
+                            onScrolledToTop = {
+                                tabReselected = tabReselected.toMutableMap().also {
+                                    it[Friends] = false
+                                }
+                            },
+                        )
+                        convosGraph(
+                            handleNavigationIntent = { intent ->
+                                when (intent) {
+                                    ConvoNavigationIntent.Back -> {}
+                                    ConvoNavigationIntent.Archive -> {}
+                                    ConvoNavigationIntent.CreateChat -> onNavigateToCreateChat()
+                                    is ConvoNavigationIntent.MessagesHistory -> {
+                                        onNavigateToMessagesHistory(intent.convoId)
                                     }
-                                },
-                            )
-                            convosGraph(
-                                handleNavigationIntent = { intent ->
-                                    when (intent) {
-                                        ConvoNavigationIntent.Back -> {}
-                                        ConvoNavigationIntent.Archive -> {}
-                                        ConvoNavigationIntent.CreateChat -> onNavigateToCreateChat()
-                                        is ConvoNavigationIntent.MessagesHistory -> {
-                                            onNavigateToMessagesHistory(intent.convoId)
-                                        }
-                                    }
-                                },
-                                activity = activity,
-                            )
-                            profileScreen(
-                                activity = activity,
-                                onSettingsButtonClicked = onSettingsButtonClicked,
-                                onPhotoClicked = onPhotoClicked
-                            )
-                        }
+                                }
+                            },
+                            activity = activity,
+                        )
+                        profileScreen(
+                            activity = activity,
+                            onSettingsButtonClicked = onSettingsButtonClicked,
+                            onPhotoClicked = onPhotoClicked
+                        )
                     }
                 }
             }

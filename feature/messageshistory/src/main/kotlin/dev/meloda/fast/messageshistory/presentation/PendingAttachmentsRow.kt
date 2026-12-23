@@ -31,7 +31,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,6 +42,7 @@ import coil.compose.AsyncImage
 import dev.meloda.fast.common.share.AttachmentKind
 import dev.meloda.fast.messageshistory.model.PendingAttachment
 import dev.meloda.fast.ui.R
+import androidx.compose.ui.unit.sp
 
 private val ItemSize = 72.dp
 private val ItemShape = RoundedCornerShape(12.dp)
@@ -76,7 +76,6 @@ private fun PendingAttachmentItem(
     onClick: () -> Unit,
     onRemoveClick: () -> Unit
 ) {
-    val density = LocalDensity.current
 
     Box(
         modifier = Modifier
@@ -113,7 +112,7 @@ private fun PendingAttachmentItem(
                 Text(
                     text = attachment.name,
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = with(density) { 12.dp.toSp() }
+                        fontSize = 12.sp
                     ),
                     maxLines = 2,
                     overflow = TextOverflow.MiddleEllipsis,

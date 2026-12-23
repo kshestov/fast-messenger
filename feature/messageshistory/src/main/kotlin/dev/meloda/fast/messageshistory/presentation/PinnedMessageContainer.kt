@@ -1,7 +1,6 @@
 package dev.meloda.fast.messageshistory.presentation
 
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
@@ -37,26 +36,25 @@ import dev.meloda.fast.ui.R
 import dev.meloda.fast.ui.basic.ContentAlpha
 import dev.meloda.fast.ui.basic.LocalContentAlpha
 import dev.meloda.fast.ui.components.RippledClickContainer
+import androidx.compose.ui.unit.sp
 
-/** 15 dp medium, like Telegram, independent of the system font scale. */
+/** 15 sp medium. */
 @Composable
-private fun pinnedTitleStyle(): TextStyle = with(LocalDensity.current) {
+private fun pinnedTitleStyle(): TextStyle =
     MaterialTheme.typography.bodyMedium.merge(
         TextStyle(
-            fontSize = 15.dp.toSp(),
-            lineHeight = 18.dp.toSp(),
+            fontSize = 15.sp,
+            lineHeight = 18.sp,
             fontWeight = FontWeight.Medium
         )
     )
-}
 
-/** 15 dp, like Telegram, independent of the system font scale. */
+/** 15 sp. */
 @Composable
-private fun pinnedTextStyle(): TextStyle = with(LocalDensity.current) {
+private fun pinnedTextStyle(): TextStyle =
     MaterialTheme.typography.bodyMedium.merge(
-        TextStyle(fontSize = 15.dp.toSp(), lineHeight = 18.dp.toSp())
+        TextStyle(fontSize = 15.sp, lineHeight = 18.sp)
     )
-}
 
 @Composable
 fun PinnedMessageContainer(

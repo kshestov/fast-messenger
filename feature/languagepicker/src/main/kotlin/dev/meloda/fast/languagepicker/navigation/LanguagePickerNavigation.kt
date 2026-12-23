@@ -1,6 +1,5 @@
 package dev.meloda.fast.languagepicker.navigation
 
-import dev.meloda.fast.ui.components.WithoutFontScale
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -14,9 +13,7 @@ fun NavGraphBuilder.languagePickerScreen(
     onBack: () -> Unit,
 ) {
     composable<LanguagePicker> {
-        WithoutFontScale {
-            LanguagePickerRoute(onBack = onBack)
-        }
+        LanguagePickerRoute(onBack = onBack)
     }
 }
 
