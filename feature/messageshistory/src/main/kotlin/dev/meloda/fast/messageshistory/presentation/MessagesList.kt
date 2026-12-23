@@ -1,5 +1,6 @@
 package dev.meloda.fast.messageshistory.presentation
 
+import dev.meloda.fast.model.api.domain.VkVideoDomain
 import android.content.Intent
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedVisibility
@@ -83,6 +84,17 @@ fun MessagesList(
 
     val scope = rememberCoroutineScope()
 
+    var videoToPlay by remember { mutableStateOf<VkVideoDomain?>(null) }
+
+    videoToPlay?.let { video ->
+        val url = video.videoUrl ?: return@let
+        VideoPlayerDialog(
+            url = url,
+            failoverUrl = video.failoverVideoUrl,
+            onDismiss = { videoToPlay = null }
+        )
+    }
+
     val onAttachmentClick by rememberUpdatedState { message: MessageUiItem.Message, attachment: VkAttachment ->
         if (isSelectedAtLeastOne) {
             onMessageClicked(message.id)
@@ -108,6 +120,21 @@ fun MessagesList(
                 }
 
                 is VkFileDomain -> onFileClicked(attachment)
+
+                is VkVideoDomain -> {
+                    if (attachment.videoUrl != null) {
+                        videoToPlay = attachment
+                    } else {
+                        // External videos (YouTube and so on) come without files: open them on VK
+                        val key = attachment.accessKey?.let { "?list=$it" }.orEmpty()
+                        context.startActivity(
+                            Intent(
+                                Intent.ACTION_VIEW,
+                                "https://vkvideo.ru/video${attachment.ownerId}_${attachment.id}$key".toUri()
+                            )
+                        )
+                    }
+                }
 
                 is VkLinkDomain -> {
                     context.startActivity(

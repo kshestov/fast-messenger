@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -32,6 +33,8 @@ import dev.meloda.fast.ui.components.FastIconButton
 import dev.meloda.fast.common.ImmutableList
 import dev.meloda.fast.common.ImmutableList.Companion.toImmutableList
 
+
+private const val VIDEO_PREVIEW_SHRINK = 1.67f
 
 @Composable
 fun DynamicPreviewGrid(
@@ -59,12 +62,17 @@ fun DynamicPreviewGrid(
     }
 
     BoxWithConstraints(modifier = modifier.padding(4.dp)) {
-        val maxWidthPx = with(LocalDensity.current) { maxWidth.toPx() }
+        // Videos only: a full-width preview of a vertical video takes the whole screen
+        val gridWidth = if (previews.all(UiPreview::isVideo)) maxWidth / VIDEO_PREVIEW_SHRINK else maxWidth
+        val maxWidthPx = with(LocalDensity.current) { gridWidth.toPx() }
         val spacingPx = with(LocalDensity.current) { spacing.toPx() }
 
         val rows = previews.chunked(3)
 
-        Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
+        Column(
+            modifier = Modifier.width(gridWidth),
+            verticalArrangement = Arrangement.spacedBy(spacing)
+        ) {
             rows.forEachIndexed { outerIndex, row ->
                 val aspectRatios = row.map { it.width.toFloat() / it.height }
                 val totalAspect = aspectRatios.sum()

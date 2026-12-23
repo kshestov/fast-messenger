@@ -45,14 +45,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.media3.common.MediaItem
-import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import coil.compose.AsyncImage
@@ -62,7 +57,6 @@ import dev.meloda.fast.ui.theme.LocalThemeConfig
 import kotlinx.coroutines.delay
 
 private const val PROGRESS_TICK_MS = 50L
-private const val VIDEO_USER_AGENT = "FastMessenger"
 private const val PAUSE_BUTTON_VISIBLE_MS = 1500L
 
 /**
@@ -82,7 +76,6 @@ fun VideoMessage(
     var isFirstFrameRendered by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
     var positionMs by remember { mutableLongStateOf(0L) }
-    var isOnFailover by remember { mutableStateOf(false) }
 
     fun release() {
         player?.release()
@@ -91,7 +84,6 @@ fun VideoMessage(
         isFirstFrameRendered = false
         progress = 0f
         positionMs = 0L
-        isOnFailover = false
     }
 
     fun onClick() {
@@ -101,16 +93,7 @@ fun VideoMessage(
             current != null -> if (current.isPlaying) current.pause() else current.play()
 
             url != null -> {
-                // VK's video CDN answers 400 to any user agent that mentions Android,
-                // and the default one is "<app>/<version> (Linux;Android ...) AndroidXMedia3/..."
-                val dataSourceFactory = DefaultDataSource.Factory(
-                    context,
-                    DefaultHttpDataSource.Factory().setUserAgent(VIDEO_USER_AGENT)
-                )
-                player = ExoPlayer.Builder(context)
-                    .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
-                    .build()
-                    .apply {
+                player = buildVkExoPlayer(context).apply {
                     addListener(object : Player.Listener {
                         override fun onIsPlayingChanged(playing: Boolean) {
                             isPlaying = playing
@@ -123,22 +106,8 @@ fun VideoMessage(
                         override fun onPlaybackStateChanged(playbackState: Int) {
                             if (playbackState == Player.STATE_ENDED) release()
                         }
-
-                        override fun onPlayerError(error: PlaybackException) {
-                            val failoverUrl = item.failoverVideoUrl
-                            if (!isOnFailover && failoverUrl != null) {
-                                isOnFailover = true
-                                setMediaItem(MediaItem.fromUri(failoverUrl))
-                                prepare()
-                                play()
-                            } else {
-                                release()
-                            }
-                        }
                     })
-                    setMediaItem(MediaItem.fromUri(url))
-                    prepare()
-                    play()
+                    playVkVideo(url, item.failoverVideoUrl, onFailed = ::release)
                 }
             }
         }

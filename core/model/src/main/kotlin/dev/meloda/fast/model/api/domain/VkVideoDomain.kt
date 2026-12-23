@@ -14,7 +14,10 @@ data class VkVideoDomain(
     val title: String,
     val views: Int,
     val duration: Int,
-    val isShortVideo: Boolean
+    val isShortVideo: Boolean,
+    /** Direct mp4 link; VK signs it and it expires in a few days. Absent for external videos. */
+    val videoUrl: String? = null,
+    val failoverVideoUrl: String? = null
 ) : VkAttachment {
 
     override val type: AttachmentType = AttachmentType.VIDEO

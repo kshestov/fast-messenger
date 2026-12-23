@@ -65,15 +65,22 @@ data class VkVideoData(
         @Json(name = "failover_host") val failOverHost: String?
     )
 
-    fun toDomain() = VkVideoDomain(
-        id = id,
-        ownerId = ownerId,
-        images = image.orEmpty().map { it.asVideoImage() },
-        firstFrames = firstFrame,
-        accessKey = accessKey,
-        title = title,
-        views = views,
-        duration = duration,
-        isShortVideo = type == "short_video"
-    )
+    fun toDomain(): VkVideoDomain {
+        // 720p at most: enough for a phone screen and lighter on mobile data
+        val videoUrl = files?.run { mp4720 ?: mp4480 ?: mp4360 ?: mp4240 ?: mp41080 ?: mp41440 }
+
+        return VkVideoDomain(
+            id = id,
+            ownerId = ownerId,
+            images = image.orEmpty().map { it.asVideoImage() },
+            firstFrames = firstFrame,
+            accessKey = accessKey,
+            title = title,
+            views = views,
+            duration = duration,
+            isShortVideo = type == "short_video",
+            videoUrl = videoUrl,
+            failoverVideoUrl = failoverUrl(videoUrl, files?.failOverHost)
+        )
+    }
 }
