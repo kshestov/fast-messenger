@@ -1,5 +1,6 @@
 package dev.meloda.fast.model.api.data
 
+import android.net.Uri
 import com.squareup.moshi.JsonClass
 import dev.meloda.fast.model.api.domain.VkVideoMessageDomain
 
@@ -72,8 +73,20 @@ data class VkVideoMessageData(
         val links: List<String>?,
     )
 
-    fun toDomain(): VkVideoMessageDomain = VkVideoMessageDomain(
-        id = id,
-        image = image.orEmpty().filter { it.width / it.height == 1 }.maxByOrNull { it.width }?.url
-    )
+    fun toDomain(): VkVideoMessageDomain {
+        val videoUrl = files?.mp4_480 ?: files?.mp4_240
+        val failoverHost = files?.failover_host
+
+        return VkVideoMessageDomain(
+            id = id,
+            image = image.orEmpty().filter { it.width / it.height == 1 }.maxByOrNull { it.width }?.url,
+            videoUrl = videoUrl,
+            failoverVideoUrl = if (videoUrl != null && failoverHost != null) {
+                Uri.parse(videoUrl).buildUpon().authority(failoverHost).build().toString()
+            } else {
+                null
+            },
+            durationSeconds = duration
+        )
+    }
 }

@@ -26,6 +26,9 @@ dependencies {
     implementation(libs.haze)
     implementation(libs.haze.materials)
 
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.ui.compose)
+
     implementation(platform(libs.compose.bom))
     implementation(libs.bundles.compose)
 

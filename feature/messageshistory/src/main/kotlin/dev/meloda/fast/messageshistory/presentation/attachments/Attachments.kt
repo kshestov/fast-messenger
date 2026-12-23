@@ -137,38 +137,7 @@ fun Attachments(
                 }
 
                 AttachmentType.VIDEO_MESSAGE -> {
-                    var isPlaying by remember {
-                        mutableStateOf(false)
-                    }
-
-                    val imageSize by animateDpAsState(
-                        targetValue = if (isPlaying) 256.dp else 192.dp,
-                        label = "video message preview animation",
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioLowBouncy,
-                            stiffness = Spring.StiffnessMediumLow
-                        )
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary)
-                            .padding(1.dp)
-                    ) {
-                        AsyncImage(
-                            model = (attachment as VkVideoMessageDomain).image,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(imageSize)
-                                .aspectRatio(1f)
-                                .clip(CircleShape)
-                                .clickable {
-                                    isPlaying = !isPlaying
-                                },
-                            contentScale = ContentScale.Crop
-                        )
-                    }
+                    VideoMessage(item = attachment as VkVideoMessageDomain)
                 }
 
                 AttachmentType.AUDIO_MESSAGE -> {
