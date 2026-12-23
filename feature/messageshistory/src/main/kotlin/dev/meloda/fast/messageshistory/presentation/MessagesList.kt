@@ -1,6 +1,9 @@
 package dev.meloda.fast.messageshistory.presentation
 
 import dev.meloda.fast.model.api.domain.VkVideoDomain
+import dev.meloda.fast.model.api.domain.VkWallDomain
+import dev.meloda.fast.model.api.domain.VkGeoDomain
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedVisibility
@@ -137,6 +140,21 @@ fun MessagesList(
                 }
 
                 is VkLinkDomain -> {
+                    context.startActivity(
+                        Intent(Intent.ACTION_VIEW, attachment.url.toUri())
+                    )
+                }
+
+                is VkGeoDomain -> {
+                    try {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, attachment.uri.toUri()))
+                    } catch (_: ActivityNotFoundException) {
+                        // No maps app handles geo: links, open the map in a browser
+                        context.startActivity(Intent(Intent.ACTION_VIEW, attachment.webUrl.toUri()))
+                    }
+                }
+
+                is VkWallDomain -> {
                     context.startActivity(
                         Intent(Intent.ACTION_VIEW, attachment.url.toUri())
                     )

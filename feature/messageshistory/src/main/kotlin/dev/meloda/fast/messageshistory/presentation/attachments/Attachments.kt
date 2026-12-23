@@ -5,6 +5,15 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import dev.meloda.fast.ui.R
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
@@ -29,6 +38,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import dev.meloda.fast.model.api.data.AttachmentType
@@ -43,6 +53,8 @@ import dev.meloda.fast.model.api.domain.VkPhotoDomain
 import dev.meloda.fast.model.api.domain.VkStickerDomain
 import dev.meloda.fast.model.api.domain.VkVideoDomain
 import dev.meloda.fast.model.api.domain.VkVideoMessageDomain
+import dev.meloda.fast.model.api.domain.VkWallDomain
+import dev.meloda.fast.model.api.domain.VkGeoDomain
 import dev.meloda.fast.common.ImmutableList
 import dev.meloda.fast.common.ImmutableList.Companion.toImmutableList
 
@@ -51,12 +63,70 @@ private val previewTypes = listOf(
     AttachmentType.VIDEO
 )
 
+/** Attachments the time is drawn over: pictures and stickers, not rows of text. */
+private val overlayTimeTypes = setOf(
+    AttachmentType.PHOTO,
+    AttachmentType.VIDEO,
+    AttachmentType.STICKER,
+    AttachmentType.GIFT,
+    AttachmentType.VIDEO_MESSAGE
+)
+
+/**
+ * Attachments drawn one under another after the preview grid: everything
+ * but photos and videos that have a picture to show.
+ */
+private fun List<VkAttachment>.rowAttachments(): List<VkAttachment> =
+    filter { it.type !in previewTypes || it.asUiPhoto() == null }.sortedBy { it.type.ordinal }
+
+/**
+ * Whether the last attachment is a row of text (a link, a file, a post, a media
+ * placeholder), so the bubble has to leave room under it for the time.
+ */
+internal fun endsWithRowAttachment(attachments: List<VkAttachment>): Boolean {
+    val rows = attachments.rowAttachments()
+    val last = rows.lastOrNull() ?: return false
+    // Photos and videos land among rows only when they have no picture
+    return last.type in previewTypes || last.type !in overlayTimeTypes
+}
+
+/** An icon and a title in place of a photo or video VK sent no picture for. */
+@Composable
+private fun MediaWithoutPreview(
+    iconResId: Int,
+    title: String,
+    onClick: (() -> Unit)? = null
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = painterResource(iconResId),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
 @Composable
 fun Attachments(
     withText: Boolean,
     withReply: Boolean,
     modifier: Modifier = Modifier,
     attachments: ImmutableList<out VkAttachment>,
+    /** Width of the text above, for previews to stretch to. */
+    minPreviewWidth: Dp = 0.dp,
     onClick: (VkAttachment) -> Unit = {},
     onLongClick: (VkAttachment) -> Unit = {}
 ) {
@@ -75,15 +145,14 @@ fun Attachments(
                 }
         }
 
-        val nonPreviewAttachments = remember(attachments) {
-            attachments.values.filterNot { it.type in previewTypes }.sortedBy { it.type.ordinal }
-        }
+        val nonPreviewAttachments = remember(attachments) { attachments.values.rowAttachments() }
 
         if (previewPairs.isNotEmpty()) {
             DynamicPreviewGrid(
                 withText = withText,
                 withReply = withReply,
                 modifier = Modifier,
+                minWidth = minPreviewWidth,
                 previews = previewPairs
                     .map { it.first }
                     .toImmutableList(),
@@ -98,6 +167,23 @@ fun Attachments(
 
         nonPreviewAttachments.forEach { attachment ->
             when (attachment.type) {
+                // A photo or video without a picture, such as a video VK made unavailable
+                AttachmentType.PHOTO -> {
+                    MediaWithoutPreview(
+                        iconResId = R.drawable.ic_image_fill_round_24,
+                        title = stringResource(R.string.message_attachments_photo_one)
+                    )
+                }
+
+                AttachmentType.VIDEO -> {
+                    MediaWithoutPreview(
+                        iconResId = R.drawable.ic_video_fill_round_24,
+                        title = (attachment as VkVideoDomain).title
+                            .ifBlank { stringResource(R.string.message_attachments_video_one) },
+                        onClick = { currentOnClick(attachment) }
+                    )
+                }
+
                 AttachmentType.AUDIO -> {
                     Audio(
                         item = attachment as VkAudioDomain,
@@ -167,6 +253,22 @@ fun Attachments(
                             .toImmutableList(),
                         isPlaying = false,
                         onPlayClick = {}
+                    )
+                }
+
+                AttachmentType.GEO -> {
+                    Geo(
+                        item = attachment as VkGeoDomain,
+                        onClick = { currentOnClick(attachment) },
+                        onLongClick = { currentOnLongClick(attachment) }
+                    )
+                }
+
+                AttachmentType.WALL -> {
+                    WallPost(
+                        item = attachment as VkWallDomain,
+                        onClick = currentOnClick,
+                        onLongClick = currentOnLongClick
                     )
                 }
 

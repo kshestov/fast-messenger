@@ -36,7 +36,8 @@ data class VkAttachmentItemData(
     @Json(name = "video_message") val videoMessage: VkVideoMessageData?,
     @Json(name = "ugc_sticker") val groupSticker: VkGroupStickerData?,
     @Json(name = "sticker_pack_preview") val stickerPackPreview: VkStickerPackPreviewData?,
-    @Json(name = "channel_message") val channelMessageData: VkChannelMessageData?
+    @Json(name = "channel_message") val channelMessageData: VkChannelMessageData?,
+    @Json(name = "geo") val geo: VkGeoData? = null
 ) {
     fun toDomain(): VkAttachment = when (AttachmentType.parse(type)) {
         AttachmentType.UNKNOWN -> VkUnknownAttachment
@@ -68,5 +69,6 @@ data class VkAttachmentItemData(
         AttachmentType.GROUP_CHAT_STICKER -> groupSticker?.toDomain()
         AttachmentType.STICKER_PACK_PREVIEW -> stickerPackPreview?.toDomain()
         AttachmentType.CHANNEL_MESSAGE -> channelMessageData?.toDomain()
+        AttachmentType.GEO -> geo?.toDomain()
     } ?: VkUnknownAttachment
 }

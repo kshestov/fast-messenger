@@ -49,7 +49,8 @@ fun Link(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .padding(horizontal = 8.dp)
+            // Room below so the preview does not touch the bubble's bottom edge
+            .padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
             .clip(RoundedCornerShape(4.dp))
             .combinedClickable(
                 onClick = onClick,
@@ -78,8 +79,8 @@ fun Link(
         if (preview != null && !errorLoading) {
             Image(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
-                    .size(width = 48.dp, height = 36.dp),
+                    .clip(RoundedCornerShape(8.dp))
+                    .size(width = 96.dp, height = 72.dp),
                 painter = rememberAsyncImagePainter(
                     model = preview,
                     imageLoader = LocalContext.current.imageLoader,

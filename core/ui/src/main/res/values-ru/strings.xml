@@ -336,4 +336,5 @@
     <string name="user_status_last_month">в этом месяце</string>
     <string name="user_status_long_ago">давно</string>
     <string name="message_context_action_select">Выбрать</string>
+    <string name="message_attachments_geo">Геометка</string>
 </resources>

@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import dev.meloda.fast.ui.R
@@ -42,6 +43,7 @@ fun DynamicPreviewGrid(
     withReply: Boolean,
     previews: ImmutableList<UiPreview>,
     modifier: Modifier = Modifier,
+    minWidth: Dp = 0.dp,
     onClick: (index: Int) -> Unit = {},
     onLongClick: (index: Int) -> Unit = {}
 ) {
@@ -62,8 +64,11 @@ fun DynamicPreviewGrid(
     }
 
     BoxWithConstraints(modifier = modifier.padding(4.dp)) {
-        // Videos only: a full-width preview of a vertical video takes the whole screen
-        val gridWidth = if (previews.all(UiPreview::isVideo)) maxWidth / VIDEO_PREVIEW_SHRINK else maxWidth
+        // Videos only: a full-width preview of a vertical video takes the whole screen,
+        // so it is shrunk, but never narrower than the text above it ([minWidth])
+        val gridWidth = if (previews.all(UiPreview::isVideo)) {
+            maxOf(maxWidth / VIDEO_PREVIEW_SHRINK, minWidth - 8.dp).coerceAtMost(maxWidth)
+        } else maxWidth
         val maxWidthPx = with(LocalDensity.current) { gridWidth.toPx() }
         val spacingPx = with(LocalDensity.current) { spacing.toPx() }
 

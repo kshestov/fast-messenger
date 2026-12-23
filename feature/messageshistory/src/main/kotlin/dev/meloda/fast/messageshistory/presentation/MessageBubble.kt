@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -33,6 +35,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.unit.Dp
@@ -41,6 +44,7 @@ import dev.meloda.fast.common.ImmutableList
 import dev.meloda.fast.common.emptyImmutableList
 import dev.meloda.fast.domain.util.annotated
 import dev.meloda.fast.messageshistory.presentation.attachments.Attachments
+import dev.meloda.fast.messageshistory.presentation.attachments.endsWithRowAttachment
 import dev.meloda.fast.messageshistory.presentation.attachments.Reply
 import dev.meloda.fast.model.api.domain.VkAttachment
 import dev.meloda.fast.model.api.domain.VkStickerDomain
@@ -82,20 +86,6 @@ fun MessageBubble(
     val bubbleBackgroundColor by animateColorAsState(targetValue = colors.container)
 
     val shouldShowBubble = !text.isNullOrEmpty() || !forwards.isNullOrEmpty()
-
-    var bubbleContainerWidth by remember {
-        mutableIntStateOf(0)
-    }
-
-    var attachmentsContainerWidth by remember {
-        mutableIntStateOf(0)
-    }
-
-    val shouldFill by remember {
-        derivedStateOf {
-            attachmentsContainerWidth >= bubbleContainerWidth
-        }
-    }
 
     var containerWidth by remember {
         mutableIntStateOf(0)
@@ -140,16 +130,13 @@ fun MessageBubble(
                 )
             }
 
-            if (shouldShowBubble) {
+            val textBubble: @Composable (minWidth: Dp) -> Unit = { minWidth ->
                 Box(
                     modifier = modifier
-                        .onGloballyPositioned {
-                            bubbleContainerWidth = it.size.width
-                        }
                         .onSizeChanged {
                             onBubbleWidthChange(it.width)
                         }
-                        .widthIn(min = if (shouldFill) attachmentsContainerWidth.dp else 56.dp)
+                        .widthIn(min = maxOf(minWidth, 56.dp))
                         .clip(
                             RoundedCornerShape(
                                 topStart = if (replyTitle == null) BubbleCornerRadius else 0.dp,
@@ -232,7 +219,8 @@ fun MessageBubble(
                 }
             }
 
-            if (attachments != null) {
+            val attachmentsBlock: @Composable (minWidth: Dp) -> Unit = { minWidth ->
+                val attachments = attachments ?: emptyImmutableList()
                 val firstAttachment = attachments.firstOrNull()
                 val isMediaAttachment = firstAttachment is VkStickerDomain ||
                         firstAttachment is VkVideoMessageDomain
@@ -244,9 +232,9 @@ fun MessageBubble(
 
                 Box(
                     modifier = Modifier
-                        .onGloballyPositioned {
-                            attachmentsContainerWidth = it.size.width
-                        }
+                        // Under a wider text bubble the attachments stretch to its width,
+                        // so the two parts line up into one bubble
+                        .widthIn(min = minWidth)
                         .clip(
                             if (!shouldShowBubble) {
                                 RoundedCornerShape(
@@ -264,14 +252,26 @@ fun MessageBubble(
                         )
                         .background(attachmentBackgroundColor)
                 ) {
-                    Attachments(
-                        withText = text != null,
-                        withReply = replyTitle != null,
-                        modifier = Modifier,
-                        attachments = attachments,
-                        onClick = currentOnClick,
-                        onLongClick = currentOnLongClick
-                    )
+                    // Attachments drawn as rows (links, files, places, posts) leave room
+                    // under them for the time, so it does not cover their text
+                    val endsWithRow = remember(attachments) {
+                        endsWithRowAttachment(attachments.values)
+                    }
+
+                    Column {
+                        Attachments(
+                            withText = text != null,
+                            withReply = replyTitle != null,
+                            modifier = Modifier,
+                            attachments = attachments,
+                            minPreviewWidth = minWidth,
+                            onClick = currentOnClick,
+                            onLongClick = currentOnLongClick
+                        )
+                        if (endsWithRow) {
+                            Spacer(modifier = Modifier.height(TimeRowHeight))
+                        }
+                    }
 
                     val dateStatusBackground = if (theme.darkMode) Color.Black.copy(alpha = 0.5f)
                     else Color.White.copy(alpha = 0.5f)
@@ -297,9 +297,64 @@ fun MessageBubble(
                     }
                 }
             }
+
+            BubbleParts(
+                text = if (shouldShowBubble) textBubble else null,
+                attachments = if (attachments != null) attachmentsBlock else null
+            )
         }
     }
 }
+
+private enum class BubbleSlot { Text, WideText, Attachments }
+
+/**
+ * Lays out the text part of a bubble over its attachments so both parts get
+ * the same width in one layout pass: the attachments stretch to the text and
+ * the text bubble stretches to wider attachments. Measuring widths after the
+ * frame and feeding them back made the bubble visibly grow while scrolling.
+ */
+@Composable
+private fun BubbleParts(
+    text: (@Composable (minWidth: Dp) -> Unit)?,
+    attachments: (@Composable (minWidth: Dp) -> Unit)?
+) {
+    SubcomposeLayout { constraints ->
+        val loose = constraints.copy(minWidth = 0)
+
+        val natural = text?.let { content ->
+            subcompose(BubbleSlot.Text) { content(0.dp) }.map { it.measure(loose) }
+        }.orEmpty()
+        val textWidth = natural.maxOfOrNull { it.width } ?: 0
+
+        val bottom = attachments?.let { content ->
+            subcompose(BubbleSlot.Attachments) { content(textWidth.toDp()) }
+                .map { it.measure(loose) }
+        }.orEmpty()
+        val attachmentsWidth = bottom.maxOfOrNull { it.width } ?: 0
+
+        val top = if (text != null && attachmentsWidth > textWidth) {
+            val width = attachmentsWidth.toDp()
+            subcompose(BubbleSlot.WideText) { text(width) }
+                .map { it.measure(loose.copy(minWidth = attachmentsWidth)) }
+        } else natural
+
+        val width = maxOf(top.maxOfOrNull { it.width } ?: 0, attachmentsWidth)
+            .coerceIn(constraints.minWidth, constraints.maxWidth)
+        val height = top.sumOf { it.height } + bottom.sumOf { it.height }
+
+        layout(width, height) {
+            var y = 0
+            (top + bottom).forEach {
+                it.placeRelative(0, y)
+                y += it.height
+            }
+        }
+    }
+}
+
+/** Room left under row attachments for the time badge. */
+private val TimeRowHeight = 28.dp
 
 /** Bubble corner radius, the same as Telegram's default. */
 private val BubbleCornerRadius = 17.dp
