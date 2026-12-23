@@ -249,6 +249,9 @@ fun MessagesHistoryScreen(
                 avatarUrl = screenState.avatar.takeIf { it is UiImage.Url }?.extractUrl(),
                 avatarResourceId = screenState.avatar.takeIf { it is UiImage.Resource }?.extractResId(),
                 title = topBarTitle,
+                subtitle = screenState.status.takeIf {
+                    !screenState.isLoading && selectedMessages.isEmpty() && screenState.editCmId == null
+                },
                 isEditing = screenState.editCmId != null,
                 showHorizontalProgressBar = screenState.isLoading && messages.isNotEmpty(),
                 showPinnedContainer = !screenState.isLoading && pinnedMessage != null,

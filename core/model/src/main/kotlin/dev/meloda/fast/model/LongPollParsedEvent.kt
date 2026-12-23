@@ -105,4 +105,13 @@ sealed interface LongPollParsedEvent {
         val isMyReactionChanged: Boolean,
         val myReactionId: Int?
     ) : LongPollParsedEvent
+
+    /** A friend came online or went offline. */
+    data class UserOnlineChanged(
+        val userId: Long,
+        val isOnline: Boolean,
+        val isMobile: Boolean,
+        /** Unix time of the change, in seconds. */
+        val timestamp: Int
+    ) : LongPollParsedEvent
 }

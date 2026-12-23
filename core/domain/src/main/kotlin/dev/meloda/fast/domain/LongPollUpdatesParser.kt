@@ -16,6 +16,7 @@ import dev.meloda.fast.model.LongPollParsedEvent
 import dev.meloda.fast.model.MessageFlags
 import dev.meloda.fast.model.api.domain.VkConvo
 import dev.meloda.fast.model.api.domain.VkMessage
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -74,6 +75,8 @@ class LongPollUpdatesParser(
             ApiEvent.MESSAGE_UPDATED -> parseMessageUpdated(eventType, event)
             ApiEvent.MESSAGE_CACHE_CLEAR -> parseMessageCacheClear(eventType, event)
             ApiEvent.MESSAGE_REACTIONS_CHANGED -> parseMessageReactionsChanged(eventType, event)
+            ApiEvent.USER_ONLINE,
+            ApiEvent.USER_OFFLINE -> parseUserOnlineChanged(eventType, event)
         }
     }
 
@@ -459,6 +462,31 @@ class LongPollUpdatesParser(
             minorId = minorId,
         )
         return listOf(event)
+    }
+
+    /**
+     * Events 8 and 9: [8, -userId, platform, timestamp, ...] and
+     * [9, -userId, flags, timestamp, ...]. Platforms 1 to 5 are mobile apps.
+     */
+    private fun parseUserOnlineChanged(
+        eventType: ApiEvent,
+        event: List<Any>
+    ): List<LongPollParsedEvent> {
+        logger.debug(this::class, "parseUserOnlineChanged(): $eventType: $event")
+
+        val userId = event.getOrNull(1)?.asLong()?.let(::abs) ?: return emptyList()
+        val isOnline = eventType == ApiEvent.USER_ONLINE
+        val platform = event.getOrNull(2)?.asInt() ?: 0
+        val timestamp = event.getOrNull(3)?.asInt() ?: (System.currentTimeMillis() / 1000).toInt()
+
+        return listOf(
+            LongPollParsedEvent.UserOnlineChanged(
+                userId = userId,
+                isOnline = isOnline,
+                isMobile = isOnline && platform in 1..5,
+                timestamp = timestamp
+            )
+        )
     }
 
     private fun parseInteraction(

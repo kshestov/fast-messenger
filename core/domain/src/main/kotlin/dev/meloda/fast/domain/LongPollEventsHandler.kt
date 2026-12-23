@@ -231,6 +231,10 @@ class LongPollEventsHandler(
             is LongPollParsedEvent.MessageReactionsChanged -> {
                 emitEvent(LongPollEvent.MESSAGE_REACTIONS_CHANGED, event)
             }
+
+            is LongPollParsedEvent.UserOnlineChanged -> {
+                emitEvent(LongPollEvent.USER_ONLINE_CHANGED, event)
+            }
         }
     }
 
@@ -275,6 +279,10 @@ class LongPollEventsHandler(
         block: (LongPollParsedEvent.MessageReactionsChanged) -> Unit
     ) {
         registerListener(LongPollEvent.MESSAGE_REACTIONS_CHANGED, block)
+    }
+
+    fun onUserOnlineChange(block: (LongPollParsedEvent.UserOnlineChanged) -> Unit) {
+        registerListener(LongPollEvent.USER_ONLINE_CHANGED, block)
     }
 
     fun onMessageMarkAsSpam(block: (LongPollParsedEvent.MessageMarkedAsSpam) -> Unit) {

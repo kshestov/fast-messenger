@@ -67,6 +67,10 @@ import dev.meloda.fast.model.LongPollParsedEvent
 import dev.meloda.fast.model.api.domain.FormatDataType
 import dev.meloda.fast.model.api.domain.VkFileDomain
 import dev.meloda.fast.model.api.domain.VkMessage
+import dev.meloda.fast.model.api.domain.OnlineStatus
+import dev.meloda.fast.model.api.domain.VkConvo
+import dev.meloda.fast.model.api.PeerType
+import dev.meloda.fast.messageshistory.util.formatStatus
 import dev.meloda.fast.model.api.domain.VkReactionAsset
 import dev.meloda.fast.model.api.domain.withMyReaction
 import dev.meloda.fast.model.api.domain.VkPhotoDomain
@@ -170,6 +174,7 @@ class MessagesHistoryViewModelImpl(
         eventsHandler.onMessageMarkAsSpam(::handleMessageMarkedAsSpam)
         eventsHandler.onMessageMarkAsNotSpam(::handleMessageMarkedAsNotSpam)
         eventsHandler.onMessageReactionsChange(::handleMessageReactionsChanged)
+        eventsHandler.onUserOnlineChange(::handleUserOnlineChanged)
 
         // Messages that came while long poll was stopped never reach the handlers above
         longPollController.resyncRequests.listenValue(viewModelScope) {
@@ -1295,6 +1300,7 @@ class MessagesHistoryViewModelImpl(
                         old.copy(
                             convo = convo,
                             title = title,
+                            status = convo.userStatus(),
                             avatar = avatar
                         )
                     }
@@ -1302,6 +1308,34 @@ class MessagesHistoryViewModelImpl(
                     convo.pinnedMessage?.let(::handlePinnedMessage)
                 }
             )
+        }
+    }
+
+    /** Online status of the other person in a one-to-one chat, null for chats and groups. */
+    private fun VkConvo.userStatus(): String? {
+        if (peerType != PeerType.USER || id == UserConfig.userId) return null
+        return user?.formatStatus(resourceProvider.resources)
+    }
+
+    private fun handleUserOnlineChanged(event: LongPollParsedEvent.UserOnlineChanged) {
+        val convo = screenState.value.convo
+        val user = convo.user ?: return
+        if (convo.peerType != PeerType.USER || user.id != event.userId) return
+
+        val newUser = user.copy(
+            onlineStatus = when {
+                !event.isOnline -> OnlineStatus.Offline
+                event.isMobile -> OnlineStatus.OnlineMobile()
+                else -> OnlineStatus.Online()
+            },
+            // Someone who hides the exact time keeps a rough "recently"
+            lastSeen = if (!event.isOnline && user.lastSeen != null) event.timestamp else user.lastSeen,
+            lastSeenStatus = if (!event.isOnline && user.lastSeen == null) "recently" else user.lastSeenStatus
+        )
+        val newConvo = convo.copy(user = newUser)
+
+        screenState.setValue { old ->
+            old.copy(convo = newConvo, status = newConvo.userStatus())
         }
     }
 
@@ -1358,6 +1392,7 @@ class MessagesHistoryViewModelImpl(
                             useContactName = AppSettings.General.useContactNames,
                             resources = resourceProvider.resources
                         ),
+                        status = convo.userStatus(),
                         avatar = convo.extractAvatar()
                     )
                 }

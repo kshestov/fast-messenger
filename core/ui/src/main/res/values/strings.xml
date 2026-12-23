@@ -341,4 +341,15 @@
     <string name="reaction">Reaction</string>
     <string name="reaction_change_failed">Couldn’t change the reaction</string>
     <string name="action_scroll_to_bottom">Scroll to the latest message</string>
+    <string name="user_status_online">online</string>
+    <string name="user_status_last_seen_male">last seen %s</string>
+    <string name="user_status_last_seen_female">last seen %s</string>
+    <string name="user_status_last_seen_unknown">last seen %s</string>
+    <string name="user_status_at_time">at %s</string>
+    <string name="user_status_yesterday_at">yesterday at %s</string>
+    <string name="user_status_date_at">%1$s at %2$s</string>
+    <string name="user_status_recently">recently</string>
+    <string name="user_status_last_week">within a week</string>
+    <string name="user_status_last_month">within a month</string>
+    <string name="user_status_long_ago">a long time ago</string>
 </resources>

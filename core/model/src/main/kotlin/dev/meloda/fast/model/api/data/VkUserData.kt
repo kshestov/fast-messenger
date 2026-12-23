@@ -59,7 +59,8 @@ data class VkUserData(
         photoBase = photoBase,
         lastSeen = onlineInfo?.lastSeen,
         lastSeenStatus = onlineInfo?.status,
-        birthday = birthday
+        birthday = birthday,
+        sex = sex
     )
 }
 

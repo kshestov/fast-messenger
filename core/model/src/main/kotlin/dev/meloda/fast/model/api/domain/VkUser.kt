@@ -15,6 +15,8 @@ data class VkUser(
     val lastSeen: Int?,
     val lastSeenStatus: String?,
     val birthday: String?,
+    /** 1 is female, 2 is male, null or 0 is unknown. */
+    val sex: Int? = null,
 ) {
     override fun toString() = fullName
 

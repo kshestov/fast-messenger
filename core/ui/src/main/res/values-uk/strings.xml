@@ -323,4 +323,15 @@
     <string name="reaction">Реакція</string>
     <string name="reaction_change_failed">Не вдалося змінити реакцію</string>
     <string name="action_scroll_to_bottom">До останнього повідомлення</string>
+    <string name="user_status_online">у мережі</string>
+    <string name="user_status_last_seen_male">був у мережі %s</string>
+    <string name="user_status_last_seen_female">була у мережі %s</string>
+    <string name="user_status_last_seen_unknown">був(ла) у мережі %s</string>
+    <string name="user_status_at_time">о %s</string>
+    <string name="user_status_yesterday_at">вчора о %s</string>
+    <string name="user_status_date_at">%1$s о %2$s</string>
+    <string name="user_status_recently">нещодавно</string>
+    <string name="user_status_last_week">цього тижня</string>
+    <string name="user_status_last_month">цього місяця</string>
+    <string name="user_status_long_ago">давно</string>
 </resources>

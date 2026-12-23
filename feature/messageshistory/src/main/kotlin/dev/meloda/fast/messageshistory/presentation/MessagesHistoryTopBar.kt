@@ -7,6 +7,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -60,6 +61,7 @@ fun MessagesHistoryTopBar(
     avatarUrl: String?,
     avatarResourceId: Int?,
     title: String,
+    subtitle: String? = null,
     isEditing: Boolean,
     onTopBarClicked: () -> Unit = {},
     onBack: () -> Unit = {},
@@ -137,16 +139,27 @@ fun MessagesHistoryTopBar(
             }
 
 
-            Text(
+            Column(
                 modifier = Modifier
                     .weight(1f)
                     .padding(end = 16.dp)
-                    .animateContentSize(),
-                text = title,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = titleTextStyle()
-            )
+                    .animateContentSize()
+            ) {
+                Text(
+                    text = title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = titleTextStyle()
+                )
+                if (isDefaultMode && !subtitle.isNullOrEmpty()) {
+                    Text(
+                        text = subtitle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = subtitleTextStyle()
+                    )
+                }
+            }
         }
 
         val actions: List<TopBarAction> = if (isMessagesSelecting) {
@@ -238,6 +251,21 @@ private fun titleTextStyle(): TextStyle {
                 fontSize = 16.dp.toSp(),
                 lineHeight = 20.dp.toSp(),
                 fontWeight = FontWeight.SemiBold
+            )
+        }
+    )
+}
+
+/** Status under the title: 12 dp, muted, independent of the system font scale. */
+@Composable
+private fun subtitleTextStyle(): TextStyle {
+    val density = LocalDensity.current
+    return MaterialTheme.typography.bodySmall.merge(
+        with(density) {
+            TextStyle(
+                fontSize = 12.dp.toSp(),
+                lineHeight = 14.dp.toSp(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     )
