@@ -334,4 +334,5 @@
     <string name="user_status_last_week">цього тижня</string>
     <string name="user_status_last_month">цього місяця</string>
     <string name="user_status_long_ago">давно</string>
+    <string name="message_context_action_select">Вибрати</string>
 </resources>

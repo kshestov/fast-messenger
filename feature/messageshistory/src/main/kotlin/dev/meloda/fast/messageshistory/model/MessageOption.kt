@@ -47,6 +47,11 @@ sealed class MessageOption(
         iconResId = R.drawable.ic_done_all_round_24
     )
 
+    data object Select : MessageOption(
+        titleResId = R.string.message_context_action_select,
+        iconResId = R.drawable.ic_check_round_24
+    )
+
     data object Copy : MessageOption(
         titleResId = R.string.message_context_action_copy,
         iconResId = R.drawable.ic_content_copy_round_24

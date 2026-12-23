@@ -333,6 +333,8 @@ class MessagesHistoryViewModelImpl(
                         copyMessage(dialog.message)
                     }
 
+                    MessageOption.Select -> selectMessage(dialog.message)
+
                     MessageOption.MarkAsImportant,
                     MessageOption.UnmarkAsImportant -> {
                         this.dialog.setValue {
@@ -777,24 +779,27 @@ class MessagesHistoryViewModelImpl(
                 }
             }
             syncUiMessages()
-        } else {
-            dialog.setValue {
-                MessageDialog.MessageOptions(currentMessage)
-            }
         }
     }
 
+    /** Long press opens the message menu; while selecting it acts like a tap. */
     override fun onMessageLongClicked(messageId: Long) {
         val currentMessage = messages.value.firstOrNull { it.id == messageId } ?: return
 
-        val isSelected = selectedMessages.value.contains(currentMessage)
-        if (isSelected) return
-
-        selectedMessages.setValue { old ->
-            old.toMutableList().also {
-                it.add(currentMessage)
-            }
+        if (selectedMessages.value.isNotEmpty()) {
+            onMessageClicked(messageId)
+            return
         }
+
+        dialog.setValue {
+            MessageDialog.MessageOptions(currentMessage)
+        }
+    }
+
+    private fun selectMessage(message: VkMessage) {
+        if (selectedMessages.value.contains(message)) return
+
+        selectedMessages.setValue { old -> old + message }
         syncUiMessages()
     }
 

@@ -2,6 +2,14 @@ package dev.meloda.fast.messageshistory.presentation
 
 import android.os.Bundle
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.Surface
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -135,6 +143,7 @@ fun SharedImagesModeDialog(
 }
 
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MessageOptionsDialog(
     screenState: MessagesHistoryScreenState,
@@ -184,6 +193,7 @@ fun MessageOptionsDialog(
     }
 
     options += MessageOption.Delete
+    options += MessageOption.Select
 
     val messageOptions = remember(options) {
         options.map { option ->
@@ -206,61 +216,84 @@ fun MessageOptionsDialog(
         screenState.reactionAssets.filter(VkReactionAsset::isAvailable)
     }
 
-    MaterialDialog(onDismissRequest = onDismissed) {
-        Spacer(modifier = Modifier.height(4.dp))
-        if (message.id > 0 &&
+    val showReactions = message.id > 0 &&
             screenState.convo.canSendReactions &&
             availableReactions.isNotEmpty()
-        ) {
-            ReactionPicker(
-                assets = availableReactions,
-                myReactionId = message.myReactionId,
-                onPicked = { reactionId ->
-                    onDismissed()
-                    onItemPicked(bundleOf("reactionId" to reactionId))
-                }
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-        }
-        if (showReadPeers) {
-            var viewCount by remember {
-                mutableStateOf<Int?>(null)
-            }
 
-            LaunchedEffect(Unit) {
-                viewCount = messageReadPeersLoader.invoke(message.peerId, message.cmId)
-            }
-
-            MessageOptionItem(
-                title = viewCount?.let {
-                    if (it == 0) "No views" else "$it views"
-                } ?: "...",
-                iconResId = R.drawable.ic_visibility_round_24,
-                tintColor = primaryColor,
-                onClick = {}
-            )
-        }
-
-        messageOptions.forEachIndexed { index, (titleResId, iconResId, tintColor) ->
-            MessageOptionItem(
-                title = stringResource(titleResId),
-                iconResId = iconResId,
-                tintColor = tintColor,
-                onClick = {
-                    onDismissed()
-                    val pickedOption = options[index]
-                    onItemPicked(
-                        bundleOf(
-                            "option" to pickedOption,
-                            "messageId" to message.id,
-                            "cmId" to message.cmId
-                        )
+    // Reactions sit in their own pill above the menu card, not inside it
+    BasicAlertDialog(onDismissRequest = onDismissed) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            if (showReactions) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = AlertDialogDefaults.containerColor,
+                    shape = RoundedCornerShape(percent = 50),
+                    tonalElevation = AlertDialogDefaults.TonalElevation
+                ) {
+                    ReactionPicker(
+                        modifier = Modifier.padding(vertical = 4.dp),
+                        assets = availableReactions,
+                        myReactionId = message.myReactionId,
+                        onPicked = { reactionId ->
+                            onDismissed()
+                            onItemPicked(bundleOf("reactionId" to reactionId))
+                        }
                     )
                 }
-            )
-        }
+                Spacer(modifier = Modifier.height(8.dp))
+            }
 
-        Spacer(modifier = Modifier.height(4.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = AlertDialogDefaults.containerColor,
+                shape = AlertDialogDefaults.shape,
+                tonalElevation = AlertDialogDefaults.TonalElevation
+            ) {
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 8.dp)
+                ) {
+                    if (showReadPeers) {
+                        var viewCount by remember {
+                            mutableStateOf<Int?>(null)
+                        }
+
+                        LaunchedEffect(Unit) {
+                            viewCount = messageReadPeersLoader.invoke(message.peerId, message.cmId)
+                        }
+
+                        MessageOptionItem(
+                            title = viewCount?.let {
+                                if (it == 0) "No views" else "$it views"
+                            } ?: "...",
+                            iconResId = R.drawable.ic_visibility_round_24,
+                            tintColor = primaryColor,
+                            onClick = {}
+                        )
+                    }
+
+                    messageOptions.forEachIndexed { index, (titleResId, iconResId, tintColor) ->
+                        MessageOptionItem(
+                            title = stringResource(titleResId),
+                            iconResId = iconResId,
+                            tintColor = tintColor,
+                            onClick = {
+                                onDismissed()
+                                val pickedOption = options[index]
+                                onItemPicked(
+                                    bundleOf(
+                                        "option" to pickedOption,
+                                        "messageId" to message.id,
+                                        "cmId" to message.cmId
+                                    )
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
