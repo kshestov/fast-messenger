@@ -20,7 +20,8 @@ sealed interface LongPollParsedEvent {
     data class IncomingMessageRead(
         val peerId: Long,
         val cmId: Long,
-        val unreadCount: Int,
+        /** Null when VK did not send it: the events handler fills it in before listeners get the event. */
+        val unreadCount: Int?,
     ) : LongPollParsedEvent
 
     data class OutgoingMessageRead(

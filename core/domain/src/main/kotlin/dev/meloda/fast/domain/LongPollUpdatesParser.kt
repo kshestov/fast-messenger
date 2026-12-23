@@ -198,7 +198,17 @@ class LongPollUpdatesParser(
                         }
                     }
 
-                    MessageFlags.UNREAD -> Unit
+                    // Reading a chat on this or another device often comes only as
+                    // "unread flag cleared" on its last message, without event 10006.
+                    MessageFlags.UNREAD -> {
+                        if (message != null && !message.isOut) {
+                            eventsToSend += LongPollParsedEvent.IncomingMessageRead(
+                                peerId = peerId,
+                                cmId = cmId,
+                                unreadCount = null
+                            )
+                        }
+                    }
                     MessageFlags.OUTGOING -> Unit
                     MessageFlags.AUDIO_LISTENED -> Unit
                     MessageFlags.FROM_GROUP_CHAT -> Unit

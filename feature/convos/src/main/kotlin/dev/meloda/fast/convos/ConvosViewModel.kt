@@ -522,7 +522,7 @@ class ConvosViewModel(
             newConvos[convoIndex] =
                 newConvos[convoIndex].copy(
                     inReadCmId = event.cmId,
-                    unreadCount = event.unreadCount
+                    unreadCount = event.unreadCount ?: 0
                 )
 
             replaceConvos(newConvos)

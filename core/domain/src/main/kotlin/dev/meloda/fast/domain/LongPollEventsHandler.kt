@@ -38,6 +38,15 @@ class LongPollEventsHandler(
 
     private val listenersMap: EventListenerMap = mutableMapOf()
 
+    /**
+     * Unread count once everything up to [cmId] is read: zero when it is the
+     * last message of the chat, otherwise one less than before.
+     */
+    private suspend fun unreadCountAfterRead(peerId: Long, cmId: Long): Int {
+        val convo = convoDao.getById(peerId) ?: return 0
+        return if (cmId >= convo.lastCmId) 0 else (convo.unreadCount - 1).coerceAtLeast(0)
+    }
+
     fun handleEvents(events: List<LongPollParsedEvent>) {
         coroutineScope.launch {
             // TODO: 30.05.2026, Danil Nikolaev: switch to interactors or something else
@@ -195,10 +204,11 @@ class LongPollEventsHandler(
             }
 
             is LongPollParsedEvent.IncomingMessageRead -> {
+                val unreadCount = event.unreadCount ?: unreadCountAfterRead(event.peerId, event.cmId)
                 val affectedRows = convoDao.updateReadIncoming(
                     convoId = event.peerId,
                     cmId = event.cmId,
-                    unreadCount = event.unreadCount
+                    unreadCount = unreadCount
                 )
 
                 logger.debug(
@@ -206,7 +216,7 @@ class LongPollEventsHandler(
                     "inMessageRead: updated $affectedRows rows."
                 )
 
-                emitEvent(LongPollEvent.INCOMING_MESSAGE_READ, event)
+                emitEvent(LongPollEvent.INCOMING_MESSAGE_READ, event.copy(unreadCount = unreadCount))
             }
 
             is LongPollParsedEvent.OutgoingMessageRead -> {
