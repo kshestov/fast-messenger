@@ -322,4 +322,5 @@
     <string name="message_edit_failed">Не вдалося змінити повідомлення</string>
     <string name="reaction">Реакція</string>
     <string name="reaction_change_failed">Не вдалося змінити реакцію</string>
+    <string name="action_scroll_to_bottom">До останнього повідомлення</string>
 </resources>

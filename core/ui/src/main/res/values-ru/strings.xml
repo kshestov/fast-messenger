@@ -323,4 +323,5 @@
     <string name="message_edit_failed">Не удалось изменить сообщение</string>
     <string name="reaction">Реакция</string>
     <string name="reaction_change_failed">Не удалось изменить реакцию</string>
+    <string name="action_scroll_to_bottom">К последнему сообщению</string>
 </resources>

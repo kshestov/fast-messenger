@@ -2,7 +2,12 @@ package dev.meloda.fast.messageshistory.presentation
 
 import dev.meloda.fast.model.api.domain.VkFileDomain
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -12,6 +17,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -23,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -30,6 +38,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -164,6 +173,44 @@ fun MessagesHistoryScreen(
         )
     )
 
+    // Height of the input bar measured from the bottom of the screen: the list
+    // runs under it, so a message is out of sight once it sinks below its top.
+    var inputBarCoverPx by remember { mutableIntStateOf(0) }
+
+    val showScrollToBottom by remember(listState) {
+        derivedStateOf {
+            // Item 0 is the spacer under the input bar, item 1 the newest message.
+            // With reverseLayout, item offsets count from the bottom of the list.
+            val newest = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 1 }
+            if (newest == null) listState.firstVisibleItemIndex >= 1
+            else newest.offset + newest.size <= inputBarCoverPx
+        }
+    }
+
+    // The newest message at the moment the list was scrolled away from the bottom.
+    // Incoming messages newer than it are the ones the user has not seen yet.
+    var unseenAnchorCmId by remember { mutableStateOf<Long?>(null) }
+    val currentUiMessages by rememberUpdatedState(uiMessages)
+
+    LaunchedEffect(showScrollToBottom) {
+        unseenAnchorCmId = if (showScrollToBottom) {
+            currentUiMessages.values.maxOfOrNull(MessageUiItem::cmId)
+        } else null
+    }
+
+    val unseenCount by remember(listState) {
+        derivedStateOf {
+            val anchor = unseenAnchorCmId ?: return@derivedStateOf 0
+            // The lowest message that shows above the input bar; item 0 is the spacer.
+            val lowestShown = listState.layoutInfo.visibleItemsInfo
+                .filter { it.index >= 1 && it.offset + it.size > inputBarCoverPx }
+                .minOfOrNull { it.index } ?: return@derivedStateOf 0
+            currentUiMessages.values.take(lowestShown - 1).count { item ->
+                item is MessageUiItem.Message && !item.isOut && item.cmId > anchor
+            }
+        }
+    }
+
     var messageBarHeight by remember {
         mutableStateOf(0.dp)
     }
@@ -265,9 +312,35 @@ fun MessagesHistoryScreen(
                 onReactionClicked = onReactionClicked
             )
 
+            AnimatedVisibility(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(end = 12.dp, bottom = messageBarHeight + 20.dp),
+                visible = showScrollToBottom,
+                enter = fadeIn() + scaleIn(),
+                exit = fadeOut() + scaleOut()
+            ) {
+                ScrollToBottomButton(
+                    hazeState = hazeState,
+                    unseenCount = unseenCount,
+                    onClick = {
+                        coroutineScope.launch {
+                            // A long animated scroll looks like a slideshow: jump close first.
+                            if (listState.firstVisibleItemIndex > SCROLL_TO_BOTTOM_JUMP) {
+                                listState.scrollToItem(SCROLL_TO_BOTTOM_JUMP)
+                            }
+                            listState.animateScrollToItem(0)
+                        }
+                    }
+                )
+            }
+
             InputBar(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
+                    .onSizeChanged { inputBarCoverPx = it.height }
                     .padding(bottom = 8.dp),
                 message = screenState.message,
                 onMessageInputChanged = onMessageInputChanged,
@@ -313,3 +386,5 @@ fun MessagesHistoryScreen(
         }
     }
 }
+
+private const val SCROLL_TO_BOTTOM_JUMP = 10

@@ -340,4 +340,5 @@
     <string name="message_edit_failed">Could not edit the message</string>
     <string name="reaction">Reaction</string>
     <string name="reaction_change_failed">Couldn’t change the reaction</string>
+    <string name="action_scroll_to_bottom">Scroll to the latest message</string>
 </resources>
