@@ -28,6 +28,7 @@ import coil.imageLoader
 import coil.request.ImageRequest
 import com.conena.nanokt.collections.indexOfFirstOrNull
 import dev.meloda.fast.common.CacheBudget
+import dev.meloda.fast.common.LongPollController
 import dev.meloda.fast.common.VkConstants
 import dev.meloda.fast.common.share.AttachmentKind
 import dev.meloda.fast.common.share.ShareInbox
@@ -100,6 +101,7 @@ class MessagesHistoryViewModelImpl(
     private val getMessageReadPeersUseCase: GetMessageReadPeersUseCase,
     private val uploadAttachmentUseCase: UploadAttachmentUseCase,
     eventsHandler: LongPollEventsHandler,
+    longPollController: LongPollController,
     savedStateHandle: SavedStateHandle
 ) : MessagesHistoryViewModel, ViewModel() {
 
@@ -168,6 +170,12 @@ class MessagesHistoryViewModelImpl(
         eventsHandler.onMessageMarkAsSpam(::handleMessageMarkedAsSpam)
         eventsHandler.onMessageMarkAsNotSpam(::handleMessageMarkedAsNotSpam)
         eventsHandler.onMessageReactionsChange(::handleMessageReactionsChanged)
+
+        // Messages that came while long poll was stopped never reach the handlers above
+        longPollController.resyncRequests.listenValue(viewModelScope) {
+            loadConvo()
+            onRefresh()
+        }
     }
 
     override fun onNavigationConsumed() {

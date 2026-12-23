@@ -158,6 +158,7 @@ class LongPollingService : Service() {
 
             var serverInfo = getServerInfo()
                 ?: throw LongPollException(message = "bad VK response (server info)")
+            longPollController.onPollingStarted()
 
             var lastUpdatesResponse: LongPollUpdates? = getUpdatesResponse(serverInfo)
                 ?: throw LongPollException(message = "initiation error: bad VK response (last updates)")
@@ -169,6 +170,7 @@ class LongPollingService : Service() {
                     failCount++
                     serverInfo = getServerInfo()
                         ?: throw LongPollException(message = "failed retrieving server info after error: bad VK response (server info #2)")
+                    longPollController.onPollingStarted()
                     lastUpdatesResponse = getUpdatesResponse(serverInfo)
                     continue
                 }
@@ -180,6 +182,9 @@ class LongPollingService : Service() {
                             serverInfo.ts
                         }
 
+                        // VK dropped the events between the old and the new ts
+                        longPollController.onPollingStarted()
+
                         lastUpdatesResponse = getUpdatesResponse(serverInfo.copy(ts = newTs))
                     }
 
@@ -188,6 +193,7 @@ class LongPollingService : Service() {
                             ?: throw LongPollException(
                                 message = "failed retrieving server info after error: bad VK response (server info #3)"
                             )
+                        longPollController.onPollingStarted()
                         lastUpdatesResponse = getUpdatesResponse(serverInfo)
                     }
 

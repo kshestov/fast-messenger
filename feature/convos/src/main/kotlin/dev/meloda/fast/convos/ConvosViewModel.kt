@@ -29,6 +29,7 @@ import dev.meloda.fast.data.processState
 import dev.meloda.fast.datastore.UserSettings
 import dev.meloda.fast.domain.ConvoUseCase
 import dev.meloda.fast.domain.LoadConvosByIdUseCase
+import dev.meloda.fast.common.LongPollController
 import dev.meloda.fast.domain.LongPollEventsHandler
 import dev.meloda.fast.domain.MessagesUseCase
 import dev.meloda.fast.domain.util.asPresentation
@@ -60,6 +61,7 @@ class ConvosViewModel(
     private val applicationContext: Context,
     private val loadConvosByIdUseCase: LoadConvosByIdUseCase,
     private val networkStateListener: NetworkStateListener,
+    longPollController: LongPollController,
     private val logger: FastLogger
 ) : ViewModel() {
 
@@ -96,6 +98,11 @@ class ConvosViewModel(
 
         userSettings.useContactNames.listenValue(viewModelScope) {
             syncUiConvos()
+        }
+
+        longPollController.resyncRequests.listenValue(viewModelScope) {
+            logger.debug(this@ConvosViewModel::class, "long poll restarted: reloading convos")
+            onRefresh()
         }
 
         networkStateListener.networkStateFlow.listenValue { state ->

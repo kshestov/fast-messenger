@@ -34,6 +34,7 @@ private fun Scope.createConvosViewModel(filter: ConvosFilter): ConvosViewModel {
         applicationContext = get(),
         loadConvosByIdUseCase = get(),
         networkStateListener = get(),
+        longPollController = get(),
         logger = get()
     )
 }
