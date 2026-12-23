@@ -36,12 +36,28 @@ data class VkPhotoDomain(
     }
 
     fun getMaxSize(): PhotoSize? {
-        return getSizeOrSmaller(sizesChars.peek())
+        return getSizeOrSmaller(sizesChars.peek()) ?: getSizeOrNull(SIZE_TYPE_BASE)
     }
 
     fun getDefault(): PhotoSize? {
-        return getSizeOrSmaller(SIZE_TYPE_1080_1024)
+        return getSizeOrSmaller(SIZE_TYPE_1080_1024) ?: baseSized(DEFAULT_WIDTH)
     }
+
+    /**
+     * Newer photos may come with a single "base" size: the original, which
+     * the CDN scales down on request with the cs parameter.
+     */
+    private fun baseSized(maxWidth: Int): PhotoSize? {
+        val base = getSizeOrNull(SIZE_TYPE_BASE) ?: return null
+        if (base.width <= maxWidth || base.width <= 0) return base
+        return base.copy(
+            width = maxWidth,
+            height = base.height * maxWidth / base.width,
+            url = base.url.sized(maxWidth)
+        )
+    }
+
+    private fun getSizeOrNull(type: String): PhotoSize? = sizes.firstOrNull { it.type == type }
 
     fun getSizeOrNull(type: Char): PhotoSize? {
         for (size in sizes) {
@@ -83,6 +99,8 @@ data class VkPhotoDomain(
         const val SIZE_TYPE_807 = 'y'
         const val SIZE_TYPE_1080_1024 = 'z'
         const val SIZE_TYPE_2560_2048 = 'w'
+        private const val SIZE_TYPE_BASE = "base"
+        private const val DEFAULT_WIDTH = 1080
     }
 
     override fun toString(): String {
