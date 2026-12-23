@@ -6,6 +6,7 @@ import dev.meloda.fast.data.ResponseSnapshots
 import dev.meloda.fast.data.VkGroupsMap
 import dev.meloda.fast.data.VkMemoryCache
 import dev.meloda.fast.data.VkUsersMap
+import dev.meloda.fast.data.withSenders
 import dev.meloda.fast.database.dao.ConvoDao
 import dev.meloda.fast.database.dao.GroupDao
 import dev.meloda.fast.database.dao.MessageDao
@@ -133,22 +134,9 @@ class MessagesRepositoryImpl(
         VkMemoryCache.appendContacts(contactsList)
 
         val messages = response.items.map { item ->
-            item.asDomain().let { message ->
-                message.copy(
-                    user = usersMap.messageUser(message),
-                    group = groupsMap.messageGroup(message),
-                    actionUser = usersMap.messageActionUser(message),
-                    actionGroup = groupsMap.messageActionGroup(message),
-                    replyMessage = message.replyMessage.let { replyMessage ->
-                        replyMessage?.copy(
-                            user = usersMap.messageUser(replyMessage),
-                            group = groupsMap.messageGroup(replyMessage),
-                            actionUser = usersMap.messageActionUser(replyMessage),
-                            actionGroup = groupsMap.messageActionGroup(replyMessage),
-                        )
-                    }
-                ).also { VkMemoryCache[message.id] = it }
-            }
+            item.asDomain()
+                .withSenders(usersMap, groupsMap)
+                .also { VkMemoryCache[it.id] = it }
         }
 
         val convos = response.convos.orEmpty().map { item ->
@@ -199,20 +187,7 @@ class MessagesRepositoryImpl(
                 val groupsMap = VkGroupsMap.forGroups(groupsList)
 
                 val domainMessages = messages.map { message ->
-                    message.asDomain().copy(
-                        user = usersMap.messageUser(message),
-                        group = groupsMap.messageGroup(message),
-                        actionUser = usersMap.messageActionUser(message),
-                        actionGroup = groupsMap.messageActionGroup(message),
-                        replyMessage = message.replyMessage?.asDomain().let { replyMessage ->
-                            replyMessage?.copy(
-                                user = usersMap.messageUser(replyMessage),
-                                group = groupsMap.messageGroup(replyMessage),
-                                actionUser = usersMap.messageActionUser(replyMessage),
-                                actionGroup = groupsMap.messageActionGroup(replyMessage),
-                            )
-                        }
-                    )
+                    message.asDomain().withSenders(usersMap, groupsMap)
                 }
 
                 launch(Dispatchers.IO) {

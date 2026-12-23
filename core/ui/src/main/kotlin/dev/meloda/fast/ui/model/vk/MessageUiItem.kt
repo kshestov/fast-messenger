@@ -37,6 +37,7 @@ sealed class MessageUiItem(
         val replyCmId: Long?,
         val replyTitle: String?,
         val replySummary: AnnotatedString?,
+        val forwards: ImmutableList<UiForwardedMessage>? = null,
         val reactions: List<UiReaction> = emptyList()
     ) : MessageUiItem(id, cmId)
 
@@ -48,3 +49,12 @@ sealed class MessageUiItem(
         val actionCmId: Long?
     ) : MessageUiItem(id, cmId)
 }
+
+/** A message forwarded inside another one, drawn at the top of its bubble. */
+@Stable
+data class UiForwardedMessage(
+    val name: String,
+    val text: AnnotatedString?,
+    /** What else it carries: attachments or its own forwarded messages. */
+    val summary: AnnotatedString?
+)

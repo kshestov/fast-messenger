@@ -7,6 +7,7 @@ import dev.meloda.fast.model.api.domain.VkMessage
 import dev.meloda.fast.ui.R
 import dev.meloda.fast.ui.model.vk.MessageUiItem
 import dev.meloda.fast.ui.model.vk.SendingStatus
+import dev.meloda.fast.ui.model.vk.UiForwardedMessage
 import dev.meloda.fast.ui.model.vk.UiReaction
 import dev.meloda.fast.common.ImmutableList.Companion.toImmutableList
 
@@ -63,6 +64,21 @@ fun VkMessage.asPresentation(
         replyCmId = replyMessage?.cmId,
         replyTitle = extractReplyTitle(),
         replySummary = replyMessage?.extractReplySummary(resourceProvider.resources),
+        forwards = forwards?.map { forward ->
+            UiForwardedMessage(
+                name = forward.extractTitle(),
+                text = extractTextWithVisualizedMentions(
+                    isOut = isOut,
+                    originalText = forward.text,
+                    formatData = forward.formatData
+                ),
+                summary = forward.takeIf { it.hasAttachments() || it.hasForwards() }
+                    // Without the text the summary describes only what is attached
+                    ?.copy(text = null)
+                    ?.extractReplySummary(resourceProvider.resources)
+                    ?.takeIf { it.isNotEmpty() }
+            )
+        }?.ifEmpty { null }?.toImmutableList(),
         reactions = reactions.map { reaction ->
             UiReaction(
                 id = reaction.id,

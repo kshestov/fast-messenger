@@ -147,6 +147,7 @@ fun IncomingMessageBubble(
                         attachments = message.attachments,
                         replyTitle = message.replyTitle,
                         replySummary = message.replySummary,
+                        forwards = message.forwards,
                         onClick = currentOnClick,
                         onLongClick = currentOnLongClick,
                         onReplyClick = currentOnReplyClick,

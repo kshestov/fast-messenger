@@ -47,6 +47,7 @@ import dev.meloda.fast.model.api.domain.VkStickerDomain
 import dev.meloda.fast.model.api.domain.VkVideoMessageDomain
 import dev.meloda.fast.ui.common.FastPreview
 import dev.meloda.fast.ui.model.vk.SendingStatus
+import dev.meloda.fast.ui.model.vk.UiForwardedMessage
 import dev.meloda.fast.ui.theme.AppTheme
 import dev.meloda.fast.ui.theme.LocalThemeConfig
 
@@ -65,6 +66,7 @@ fun MessageBubble(
     attachments: ImmutableList<VkAttachment>?,
     replyTitle: String?,
     replySummary: AnnotatedString? = null,
+    forwards: ImmutableList<UiForwardedMessage>? = null,
     onClick: (VkAttachment) -> Unit = {},
     onLongClick: (VkAttachment) -> Unit = {},
     onReplyClick: () -> Unit = {},
@@ -79,7 +81,7 @@ fun MessageBubble(
     val colors = messageBubbleColors(isOut = isOut)
     val bubbleBackgroundColor by animateColorAsState(targetValue = colors.container)
 
-    val shouldShowBubble = !text.isNullOrEmpty()
+    val shouldShowBubble = !text.isNullOrEmpty() || !forwards.isNullOrEmpty()
 
     var bubbleContainerWidth by remember {
         mutableIntStateOf(0)
@@ -165,35 +167,68 @@ fun MessageBubble(
                         )
                         .then(if (theme.enableAnimations) Modifier.animateContentSize() else Modifier),
                 ) {
-                    TextWithDateLayout(
-                        textPadding = 2.dp,
-                        dateGap = 6.dp,
-                        text = { onTextLayout ->
-                            MessageTextContainer(
-                                modifier = Modifier.padding(2.dp),
-                                text = text,
+                    Column {
+                        forwards?.forEach { forward ->
+                            ForwardedMessage(
+                                forward = forward,
                                 isOut = isOut,
-                                isSelected = isSelected,
-                                onTextLayout = onTextLayout,
+                                accentColor = colors.replyTitle,
+                                summaryColor = colors.replyText,
+                                modifier = Modifier.padding(
+                                    start = 2.dp,
+                                    end = 2.dp,
+                                    top = 4.dp,
+                                    bottom = 2.dp
+                                )
                             )
-                        },
-                        date = if (attachments == null) {
-                            {
-                                Box {
-                                    DateStatus(
-                                        dateContainerWidth = dateContainerWidth,
-                                        date = date,
-                                        sendingStatus = sendingStatus,
-                                        isImportant = isImportant,
-                                        isPinned = isPinned,
-                                        isEdited = isEdited,
+                        }
+
+                        if (!text.isNullOrEmpty()) {
+                            TextWithDateLayout(
+                                textPadding = 2.dp,
+                                dateGap = 6.dp,
+                                text = { onTextLayout ->
+                                    MessageTextContainer(
+                                        modifier = Modifier.padding(2.dp),
+                                        text = text,
                                         isOut = isOut,
-                                        isRead = isRead
+                                        isSelected = isSelected,
+                                        onTextLayout = onTextLayout,
                                     )
-                                }
+                                },
+                                date = if (attachments == null) {
+                                    {
+                                        Box {
+                                            DateStatus(
+                                                dateContainerWidth = dateContainerWidth,
+                                                date = date,
+                                                sendingStatus = sendingStatus,
+                                                isImportant = isImportant,
+                                                isPinned = isPinned,
+                                                isEdited = isEdited,
+                                                isOut = isOut,
+                                                isRead = isRead
+                                            )
+                                        }
+                                    }
+                                } else null
+                            )
+                        } else if (attachments == null) {
+                            // A bubble with nothing but forwarded messages still shows its time
+                            Box(modifier = Modifier.align(Alignment.End).padding(top = 2.dp)) {
+                                DateStatus(
+                                    dateContainerWidth = dateContainerWidth,
+                                    date = date,
+                                    sendingStatus = sendingStatus,
+                                    isImportant = isImportant,
+                                    isPinned = isPinned,
+                                    isEdited = isEdited,
+                                    isOut = isOut,
+                                    isRead = isRead
+                                )
                             }
-                        } else null
-                    )
+                        }
+                    }
                 }
             }
 
