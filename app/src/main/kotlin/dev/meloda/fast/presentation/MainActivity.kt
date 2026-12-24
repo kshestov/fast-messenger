@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
 import android.content.res.Configuration
@@ -122,7 +123,7 @@ class MainActivity : AppCompatActivity() {
             ).orEmpty()
 
             else -> return
-        }
+        }.filter(::isSafeToShare)
         val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
             ?.takeIf { it.isNotBlank() }
 
@@ -136,6 +137,21 @@ class MainActivity : AppCompatActivity() {
         if (files.isEmpty() && text == null) return
 
         ShareInbox.offer(SharedContent(files = files, text = text))
+    }
+
+    /**
+     * The app opens shared files with its own rights, so another app could name a private
+     * file of Fast here. Only content from providers is taken, and from our own provider
+     * nothing but the pictures the photo viewer shares.
+     */
+    private fun isSafeToShare(uri: Uri): Boolean {
+        if (uri.scheme != ContentResolver.SCHEME_CONTENT) return false
+
+        // The authority can carry a user id: "10@authority"
+        val authority = uri.authority?.substringAfterLast('@') ?: return false
+        val owner = packageManager.resolveContentProvider(authority, 0)?.packageName
+
+        return owner != packageName || uri.pathSegments.firstOrNull() == "shared_images"
     }
 
     private fun createNotificationChannels() {
