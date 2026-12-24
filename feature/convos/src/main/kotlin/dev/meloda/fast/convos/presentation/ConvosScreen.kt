@@ -2,11 +2,11 @@ package dev.meloda.fast.convos.presentation
 
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -263,8 +264,18 @@ fun ConvosScreen(
                 val showHorizontalProgressBar by remember(screenState) {
                     derivedStateOf { screenState.isLoading && screenState.convos.isNotEmpty() }
                 }
-                AnimatedVisibility(showHorizontalProgressBar) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                // Drawn over the list and takes no height: otherwise the top padding grows
+                // and the whole list moves down on every refresh.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(0.dp)
+                        .wrapContentHeight(align = Alignment.Top, unbounded = true)
+                ) {
+                    // Inside a Column the unqualified name is the ColumnScope overload
+                    androidx.compose.animation.AnimatedVisibility(showHorizontalProgressBar) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
                 }
             }
         },

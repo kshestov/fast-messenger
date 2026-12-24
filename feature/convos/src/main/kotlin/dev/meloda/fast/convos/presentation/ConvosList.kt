@@ -13,10 +13,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -46,6 +48,8 @@ fun ConvosList(
 ) {
     val theme = LocalThemeConfig.current
     val coroutineScope = rememberCoroutineScope()
+
+    KeepTopOnReorder(convos = convos, state = state)
 
     LazyColumn(
         modifier = modifier,
@@ -122,3 +126,37 @@ fun ConvosList(
         }
     }
 }
+
+/**
+ * LazyColumn follows the first visible item by its key. When the first chat is only partly
+ * scrolled under the toolbar, chats that come above it would stay hidden and the list would
+ * look scrolled down, so near the top the position is kept instead of the item.
+ */
+@Composable
+private fun KeepTopOnReorder(
+    convos: ImmutableList<UiConvo>,
+    state: LazyListState
+) {
+    val previousFirstId = remember { mutableListOf<Long>() }
+
+    SideEffect {
+        val firstId = convos.firstOrNull()?.id
+        val isFirstChanged = previousFirstId.isNotEmpty() && previousFirstId.first() != firstId
+        previousFirstId.clear()
+        firstId?.let(previousFirstId::add)
+
+        if (!isFirstChanged) return@SideEffect
+
+        Snapshot.withoutReadObservation {
+            if (state.firstVisibleItemIndex == FIRST_CONVO_INDEX && !state.isScrollInProgress) {
+                state.requestScrollToItem(
+                    index = FIRST_CONVO_INDEX,
+                    scrollOffset = state.firstVisibleItemScrollOffset
+                )
+            }
+        }
+    }
+}
+
+/** Item 0 holds the space under the toolbar. */
+private const val FIRST_CONVO_INDEX = 1
