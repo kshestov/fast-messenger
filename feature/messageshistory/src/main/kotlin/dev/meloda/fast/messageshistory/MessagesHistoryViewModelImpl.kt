@@ -946,13 +946,11 @@ class MessagesHistoryViewModelImpl(
                     text = lastText,
                     selection = TextRange(lastText.length)
                 ),
-                actionMode = if (lastText.isBlank()) ActionMode.RECORD_AUDIO
-                else ActionMode.SEND,
 
                 // TODO: 13/03/2026, Danil Nikolaev: use last reply
                 replyTitle = null,
                 replyText = null
-            )
+            ).let { it.copy(actionMode = idleActionMode(it)) }
         }
     }
 
@@ -1699,11 +1697,9 @@ class MessagesHistoryViewModelImpl(
                     text = lastText,
                     selection = TextRange(lastText.length)
                 ),
-                actionMode = if (lastText.isBlank()) ActionMode.RECORD_AUDIO
-                else ActionMode.SEND,
                 replyTitle = null,
                 replyText = null
-            )
+            ).let { it.copy(actionMode = idleActionMode(it)) }
         }
 
         val unchanged = newText == original.text.orEmpty().trimEnd() &&
