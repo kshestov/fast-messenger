@@ -6,6 +6,7 @@ import dev.meloda.fast.data.ResponseSnapshots
 import dev.meloda.fast.data.VkGroupsMap
 import dev.meloda.fast.data.VkMemoryCache
 import dev.meloda.fast.data.VkUsersMap
+import dev.meloda.fast.data.withSenders
 import dev.meloda.fast.database.dao.ConvoDao
 import dev.meloda.fast.database.dao.GroupDao
 import dev.meloda.fast.database.dao.MessageDao
@@ -113,20 +114,10 @@ class ConvosRepositoryImpl(
         VkMemoryCache.appendContacts(contactsList)
 
         return response.items.map { item ->
-            val lastMessage = item.lastMessage?.asDomain()?.let { message ->
-                message.copy(
-                    user = usersMap.messageUser(message),
-                    group = groupsMap.messageGroup(message),
-                    actionUser = usersMap.messageActionUser(message),
-                    actionGroup = groupsMap.messageActionGroup(message),
-                    replyMessage = message.replyMessage?.copy(
-                        user = usersMap.messageUser(message),
-                        group = groupsMap.messageGroup(message),
-                        actionUser = usersMap.messageActionUser(message),
-                        actionGroup = groupsMap.messageActionGroup(message),
-                    )
-                ).also { VkMemoryCache[message.id] = it }
-            }
+            val lastMessage = item.lastMessage?.asDomain()
+                ?.withSenders(usersMap, groupsMap)
+                ?.also { VkMemoryCache[it.id] = it }
+
             item.convo.asDomain(lastMessage).let { convo ->
                 convo.copy(
                     user = usersMap.convoUser(convo),
