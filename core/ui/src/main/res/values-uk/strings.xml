@@ -307,6 +307,7 @@
     <string name="action_hide_stacktrace">Сховати стек-трейс</string>
     <string name="action_show_stacktrace">Показати стек-трейс</string>
     <string name="message_attachments_still_uploading">Зачекай, доки файли завантажаться</string>
+    <string name="message_attachments_limit">Можна прикріпити не більше %1$d файлів</string>
     <string name="message_edit_unsupported_attachment">У повідомленні є вкладення, яке зникне під час редагування</string>
     <string name="message_attachments_upload_failed">Не всі файли завантажилися. Натисни на файл, щоб повторити, або прибери його</string>
     <string name="attach_photo">Фото або відео</string>

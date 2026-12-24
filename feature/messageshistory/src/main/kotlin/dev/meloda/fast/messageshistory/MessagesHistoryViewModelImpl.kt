@@ -624,8 +624,20 @@ class MessagesHistoryViewModelImpl(
     private fun addPendingAttachments(uris: List<Uri>, kind: AttachmentKind? = null) {
         if (uris.isEmpty()) return
 
+        val freeSlots = (MAX_ATTACHMENTS - screenState.value.attachments.size).coerceAtLeast(0)
+        if (uris.size > freeSlots) {
+            Toast.makeText(
+                applicationContext,
+                resourceProvider.resources.getString(
+                    R.string.message_attachments_limit, MAX_ATTACHMENTS
+                ),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+        if (freeSlots == 0) return
+
         val resolver = applicationContext.contentResolver
-        val added = uris.map { uri ->
+        val added = uris.take(freeSlots).map { uri ->
             val mimeType = resolver.getType(uri)
             PendingAttachment(
                 key = nextAttachmentKey++,
@@ -1946,6 +1958,9 @@ class MessagesHistoryViewModelImpl(
 
     companion object {
         const val MESSAGES_LOAD_COUNT = 30
+
+        /** VK allows up to 10 attachments per message. */
+        const val MAX_ATTACHMENTS = 10
     }
 }
 

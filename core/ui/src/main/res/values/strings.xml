@@ -325,6 +325,7 @@
     <string name="action_hide_stacktrace">Hide stacktrace</string>
     <string name="action_show_stacktrace">Show stacktrace</string>
     <string name="message_attachments_still_uploading">Wait until the files are uploaded</string>
+    <string name="message_attachments_limit">You can attach up to %1$d files</string>
     <string name="message_edit_unsupported_attachment">This message has an attachment that editing would remove</string>
     <string name="message_attachments_upload_failed">Some files failed to upload. Tap a file to retry or remove it</string>
     <string name="attach_photo">Photo or video</string>
