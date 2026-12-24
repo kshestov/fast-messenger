@@ -41,6 +41,7 @@ import dev.meloda.fast.domain.util.asPresentation
 import dev.meloda.fast.domain.util.extractAvatar
 import dev.meloda.fast.domain.util.isBirthdayOn
 import dev.meloda.fast.domain.util.withEditedMessage
+import dev.meloda.fast.model.api.domain.withIncomingReadUpTo
 import dev.meloda.fast.logger.FastLogger
 import dev.meloda.fast.model.ConvosFilter
 import dev.meloda.fast.model.InteractionType
@@ -92,6 +93,12 @@ class ConvosViewModel(
 
     /** Set once the network has answered, so a late cache read can't overwrite it. */
     private var loadedFromNetwork = false
+
+    /**
+     * The last read incoming message of each chat, also of the chats that are not in the list:
+     * an answer requested before the chat was read must not bring its unread counter back.
+     */
+    private val incomingReadMarks = mutableMapOf<Long, Long>()
 
     private var birthdayFriends: List<VkUser> = emptyList()
 
@@ -338,9 +345,10 @@ class ConvosViewModel(
                 error = { error ->
                     screenState.updateValue { copy(error = VkUtils.parseError(error)) }
                 },
-                success = { response ->
+                success = { loadedConvos ->
                     loadedFromNetwork = true
 
+                    val response = loadedConvos.map { it.withKnownReadMark() }
                     val newConvos = if (offset == 0) {
                         response
                     } else {
@@ -525,9 +533,12 @@ class ConvosViewModel(
                     success = { response ->
                         val convo = (response.firstOrNull() ?: return@listenValue)
                             .copy(lastMessage = message)
+                            .withKnownReadMark()
 
-                        newConvos.add(pinnedConvosCount, convo)
-                        replaceConvos(newConvos.sorted())
+                        // The list could have changed while the chat was loading
+                        val currentConvos = convos.filterTo(mutableListOf()) { it.id != convo.id }
+                        currentConvos.add(currentConvos.count(VkConvo::isPinned), convo)
+                        replaceConvos(currentConvos.sorted())
                         syncUiConvos()
                     }
                 )
@@ -586,7 +597,13 @@ class ConvosViewModel(
         }
     }
 
+    private fun VkConvo.withKnownReadMark(): VkConvo =
+        withIncomingReadUpTo(incomingReadMarks[id])
+
     private fun handleReadIncomingMessage(event: LongPollParsedEvent.IncomingMessageRead) {
+        incomingReadMarks[event.peerId] =
+            maxOf(event.cmId, incomingReadMarks[event.peerId] ?: event.cmId)
+
         val newConvos = convos.toMutableList()
 
         val convoIndex =

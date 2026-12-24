@@ -6,6 +6,8 @@ import dev.meloda.fast.model.api.domain.VkConvo
 import dev.meloda.fast.model.api.domain.VkGroupDomain
 import dev.meloda.fast.model.api.domain.VkMessage
 import dev.meloda.fast.model.api.domain.VkUser
+import dev.meloda.fast.model.api.domain.withIncomingReadUpTo
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 
 object VkMemoryCache {
@@ -15,6 +17,13 @@ object VkMemoryCache {
     private val messages: HashMap<Long, VkMessage> = hashMapOf()
     private val convos: HashMap<Long, VkConvo> = hashMapOf()
     private val contacts: HashMap<Long, VkContactDomain> = hashMapOf()
+
+    /**
+     * Read marks by account and chat. They are kept apart from [convos], because an answer
+     * requested before the chat was read can be saved there later.
+     */
+    private val incomingReadMarks = ConcurrentHashMap<Pair<Long, Long>, Long>()
+    private val outgoingReadMarks = ConcurrentHashMap<Pair<Long, Long>, Long>()
 
     fun appendUsers(users: List<VkUser>) {
         users.forEach { user -> VkMemoryCache.users[user.id] = user }
@@ -32,6 +41,27 @@ object VkMemoryCache {
         convos.forEach { convo ->
             VkMemoryCache.convos[convo.id] = convo
         }
+    }
+
+    fun markIncomingRead(convoId: Long, cmId: Long) {
+        incomingReadMarks.advance(convoId, cmId)
+    }
+
+    fun markOutgoingRead(convoId: Long, cmId: Long) {
+        outgoingReadMarks.advance(convoId, cmId)
+    }
+
+    /** Read marks only move forward. */
+    @Synchronized
+    private fun MutableMap<Pair<Long, Long>, Long>.advance(convoId: Long, cmId: Long) {
+        val key = userId to convoId
+        this[key] = maxOf(cmId, this[key] ?: cmId)
+    }
+
+    private fun VkConvo.withReadMarks(): VkConvo {
+        val key = userId to id
+        return withIncomingReadUpTo(incomingReadMarks[key])
+            .copy(outReadCmId = maxOf(outReadCmId, outgoingReadMarks[key] ?: outReadCmId))
     }
 
     fun appendContacts(contacts: List<VkContactDomain>) {
@@ -103,7 +133,7 @@ object VkMemoryCache {
     }
 
     fun getConvos(ids: List<Long>): List<VkConvo> {
-        return ids.mapNotNull { id -> convos[id] }
+        return ids.mapNotNull { id -> convos[id]?.withReadMarks() }
     }
 
     fun getContact(id: Long): VkContactDomain? {

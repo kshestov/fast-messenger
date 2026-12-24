@@ -110,7 +110,7 @@ class MessagesHistoryViewModelImpl(
     private val loadConvosByIdUseCase: LoadConvosByIdUseCase,
     private val getMessageReadPeersUseCase: GetMessageReadPeersUseCase,
     private val uploadAttachmentUseCase: UploadAttachmentUseCase,
-    eventsHandler: LongPollEventsHandler,
+    private val eventsHandler: LongPollEventsHandler,
     longPollController: LongPollController,
     savedStateHandle: SavedStateHandle
 ) : MessagesHistoryViewModel, ViewModel() {
@@ -531,6 +531,18 @@ class MessagesHistoryViewModelImpl(
                 error = { lastMarkedReadId = 0L },
                 success = {
                     advanceReadState(inRead = latest.id, inReadCmId = latest.cmId)
+
+                    // The chat list must not wait for long poll: it may be restarting now,
+                    // for example when the app was just opened from a notification
+                    eventsHandler.handleEvents(
+                        listOf(
+                            LongPollParsedEvent.IncomingMessageRead(
+                                peerId = screenState.value.convoId,
+                                cmId = latest.cmId,
+                                unreadCount = 0
+                            )
+                        )
+                    )
                 }
             )
         }
@@ -1419,14 +1431,9 @@ class MessagesHistoryViewModelImpl(
         }
     }
 
-    /**
-     * Shows the messages and the chat header saved by the last visit while the
-     * network loads the fresh ones, which then replace them.
-     */
-    private fun showCachedHistory() {
-        val convoId = screenState.value.convoId
-
-        VkMemoryCache.getConvo(convoId)?.let { convo ->
+    /** Without the chat all its messages look unread, so it has to be there before them. */
+    private fun showCachedConvo() {
+        VkMemoryCache.getConvo(screenState.value.convoId)?.let { convo ->
             if (screenState.value.title.isEmpty()) {
                 screenState.setValue { old ->
                     old.copy(
@@ -1441,6 +1448,16 @@ class MessagesHistoryViewModelImpl(
                 }
             }
         }
+    }
+
+    /**
+     * Shows the messages and the chat header saved by the last visit while the
+     * network loads the fresh ones, which then replace them.
+     */
+    private fun showCachedHistory() {
+        val convoId = screenState.value.convoId
+
+        showCachedConvo()
 
         viewModelScope.launch {
             val cached = messagesUseCase.getCachedHistory(convoId)?.messages
@@ -1451,6 +1468,7 @@ class MessagesHistoryViewModelImpl(
                 return@launch
             }
 
+            showCachedConvo()
             messages.emit(cached.sorted())
             syncUiMessages()
         }
@@ -1496,6 +1514,7 @@ class MessagesHistoryViewModelImpl(
                         old.copy(isPaginationExhausted = paginationExhausted)
                     }
 
+                    showCachedConvo()
                     this.messages.emit(fullMessages)
                     syncUiMessages()
                     canPaginate.setValue { itemsCountSufficient }

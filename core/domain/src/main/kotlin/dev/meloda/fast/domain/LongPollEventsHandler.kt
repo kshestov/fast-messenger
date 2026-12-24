@@ -1,5 +1,6 @@
 package dev.meloda.fast.domain
 
+import dev.meloda.fast.data.VkMemoryCache
 import dev.meloda.fast.database.dao.ConvoDao
 import dev.meloda.fast.database.dao.MessageDao
 import dev.meloda.fast.logger.FastLogger
@@ -204,6 +205,8 @@ class LongPollEventsHandler(
             }
 
             is LongPollParsedEvent.IncomingMessageRead -> {
+                VkMemoryCache.markIncomingRead(convoId = event.peerId, cmId = event.cmId)
+
                 val unreadCount = event.unreadCount ?: unreadCountAfterRead(event.peerId, event.cmId)
                 val affectedRows = convoDao.updateReadIncoming(
                     convoId = event.peerId,
@@ -220,6 +223,8 @@ class LongPollEventsHandler(
             }
 
             is LongPollParsedEvent.OutgoingMessageRead -> {
+                VkMemoryCache.markOutgoingRead(convoId = event.peerId, cmId = event.cmId)
+
                 val affectedRows = convoDao.updateReadOutgoing(
                     convoId = event.peerId,
                     cmId = event.cmId,

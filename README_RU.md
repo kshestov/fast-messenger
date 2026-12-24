@@ -9,7 +9,7 @@
 Неофициальный мессенджер для VK на Android, написанный на Kotlin и Jetpack Compose.
 
 [![Последний релиз](https://img.shields.io/github/v/release/kshestov/fast-messenger?style=flat-square)](https://github.com/kshestov/fast-messenger/releases/latest)
-[![Android 6.0+](https://img.shields.io/badge/Android-6.0%2B-3DDC84?style=flat-square\&logo=android\&logoColor=white)](https://developer.android.com/about/versions/marshmallow)
+[![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=flat-square\&logo=android\&logoColor=white)](https://developer.android.com/about/versions/nougat)
 [![GPL-3.0](https://img.shields.io/github/license/kshestov/fast-messenger?style=flat-square)](LICENSE)
 
 </div>
@@ -170,7 +170,7 @@ app
 
 ## Требования
 
-* Android 6.0 или новее
+* Android 7.0 или новее
 * JDK 21
 * Android SDK 37
 * Современная версия Android Studio, совместимая с используемой версией Android Gradle Plugin

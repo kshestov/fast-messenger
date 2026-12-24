@@ -1,6 +1,6 @@
 [versions]
 #noinspection UnusedVersionCatalogEntry
-minSdk = "23"
+minSdk = "24"
 #noinspection UnusedVersionCatalogEntry
 compileSdk = "37"
 #noinspection UnusedVersionCatalogEntry
