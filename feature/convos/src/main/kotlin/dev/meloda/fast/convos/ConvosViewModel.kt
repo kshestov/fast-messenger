@@ -594,7 +594,8 @@ class ConvosViewModel(
 
         if (convoIndex == null) { // диалога нет в списке
             // pizdets
-        } else {
+        } else if (event.cmId >= newConvos[convoIndex].inReadCmId) {
+            // Read marks only move forward: a late event must not undo a newer one
             newConvos[convoIndex] =
                 newConvos[convoIndex].copy(
                     inReadCmId = event.cmId,
@@ -614,7 +615,8 @@ class ConvosViewModel(
 
         if (convoIndex == null) { // диалога нет в списке
             // pizdets
-        } else {
+        } else if (event.cmId >= newConvos[convoIndex].outReadCmId) {
+            // Read marks only move forward: a late event must not undo a newer one
             newConvos[convoIndex] =
                 newConvos[convoIndex].copy(
                     outReadCmId = event.cmId,

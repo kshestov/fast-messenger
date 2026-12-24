@@ -25,10 +25,17 @@ abstract class ConvoDao : EntityDao<VkConvoEntity> {
     @Query("DELETE FROM convos WHERE rowid IN (:ids)")
     abstract suspend fun deleteByIds(ids: List<Long>): Int
 
-    @Query("UPDATE convos SET inReadCmId = :cmId, unreadCount = :unreadCount WHERE id = :convoId")
+    /** Read marks only move forward: a late event must not make a chat unread again. */
+    @Query(
+        "UPDATE convos SET inReadCmId = :cmId, unreadCount = :unreadCount " +
+                "WHERE id = :convoId AND inReadCmId <= :cmId"
+    )
     abstract suspend fun updateReadIncoming(convoId: Long, cmId: Long, unreadCount: Int): Int
 
-    @Query("UPDATE convos SET outReadCmId = :cmId, unreadCount = :unreadCount WHERE id = :convoId")
+    @Query(
+        "UPDATE convos SET outReadCmId = :cmId, unreadCount = :unreadCount " +
+                "WHERE id = :convoId AND outReadCmId <= :cmId"
+    )
     abstract suspend fun updateReadOutgoing(convoId: Long, cmId: Long, unreadCount: Int): Int
 
     @Query("UPDATE convos SET isArchived = :isArchived WHERE id = :convoId")
