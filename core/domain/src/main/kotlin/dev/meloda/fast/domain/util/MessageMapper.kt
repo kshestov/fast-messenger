@@ -42,7 +42,8 @@ fun VkMessage.extractTitle(): String = when {
 
     isGroup() -> group?.name.orDots()
 
-    else -> throw IllegalStateException("Message is not from user nor group. fromId: $fromId")
+    // fromId = 0 приходит у служебных сообщений и у reply на них: показываем заглушку, а не падаем
+    else -> null.orDots()
 }
 
 fun VkMessage.extractReplyTitle(): String? = replyMessage?.extractTitle()
