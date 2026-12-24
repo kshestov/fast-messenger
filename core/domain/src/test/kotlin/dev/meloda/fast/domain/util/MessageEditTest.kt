@@ -10,10 +10,12 @@ import dev.meloda.fast.model.api.domain.VkWallDomain
 import dev.meloda.fast.model.api.domain.afterTextChange
 import dev.meloda.fast.model.api.domain.asRequestString
 import dev.meloda.fast.model.api.domain.clippedTo
+import dev.meloda.fast.model.api.domain.hasContentWithoutText
 import dev.meloda.fast.model.api.requests.MessagesEditRequest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MessageEditTest {
@@ -37,6 +39,29 @@ class MessageEditTest {
         assertEquals("video1_2_key,wall-3_4", request(listOf(video, link, wall))["attachment"])
         assertFalse("attachment" in request(listOf(link)))
         assertNull(VkPollDomain(1).asRequestString())
+    }
+
+    @Test
+    fun `only a message with nothing but text is empty without it`() {
+        fun message(vararg attachments: VkAttachment) = VkMessage(
+            id = 1, cmId = 1, text = "text", isOut = true, peerId = 1, fromId = 1, date = 0,
+            randomId = 0, action = null, actionMemberId = null, actionText = null,
+            actionCmId = null, actionMessage = null, updateTime = null, pinnedAt = null,
+            isPinned = false, isImportant = false, isSpam = false, forwards = null,
+            attachments = attachments.toList(), replyMessage = null, formatData = null,
+            geoType = null, user = null, group = null, actionUser = null, actionGroup = null,
+            isDeleted = false
+        )
+
+        assertTrue(message(video).hasContentWithoutText())
+        assertTrue(message().copy(forwards = listOf(message())).hasContentWithoutText())
+        assertFalse(message().hasContentWithoutText())
+        assertFalse(message(link).hasContentWithoutText())
+    }
+
+    @Test
+    fun `an erased caption is sent as an empty text`() {
+        assertEquals("", request(listOf(video))["message"])
     }
 
     @Test

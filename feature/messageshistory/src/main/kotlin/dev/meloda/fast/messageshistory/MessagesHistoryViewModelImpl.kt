@@ -71,6 +71,7 @@ import dev.meloda.fast.model.api.domain.VkFileDomain
 import dev.meloda.fast.model.api.domain.afterTextChange
 import dev.meloda.fast.model.api.domain.canBeEditedWithoutLoss
 import dev.meloda.fast.model.api.domain.clippedTo
+import dev.meloda.fast.model.api.domain.hasContentWithoutText
 import dev.meloda.fast.model.api.domain.VkMessage
 import dev.meloda.fast.model.api.domain.OnlineStatus
 import dev.meloda.fast.model.api.domain.VkConvo
@@ -751,8 +752,10 @@ class MessagesHistoryViewModelImpl(
                 actionMode =
                     when {
                         screenState.value.editCmId != null -> {
-                            // TODO: 13/03/2026, Danil Nikolaev: also check if attachments is empty
-                            if (newText.text.trim().isEmpty()) {
+                            // A photo or a forward stays without a text: only an empty message is deleted
+                            if (newText.text.isBlank() &&
+                                editMessage?.hasContentWithoutText() != true
+                            ) {
                                 ActionMode.DELETE
                             } else {
                                 ActionMode.EDIT
@@ -1716,7 +1719,8 @@ class MessagesHistoryViewModelImpl(
         messagesUseCase.editMessage(
             peerId = original.peerId,
             cmId = original.cmId,
-            message = newText.ifBlank { null },
+            // An empty text is sent too: it removes the caption
+            message = newText,
             attachments = original.attachments,
             formatData = newFormatData
         ).listenValue(viewModelScope) { state ->

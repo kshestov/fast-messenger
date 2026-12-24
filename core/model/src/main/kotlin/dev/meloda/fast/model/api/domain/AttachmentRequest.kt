@@ -26,3 +26,7 @@ internal fun List<VkAttachment>.asRequestString(): String? =
  */
 fun VkMessage.canBeEditedWithoutLoss(): Boolean =
     !hasGeo() && attachments.orEmpty().all { it is VkLinkDomain || it.asRequestString() != null }
+
+/** Whether something is left when the text is erased. A link card goes away with its text. */
+fun VkMessage.hasContentWithoutText(): Boolean =
+    hasForwards() || attachments.orEmpty().any { it.asRequestString() != null }

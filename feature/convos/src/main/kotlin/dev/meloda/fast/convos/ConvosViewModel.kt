@@ -40,6 +40,7 @@ import dev.meloda.fast.domain.MessagesUseCase
 import dev.meloda.fast.domain.util.asPresentation
 import dev.meloda.fast.domain.util.extractAvatar
 import dev.meloda.fast.domain.util.isBirthdayOn
+import dev.meloda.fast.domain.util.withEditedMessage
 import dev.meloda.fast.logger.FastLogger
 import dev.meloda.fast.model.ConvosFilter
 import dev.meloda.fast.model.InteractionType
@@ -578,12 +579,7 @@ class ConvosViewModel(
         if (convoIndex == null) { // диалога нет в списке
             //  pizdets
         } else {
-            val convo = newConvos[convoIndex]
-            newConvos[convoIndex] = convo.copy(
-                lastMessage = message,
-                lastMessageId = message.id,
-                lastCmId = message.cmId
-            )
+            newConvos[convoIndex] = newConvos[convoIndex].withEditedMessage(message)
 
             replaceConvos(newConvos)
             syncUiConvos()
