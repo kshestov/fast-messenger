@@ -520,18 +520,40 @@ class MessagesHistoryViewModelImpl(
             state.processState(
                 error = { lastMarkedReadId = 0L },
                 success = {
-                    screenState.setValue { old ->
-                        old.copy(
-                            convo = old.convo.copy(
-                                inRead = maxOf(old.convo.inRead, latest.id),
-                                inReadCmId = maxOf(old.convo.inReadCmId, latest.cmId)
-                            )
-                        )
-                    }
-                    syncUiMessages()
+                    advanceReadState(inRead = latest.id, inReadCmId = latest.cmId)
                 }
             )
         }
+    }
+
+    /**
+     * Read marks only move forward: an answer or an event that is late must not make
+     * messages unread again.
+     */
+    private fun VkConvo.withReadState(
+        inRead: Long = -1,
+        inReadCmId: Long = -1,
+        outRead: Long = -1,
+        outReadCmId: Long = -1
+    ): VkConvo = copy(
+        inRead = maxOf(this.inRead, inRead),
+        inReadCmId = maxOf(this.inReadCmId, inReadCmId),
+        outRead = maxOf(this.outRead, outRead),
+        outReadCmId = maxOf(this.outReadCmId, outReadCmId)
+    )
+
+    private fun advanceReadState(
+        inRead: Long = -1,
+        inReadCmId: Long = -1,
+        outRead: Long = -1,
+        outReadCmId: Long = -1
+    ) {
+        screenState.setValue { old ->
+            old.copy(
+                convo = old.convo.withReadState(inRead, inReadCmId, outRead, outReadCmId)
+            )
+        }
+        syncUiMessages()
     }
 
     /** Photos and videos from the gallery: the type of each file decides how it goes. */
@@ -1097,43 +1119,14 @@ class MessagesHistoryViewModelImpl(
     private fun handleReadIncomingEvent(event: LongPollParsedEvent.IncomingMessageRead) {
         if (event.peerId != screenState.value.convoId) return
 
-        val messages = messages.value
-        val index = messages.indexOfFirstOrNull { it.cmId == event.cmId }
-
-        if (index == null) { // диалога нет в списке
-            // pizdets
-        } else {
-            val newConvo = screenState.value.convo.copy(
-                inReadCmId = event.cmId
-            )
-
-            screenState.setValue { old ->
-                old.copy(convo = newConvo)
-            }
-
-            syncUiMessages()
-        }
+        // The message may be not in the list yet: a just sent one gets its id from the answer
+        advanceReadState(inReadCmId = event.cmId)
     }
 
     private fun handleReadOutgoingEvent(event: LongPollParsedEvent.OutgoingMessageRead) {
         if (event.peerId != screenState.value.convoId) return
 
-        val messages = messages.value
-        val index = messages.indexOfFirstOrNull { it.cmId == event.cmId }
-
-        if (index == null) { // сообщения нет в списке
-            // pizdets
-        } else {
-            val newConvo = screenState.value.convo.copy(
-                outReadCmId = event.cmId
-            )
-
-            screenState.setValue { old ->
-                old.copy(convo = newConvo)
-            }
-
-            syncUiMessages()
-        }
+        advanceReadState(outReadCmId = event.cmId)
     }
 
     private fun handleMessageDeleted(event: LongPollParsedEvent.MessageDeleted) {
@@ -1303,12 +1296,20 @@ class MessagesHistoryViewModelImpl(
 
                     screenState.setValue { old ->
                         old.copy(
-                            convo = convo,
+                            // Could have been requested before the messages were marked as read
+                            convo = convo.withReadState(
+                                inRead = old.convo.inRead,
+                                inReadCmId = old.convo.inReadCmId,
+                                outRead = old.convo.outRead,
+                                outReadCmId = old.convo.outReadCmId
+                            ),
                             title = title,
                             status = convo.userStatus(),
                             avatar = avatar
                         )
                     }
+
+                    syncUiMessages()
 
                     convo.pinnedMessage?.let(::handlePinnedMessage)
                 }
@@ -1633,6 +1634,9 @@ class MessagesHistoryViewModelImpl(
                     )
                     messages.setValue { newMessages }
                     syncUiMessages()
+
+                    // Repeats the request if it failed when the message came
+                    markLatestIncomingAsRead()
                 }
             )
         }
@@ -1823,21 +1827,11 @@ class MessagesHistoryViewModelImpl(
             state.processState(
                 error = ::handleError,
                 success = {
-                    val oldConvo = screenState.value.convo
-                    val newConvo = oldConvo.copy(
-                        inRead =
-                            if (!message.isOut) message.id
-                            else oldConvo.inRead,
-                        outRead =
-                            if (message.isOut) message.id
-                            else oldConvo.outRead
-                    )
-
-                    screenState.setValue { old ->
-                        old.copy(convo = newConvo)
+                    if (message.isOut) {
+                        advanceReadState(outRead = message.id, outReadCmId = message.cmId)
+                    } else {
+                        advanceReadState(inRead = message.id, inReadCmId = message.cmId)
                     }
-
-                    syncUiMessages()
                 }
             )
         }
