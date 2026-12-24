@@ -20,6 +20,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withResumed
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import dev.meloda.fast.MainViewModel
 import dev.meloda.fast.common.AppConstants
@@ -32,9 +34,13 @@ import dev.meloda.fast.service.OnlineService
 import dev.meloda.fast.service.longpolling.LongPollingService
 import dev.meloda.fast.ui.R
 import dev.meloda.fast.ui.common.LocalLogger
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.koin.android.ext.android.get
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
+import kotlin.time.Duration.Companion.seconds
 
 class MainActivity : AppCompatActivity() {
 
@@ -186,6 +192,32 @@ class MainActivity : AppCompatActivity() {
         Intent(this, OnlineService::class.java)
     }
 
+    private var longPollStartJob: Job? = null
+    private var onlineStartJob: Job? = null
+
+    /**
+     * The activity can be resumed while the device sleeps. The system treats the app as a
+     * background one then and forbids starting services, so the start is repeated until it is
+     * allowed. The first attempt is made right away.
+     */
+    private fun startServiceWhenAllowed(start: () -> Unit): Job = lifecycleScope.launch {
+        while (true) {
+            try {
+                start()
+                return@launch
+            } catch (e: IllegalStateException) {
+                // BackgroundServiceStartNotAllowedException and its foreground counterpart
+                // exist only since API 31, both extend IllegalStateException.
+                get<FastLogger>().error(
+                    this@MainActivity::class, "Service start is not allowed now", e
+                )
+            }
+
+            delay(1.seconds)
+            lifecycle.withResumed {}
+        }
+    }
+
     private fun toggleLongPollService(
         enable: Boolean,
         inBackground: Boolean = AppSettings.Experimental.longPollInBackground
@@ -193,19 +225,24 @@ class MainActivity : AppCompatActivity() {
         if (enable) {
             val longPollIntent = longPollingServiceIntent
 
-            if (inBackground) {
-                ContextCompat.startForegroundService(this, longPollIntent)
-            } else {
-                startService(longPollIntent)
+            longPollStartJob?.cancel()
+            longPollStartJob = startServiceWhenAllowed {
+                if (inBackground) {
+                    ContextCompat.startForegroundService(this, longPollIntent)
+                } else {
+                    startService(longPollIntent)
+                }
             }
         } else {
+            longPollStartJob?.cancel()
             stopService(longPollingServiceIntent)
         }
     }
 
     private fun toggleOnlineService(enable: Boolean) {
+        onlineStartJob?.cancel()
         if (enable) {
-            startService(onlineServiceIntent)
+            onlineStartJob = startServiceWhenAllowed { startService(onlineServiceIntent) }
         } else {
             stopService(onlineServiceIntent)
         }
