@@ -1,10 +1,9 @@
 package dev.meloda.fast.messageshistory.presentation
 
+import dev.meloda.fast.ui.components.ExternalLinks
 import dev.meloda.fast.model.api.domain.VkVideoDomain
 import dev.meloda.fast.model.api.domain.VkWallDomain
 import dev.meloda.fast.model.api.domain.VkGeoDomain
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -40,11 +39,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.core.view.HapticFeedbackConstantsCompat
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
@@ -81,7 +78,6 @@ fun MessagesList(
     onRequestMessageReply: (cmId: Long) -> Unit = {},
     onReactionClicked: (cmId: Long, reactionId: Int) -> Unit = { _, _ -> }
 ) {
-    val context = LocalContext.current
     val theme = LocalThemeConfig.current
     val view = LocalView.current
 
@@ -130,35 +126,18 @@ fun MessagesList(
                     } else {
                         // External videos (YouTube and so on) come without files: open them on VK
                         val key = attachment.accessKey?.let { "?list=$it" }.orEmpty()
-                        context.startActivity(
-                            Intent(
-                                Intent.ACTION_VIEW,
-                                "https://vkvideo.ru/video${attachment.ownerId}_${attachment.id}$key".toUri()
-                            )
+                        ExternalLinks.open(
+                            "https://vkvideo.ru/video${attachment.ownerId}_${attachment.id}$key"
                         )
                     }
                 }
 
-                is VkLinkDomain -> {
-                    context.startActivity(
-                        Intent(Intent.ACTION_VIEW, attachment.url.toUri())
-                    )
-                }
+                is VkLinkDomain -> ExternalLinks.open(attachment.url)
 
-                is VkGeoDomain -> {
-                    try {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, attachment.uri.toUri()))
-                    } catch (_: ActivityNotFoundException) {
-                        // No maps app handles geo: links, open the map in a browser
-                        context.startActivity(Intent(Intent.ACTION_VIEW, attachment.webUrl.toUri()))
-                    }
-                }
+                // Without a maps app for geo: links the map opens in a browser
+                is VkGeoDomain -> ExternalLinks.open(attachment.uri, fallbackUrl = attachment.webUrl)
 
-                is VkWallDomain -> {
-                    context.startActivity(
-                        Intent(Intent.ACTION_VIEW, attachment.url.toUri())
-                    )
-                }
+                is VkWallDomain -> ExternalLinks.open(attachment.url)
             }
         }
     }

@@ -1,5 +1,6 @@
 package dev.meloda.fast.presentation
 
+import dev.meloda.fast.ui.components.ExternalLinkDialogHost
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -89,6 +90,8 @@ fun RootScreen(
 ) {
     val logger = LocalLogger.current
     val resources = LocalResources.current
+
+    ExternalLinkDialogHost()
 
     val userSettings: UserSettings = koinInject()
     val longPollController: LongPollController = koinInject()

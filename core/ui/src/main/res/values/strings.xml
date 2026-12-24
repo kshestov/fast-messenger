@@ -354,4 +354,6 @@
     <string name="user_status_long_ago">a long time ago</string>
     <string name="message_context_action_select">Select</string>
     <string name="message_attachments_geo">Location</string>
+    <string name="external_link_title">Open the link?</string>
+    <string name="external_link_open">Open</string>
 </resources>

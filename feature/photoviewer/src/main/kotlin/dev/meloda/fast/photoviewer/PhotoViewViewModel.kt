@@ -1,5 +1,6 @@
 package dev.meloda.fast.photoviewer
 
+import dev.meloda.fast.ui.components.ExternalLinks
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.core.graphics.drawable.toBitmapOrNull
@@ -99,7 +100,7 @@ class PhotoViewViewModel(
             .getOrNull(screenState.value.selectedPage)
             ?.extractUrl() ?: return
 
-        platformManager.openBrowser(url)
+        ExternalLinks.open(url)
     }
 
     private fun copyImageLink() {

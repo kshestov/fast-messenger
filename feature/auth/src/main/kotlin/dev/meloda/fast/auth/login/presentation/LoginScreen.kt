@@ -1,6 +1,6 @@
 package dev.meloda.fast.auth.login.presentation
 
-import android.content.Intent
+import dev.meloda.fast.ui.components.ExternalLinks
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
@@ -41,7 +41,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.FocusRequester.Companion.FocusRequesterFactory.component1
 import androidx.compose.ui.focus.FocusRequester.Companion.FocusRequesterFactory.component2
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -54,7 +53,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import dev.meloda.fast.auth.login.model.LoginDialog
 import dev.meloda.fast.auth.login.model.LoginIntent
 import dev.meloda.fast.auth.login.model.LoginScreenState
@@ -91,7 +89,6 @@ fun LoginScreen(
     handleIntent: (LoginIntent) -> Unit,
     screenState: LoginScreenState
 ) {
-    val context = LocalContext.current
     val size = LocalSizeConfig.current
     val focusManager = LocalFocusManager.current
 
@@ -361,9 +358,7 @@ fun LoginScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TextButton(
                             onClick = {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, "https://vk.ru/join".toUri())
-                                )
+                                ExternalLinks.open("https://vk.ru/join")
                             }
                         ) {
                             Text(stringResource(R.string.login_sign_up))
@@ -376,9 +371,7 @@ fun LoginScreen(
 
                         TextButton(
                             onClick = {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, "https://vk.ru/restore".toUri())
-                                )
+                                ExternalLinks.open("https://vk.ru/restore")
                             }
                         ) {
                             Text(stringResource(R.string.login_forgot_password))

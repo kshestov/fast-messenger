@@ -336,4 +336,6 @@
     <string name="user_status_long_ago">давно</string>
     <string name="message_context_action_select">Вибрати</string>
     <string name="message_attachments_geo">Геомітка</string>
+    <string name="external_link_title">Перейти за посиланням?</string>
+    <string name="external_link_open">Перейти</string>
 </resources>

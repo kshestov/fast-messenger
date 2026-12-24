@@ -5,12 +5,10 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
-import androidx.core.net.toUri
 import dev.meloda.fast.logger.FastLogger
 import java.io.File
 
 interface PlatformManager {
-    fun openBrowser(url: String): Boolean
     fun shareFile(filePath: String): Boolean
     fun copyFile(filePath: String, label: String = ""): Boolean
     fun copyString(string: String, label: String = ""): Boolean
@@ -21,18 +19,6 @@ class PlatformManagerImpl(
     private val logger: FastLogger,
     private val clipboardManager: ClipboardManager
 ) : PlatformManager {
-
-    override fun openBrowser(url: String): Boolean {
-        return try {
-            val intent = Intent(Intent.ACTION_VIEW, url.toUri())
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.applicationContext.startActivity(intent)
-            true
-        } catch (e: Exception) {
-            logger.error(PlatformManager::class, "Error opening browser for url: $url", e)
-            false
-        }
-    }
 
     override fun shareFile(filePath: String): Boolean {
         return try {

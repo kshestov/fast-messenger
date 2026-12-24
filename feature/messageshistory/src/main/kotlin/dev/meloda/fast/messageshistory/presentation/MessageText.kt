@@ -1,5 +1,11 @@
 package dev.meloda.fast.messageshistory.presentation
 
+import dev.meloda.fast.ui.components.ExternalLinks
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.LinkAnnotation
+import android.util.Patterns
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -82,6 +88,8 @@ fun MessageText(
             )
         }
 
+        addLinks(builder, text)
+
         builder.toAnnotatedString()
     }
 
@@ -114,4 +122,47 @@ private fun MessageTextPreview() {
         isOut = true,
         isSelected = false
     )
+}
+
+/** Links VK marked up in format_data come as string annotations with the URL as the item. */
+private fun String.looksLikeUrl(): Boolean = Patterns.WEB_URL.matcher(this).matches()
+
+/**
+ * Makes links in [text] tappable: the ones VK marked up and plain addresses
+ * typed in the text. A tap asks whether to open the link, see [ExternalLinks].
+ */
+private fun addLinks(builder: AnnotatedString.Builder, text: AnnotatedString) {
+    val taken = mutableListOf<IntRange>()
+
+    fun link(url: String, start: Int, end: Int, underline: Boolean) {
+        val target = if (url.contains("://")) url else "https://$url"
+        builder.addLink(
+            LinkAnnotation.Clickable(
+                tag = target,
+                styles = if (underline) {
+                    TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
+                } else null,
+                linkInteractionListener = { ExternalLinks.open(target) }
+            ),
+            start = start,
+            end = end
+        )
+        taken += start until end
+    }
+
+    text.getStringAnnotations(0, text.length)
+        .filter { it.item.looksLikeUrl() }
+        .forEach { link(it.item, it.start, it.end, underline = false) }
+
+    val matcher = Patterns.WEB_URL.matcher(text.text)
+    while (matcher.find()) {
+        val start = matcher.start()
+        val end = matcher.end()
+        if (taken.any { start in it || end - 1 in it }) continue
+        // A plain word like "file.txt" is no link: only addresses with a scheme or www
+        val found = matcher.group()
+        val hasPrefix = found.contains("://") || found.startsWith("www.", ignoreCase = true)
+        if (!hasPrefix) continue
+        link(found, start, end, underline = true)
+    }
 }
