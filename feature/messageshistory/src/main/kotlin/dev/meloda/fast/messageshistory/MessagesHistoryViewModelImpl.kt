@@ -55,6 +55,8 @@ import dev.meloda.fast.domain.util.extractAvatar
 import dev.meloda.fast.domain.util.extractReplySummary
 import dev.meloda.fast.domain.util.extractReplyTitle
 import dev.meloda.fast.domain.util.extractTitle
+import dev.meloda.fast.domain.util.withNewestPage
+import dev.meloda.fast.domain.util.withSendResult
 import dev.meloda.fast.messageshistory.model.ActionMode
 import dev.meloda.fast.messageshistory.model.MessageDialog
 import dev.meloda.fast.messageshistory.model.MessageNavigation
@@ -132,6 +134,9 @@ class MessagesHistoryViewModelImpl(
 
     private val sendingMessages: MutableList<VkMessage> = mutableListOf()
     private val failedMessages: MutableList<VkMessage> = mutableListOf()
+
+    /** Never reused: two messages with one id would break the list. */
+    private var nextLocalId = -1L
 
     private var replyToCmId: Long? = null
 
@@ -781,7 +786,7 @@ class MessagesHistoryViewModelImpl(
     }
 
     override fun onPaginationConditionsMet() {
-        currentOffset.update { messages.value.size }
+        currentOffset.update { messages.value.count { it.id > 0 } }
         loadMessagesHistory()
     }
 
@@ -1419,7 +1424,10 @@ class MessagesHistoryViewModelImpl(
         }
     }
 
-    private fun loadMessagesHistory(offset: Int = currentOffset.value) {
+    private fun loadMessagesHistory(
+        offset: Int = currentOffset.value,
+        keepOlder: Boolean = false
+    ) {
         messagesUseCase.getMessagesHistory(
             convoId = screenState.value.convoId,
             count = MESSAGES_LOAD_COUNT,
@@ -1431,11 +1439,13 @@ class MessagesHistoryViewModelImpl(
                     historyLoadedFromNetwork = true
 
                     val messages = response.messages
-                    val fullMessages = if (offset == 0) {
-                        messages
+                    // Messages being sent stay in the list: their answers look for them there
+                    val (sending, others) = if (offset == 0) {
+                        this.messages.value.withNewestPage(messages, keepOlder)
                     } else {
-                        this.messages.value.plus(messages)
-                    }.sorted()
+                        this.messages.value.plus(messages).distinctBy(VkMessage::id)
+                    }.partition { it.id <= 0 && !it.isFailed() }
+                    val fullMessages = sending + others.sorted()
 
                     val convos = response.convos
 
@@ -1543,9 +1553,10 @@ class MessagesHistoryViewModelImpl(
 
         lastMessageText = screenState.value.message.text.takeIf { it.isNotBlank() }
 
+        val localId = nextLocalId--
         val newMessage = VkMessage(
-            id = -1L - sendingMessages.size,
-            cmId = -1L - sendingMessages.size,
+            id = localId,
+            cmId = localId,
             text = lastMessageText,
             isOut = true,
             peerId = screenState.value.convoId,
@@ -1621,18 +1632,15 @@ class MessagesHistoryViewModelImpl(
                     val newFailedMessage = newMessage.copy(id = failedId)
                     failedMessages += newFailedMessage
 
-                    val newMessages = messages.value.toMutableList()
-                    newMessages[newMessages.indexOf(newMessage)] = newFailedMessage
-                    messages.setValue { newMessages }
+                    messages.setValue { old -> old.withSendResult(newFailedMessage) }
                     syncUiMessages()
                 },
                 success = { response ->
-                    val newMessages = messages.value.toMutableList()
-                    newMessages[newMessages.indexOf(newMessage)] = newMessage.copy(
+                    val sentMessage = newMessage.copy(
                         id = response.messageId,
                         cmId = response.cmId
                     )
-                    messages.setValue { newMessages }
+                    messages.setValue { old -> old.withSendResult(sentMessage) }
                     syncUiMessages()
 
                     // Repeats the request if it failed when the message came
