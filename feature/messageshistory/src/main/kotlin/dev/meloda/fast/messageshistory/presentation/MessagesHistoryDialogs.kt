@@ -42,6 +42,7 @@ import dev.meloda.fast.messageshistory.model.MessageDialog
 import dev.meloda.fast.messageshistory.model.MessageOption
 import dev.meloda.fast.messageshistory.model.MessagesHistoryScreenState
 import dev.meloda.fast.model.api.domain.VkMessage
+import dev.meloda.fast.model.api.domain.canBeEditedWithoutLoss
 import dev.meloda.fast.model.api.domain.VkReactionAsset
 import dev.meloda.fast.ui.R
 import dev.meloda.fast.ui.basic.ContentAlpha
@@ -177,7 +178,7 @@ fun MessageOptionsDialog(
 
         if (message.isOut) {
             val diff = System.currentTimeMillis() - message.date * 1000L
-            if (diff - TimeUnit.DAYS.toMillis(1) <= 0) {
+            if (diff - TimeUnit.DAYS.toMillis(1) <= 0 && message.canBeEditedWithoutLoss()) {
                 options += MessageOption.Edit
             }
         }

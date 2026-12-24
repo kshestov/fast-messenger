@@ -68,6 +68,7 @@ import dev.meloda.fast.model.BaseError
 import dev.meloda.fast.model.LongPollParsedEvent
 import dev.meloda.fast.model.api.domain.FormatDataType
 import dev.meloda.fast.model.api.domain.VkFileDomain
+import dev.meloda.fast.model.api.domain.canBeEditedWithoutLoss
 import dev.meloda.fast.model.api.domain.VkMessage
 import dev.meloda.fast.model.api.domain.OnlineStatus
 import dev.meloda.fast.model.api.domain.VkConvo
@@ -881,11 +882,20 @@ class MessagesHistoryViewModelImpl(
     }
 
     private fun editMessage(cmId: Long) {
+        val messageToEdit = messages.value.firstOrNull { it.cmId == cmId } ?: return
+        if (!messageToEdit.canBeEditedWithoutLoss()) {
+            Toast.makeText(
+                applicationContext,
+                R.string.message_edit_unsupported_attachment,
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
         this.screenState.setValue { old ->
             old.copy(editCmId = cmId)
         }
 
-        val messageToEdit = messages.value.firstOrNull { it.cmId == cmId } ?: return
         editMessage = messageToEdit
 
         lastMessageText = screenState.value.message.text

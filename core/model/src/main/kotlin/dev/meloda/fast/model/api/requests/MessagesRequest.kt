@@ -3,6 +3,7 @@ package dev.meloda.fast.model.api.requests
 import dev.meloda.fast.model.api.asInt
 import dev.meloda.fast.model.api.domain.VkAttachment
 import dev.meloda.fast.model.api.domain.VkMessage
+import dev.meloda.fast.model.api.domain.asRequestString
 
 data class MessagesGetHistoryRequest(
     val count: Int? = null,
@@ -64,10 +65,7 @@ data class MessagesSendRequest(
                         "]}"
             }
 
-            // VkPhotoDomain and VkFileDomain print themselves as "photo{owner}_{id}_{key}".
-            attachments?.takeIf { it.isNotEmpty() }?.let { list ->
-                this["attachment"] = list.joinToString(separator = ",") { it.toString() }
-            }
+            attachments?.asRequestString()?.let { this["attachment"] = it }
         }
 }
 
@@ -181,9 +179,7 @@ data class MessagesEditRequest(
             long?.let { this["long"] = it.toString() }
 
             // messages.edit replaces the attachments, so the current ones are sent again.
-            attachments?.takeIf { it.isNotEmpty() }?.let { list ->
-                this["attachment"] = list.joinToString(separator = ",") { it.toString() }
-            }
+            attachments?.asRequestString()?.let { this["attachment"] = it }
             formatData?.let {
                 this["format_data"] = "{\"version\":\"${formatData.version}\",\"items\":[" +
                         formatData.items.joinToString(separator = ", ") { item ->
