@@ -19,6 +19,9 @@ sealed class ConvoIntent {
 
     data object ErrorActionButtonClick : ConvoIntent()
 
+    data object ScreenResumed : ConvoIntent()
+    data object BirthdayBannerClose : ConvoIntent()
+
     data object ConsumeScrollToTop : ConvoIntent()
 
     sealed class Dialog : ConvoIntent() {

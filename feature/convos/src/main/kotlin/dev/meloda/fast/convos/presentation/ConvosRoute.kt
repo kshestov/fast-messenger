@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.meloda.fast.convos.model.ConvoIntent
 import dev.meloda.fast.convos.model.ConvosScreenState
 
@@ -16,6 +17,11 @@ fun ConvosRoute(
     screenState: ConvosScreenState,
     isArchive: Boolean,
 ) {
+    LifecycleResumeEffect(Unit) {
+        handleIntent(ConvoIntent.ScreenResumed)
+        onPauseOrDispose {}
+    }
+
     val colorScheme = MaterialTheme.colorScheme
 
     // In the dark theme the chat list sits on a neutral grey, like in Telegram.

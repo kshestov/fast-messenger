@@ -18,6 +18,7 @@ data class ConvosScreenState(
     val expandedConvoId: Long?,
     val convos: ImmutableList<UiConvo>,
     val dialog: ConvoDialog?,
+    val birthdayUsers: ImmutableList<BirthdayUser>,
 
     // TODO: 30.05.2026, Danil Nikolaev: remove
     val error: BaseError?
@@ -35,6 +36,7 @@ data class ConvosScreenState(
             expandedConvoId = null,
             convos = emptyImmutableList(),
             dialog = null,
+            birthdayUsers = emptyImmutableList(),
             error = null
         )
     }

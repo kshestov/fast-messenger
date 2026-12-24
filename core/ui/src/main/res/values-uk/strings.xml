@@ -338,4 +338,12 @@
     <string name="message_attachments_geo">Геомітка</string>
     <string name="external_link_title">Перейти за посиланням?</string>
     <string name="external_link_open">Перейти</string>
+    <string name="birthday_banner_single">%1$s сьогодні святкує день народження</string>
+    <string name="birthday_banner_multiple">Сьогодні день народження святкують: %1$s</string>
+    <plurals name="birthday_banner_others">
+        <item quantity="one">%1$s і ще %2$d</item>
+        <item quantity="few">%1$s і ще %2$d</item>
+        <item quantity="many">%1$s і ще %2$d</item>
+        <item quantity="other">%1$s і ще %2$d</item>
+    </plurals>
 </resources>

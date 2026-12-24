@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -43,6 +44,7 @@ fun ConvosList(
     screenState: ConvosScreenState,
     state: LazyListState,
     maxLines: Int,
+    onBirthdayBannerClose: () -> Unit,
     onOptionClicked: (ConvoOption) -> Unit,
     padding: PaddingValues
 ) {
@@ -58,6 +60,16 @@ fun ConvosList(
         item {
             Spacer(modifier = Modifier.height(padding.calculateTopPadding()))
             Spacer(modifier = Modifier.height(8.dp))
+            // Shares the item with the spacers: a separate one would be inserted
+            // above the viewport of a list that is already scrolled to the top.
+            if (!screenState.birthdayUsers.isEmpty()) {
+                BirthdayBanner(
+                    users = screenState.birthdayUsers,
+                    onUserClick = onConvosClick,
+                    onCloseClick = onBirthdayBannerClose,
+                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
+                )
+            }
         }
         items(
             items = convos.values,

@@ -356,4 +356,10 @@
     <string name="message_attachments_geo">Location</string>
     <string name="external_link_title">Open the link?</string>
     <string name="external_link_open">Open</string>
+    <string name="birthday_banner_single">%1$s has a birthday today</string>
+    <string name="birthday_banner_multiple">Birthdays today: %1$s</string>
+    <plurals name="birthday_banner_others">
+        <item quantity="one">%1$s and %2$d other</item>
+        <item quantity="other">%1$s and %2$d others</item>
+    </plurals>
 </resources>

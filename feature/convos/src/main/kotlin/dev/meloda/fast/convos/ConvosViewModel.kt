@@ -17,6 +17,7 @@ import dev.meloda.fast.common.extensions.listenValue
 import dev.meloda.fast.common.extensions.setValue
 import dev.meloda.fast.common.extensions.updateValue
 import dev.meloda.fast.common.model.NetworkState
+import dev.meloda.fast.convos.model.BirthdayUser
 import dev.meloda.fast.convos.model.ConvoDialog
 import dev.meloda.fast.convos.model.ConvoIntent
 import dev.meloda.fast.convos.model.ConvoNavigationIntent
@@ -24,30 +25,38 @@ import dev.meloda.fast.convos.model.ConvosScreenState
 import dev.meloda.fast.convos.model.InteractionJob
 import dev.meloda.fast.convos.model.NewInteractionException
 import dev.meloda.fast.data.UserConfig
+import dev.meloda.fast.data.VkMemoryCache
 import dev.meloda.fast.data.VkUtils
 import dev.meloda.fast.data.processState
+import dev.meloda.fast.datastore.AppSettings
+import dev.meloda.fast.datastore.SettingsKeys
 import dev.meloda.fast.datastore.UserSettings
 import dev.meloda.fast.domain.ConvoUseCase
+import dev.meloda.fast.domain.FriendsUseCase
 import dev.meloda.fast.domain.LoadConvosByIdUseCase
 import dev.meloda.fast.common.LongPollController
 import dev.meloda.fast.domain.LongPollEventsHandler
 import dev.meloda.fast.domain.MessagesUseCase
 import dev.meloda.fast.domain.util.asPresentation
 import dev.meloda.fast.domain.util.extractAvatar
+import dev.meloda.fast.domain.util.isBirthdayOn
 import dev.meloda.fast.logger.FastLogger
 import dev.meloda.fast.model.ConvosFilter
 import dev.meloda.fast.model.InteractionType
 import dev.meloda.fast.model.LongPollParsedEvent
 import dev.meloda.fast.model.api.domain.VkConvo
+import dev.meloda.fast.model.api.domain.VkUser
 import dev.meloda.fast.ui.model.vk.ConvoOption
 import dev.meloda.fast.ui.model.vk.UiConvo
 import dev.meloda.fast.common.ImmutableList
 import dev.meloda.fast.common.ImmutableList.Companion.toImmutableList
 import dev.meloda.fast.common.buildImmutableList
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.launch
+import java.util.Calendar
 
 @Immutable
 class ConvosViewModel(
@@ -55,6 +64,7 @@ class ConvosViewModel(
     val filter: ConvosFilter,
     private val convoUseCase: ConvoUseCase,
     private val messagesUseCase: MessagesUseCase,
+    private val friendsUseCase: FriendsUseCase,
     private val resources: Resources,
     private val userSettings: UserSettings,
     private val imageLoader: ImageLoader,
@@ -82,6 +92,12 @@ class ConvosViewModel(
     /** Set once the network has answered, so a late cache read can't overwrite it. */
     private var loadedFromNetwork = false
 
+    private var birthdayFriends: List<VkUser> = emptyList()
+
+    /** [birthdayKey] that [birthdayFriends] were loaded for. */
+    private var birthdayFriendsKey: String? = null
+    private var birthdayJob: Job? = null
+
     init {
         showCachedConvos()
         loadConvos()
@@ -98,6 +114,7 @@ class ConvosViewModel(
 
         userSettings.useContactNames.listenValue(viewModelScope) {
             syncUiConvos()
+            syncBirthdayBanner()
         }
 
         longPollController.resyncRequests.listenValue(viewModelScope) {
@@ -125,6 +142,9 @@ class ConvosViewModel(
             ConvoIntent.Back -> {
                 navigationIntent.setValue { ConvoNavigationIntent.Back }
             }
+
+            ConvoIntent.ScreenResumed -> loadBirthdays()
+            ConvoIntent.BirthdayBannerClose -> onBirthdayBannerClosed()
 
             ConvoIntent.ConsumeScrollToTop -> Unit
             ConvoIntent.CreateChatClick -> {
@@ -227,6 +247,7 @@ class ConvosViewModel(
     private fun onRefresh() {
         clearError()
         loadConvos(offset = 0)
+        loadBirthdays()
     }
 
     private fun onConvoItemClick(convoId: Long) {
@@ -360,6 +381,65 @@ class ConvosViewModel(
                 )
             }
         }
+    }
+
+    /** Account and day the banner is about: it is shown and closed once for each. */
+    private fun birthdayKey(today: Calendar = Calendar.getInstance()): String =
+        "${UserConfig.userId}_${today.get(Calendar.YEAR)}_${today.get(Calendar.DAY_OF_YEAR)}"
+
+    /** Asks for the friends once a day; a failed request is repeated on the next call. */
+    private fun loadBirthdays() {
+        if (filter != ConvosFilter.ALL) return
+
+        val today = Calendar.getInstance()
+        val key = birthdayKey(today)
+
+        syncBirthdayBanner()
+        if (birthdayFriendsKey == key || isBirthdayBannerClosed(key)) return
+        if (birthdayJob?.isActive == true) return
+
+        birthdayJob = friendsUseCase.getFriends(count = null, offset = null)
+            .listenValue(viewModelScope) { state ->
+                state.processState(
+                    error = { error ->
+                        logger.debug(
+                            this@ConvosViewModel::class,
+                            "loadBirthdays(): $error"
+                        )
+                    },
+                    success = { friends ->
+                        birthdayFriends = friends.filter { isBirthdayOn(it.birthday, today) }
+                        birthdayFriendsKey = key
+                        syncBirthdayBanner()
+                    }
+                )
+            }
+    }
+
+    private fun syncBirthdayBanner() {
+        val key = birthdayKey()
+
+        val users = if (birthdayFriendsKey != key || isBirthdayBannerClosed(key)) {
+            emptyList()
+        } else {
+            birthdayFriends.map { user ->
+                val contactName = if (userSettings.useContactNames.value) {
+                    VkMemoryCache.getContact(user.id)?.name
+                } else null
+
+                BirthdayUser(id = user.id, name = contactName ?: user.fullName)
+            }
+        }
+
+        screenState.updateValue { copy(birthdayUsers = users.toImmutableList()) }
+    }
+
+    private fun isBirthdayBannerClosed(key: String): Boolean =
+        AppSettings.getString(SettingsKeys.KEY_BIRTHDAY_BANNER_CLOSED, null) == key
+
+    private fun onBirthdayBannerClosed() {
+        AppSettings.edit { putString(SettingsKeys.KEY_BIRTHDAY_BANNER_CLOSED, birthdayKey()) }
+        syncBirthdayBanner()
     }
 
     private fun deleteConvo(peerId: Long) {

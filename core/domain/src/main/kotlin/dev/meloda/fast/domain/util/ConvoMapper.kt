@@ -6,8 +6,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
-import com.conena.nanokt.jvm.util.dayOfMonth
-import com.conena.nanokt.jvm.util.month
 import dev.meloda.fast.common.extensions.orDots
 import dev.meloda.fast.common.model.UiImage
 import dev.meloda.fast.common.model.UiText
@@ -696,26 +694,8 @@ fun getAttachmentUiText(
     }.let(UiText::Resource)
 }
 
-fun extractBirthday(convo: VkConvo): Boolean {
-    val birthday = convo.user?.birthday ?: return false
-    val splitBirthday = birthday.split(".").mapNotNull(String::toIntOrNull)
-
-    if (splitBirthday.isEmpty()) return false
-
-    return if (splitBirthday.size > 1) {
-        val (day, month) = splitBirthday
-
-        val birthdayCalendar = Calendar.getInstance().also { calendar ->
-            calendar.dayOfMonth = day
-            calendar.month = month - 1
-        }
-
-        val nowCalendar = Calendar.getInstance()
-
-        nowCalendar.dayOfMonth == birthdayCalendar.dayOfMonth &&
-                nowCalendar.month == birthdayCalendar.month
-    } else false
-}
+fun extractBirthday(convo: VkConvo): Boolean =
+    isBirthdayOn(convo.user?.birthday, Calendar.getInstance())
 
 fun extractReadCondition(
     convo: VkConvo,

@@ -59,6 +59,8 @@ object SettingsKeys {
     const val DEFAULT_MORE_ANIMATIONS = false
 
 
+    const val KEY_BIRTHDAY_BANNER_CLOSED = "birthday_banner_closed"
+
     const val KEY_SHOW_DEBUG_CATEGORY = "show_debug_category"
     const val ID_DMITRY = 37610580L
 }

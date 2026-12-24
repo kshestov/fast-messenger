@@ -354,6 +354,7 @@ fun ConvosScreen(
                         } else {
                             Modifier
                         }.fillMaxSize(),
+                        onBirthdayBannerClose = { handleIntent(ConvoIntent.BirthdayBannerClose) },
                         onOptionClicked = { handleIntent(ConvoIntent.OptionItemClick(it)) },
                         padding = padding
                     )
