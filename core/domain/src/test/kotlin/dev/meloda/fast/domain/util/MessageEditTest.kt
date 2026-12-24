@@ -7,7 +7,9 @@ import dev.meloda.fast.model.api.domain.VkMessage
 import dev.meloda.fast.model.api.domain.VkPollDomain
 import dev.meloda.fast.model.api.domain.VkVideoDomain
 import dev.meloda.fast.model.api.domain.VkWallDomain
+import dev.meloda.fast.model.api.domain.afterTextChange
 import dev.meloda.fast.model.api.domain.asRequestString
+import dev.meloda.fast.model.api.domain.clippedTo
 import dev.meloda.fast.model.api.requests.MessagesEditRequest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -35,6 +37,47 @@ class MessageEditTest {
         assertEquals("video1_2_key,wall-3_4", request(listOf(video, link, wall))["attachment"])
         assertFalse("attachment" in request(listOf(link)))
         assertNull(VkPollDomain(1).asRequestString())
+    }
+
+    @Test
+    fun `a link keeps its address in format data`() {
+        val data = format(0, 4, FormatDataType.URL, "https://a.b/?q=\"x\"")
+        assertEquals(
+            """{"version":"1","items":[{"type":"url","offset":0,"length":4,"url":"https://a.b/?q=\"x\""}]}""",
+            request(null, data)["format_data"]
+        )
+    }
+
+    @Test
+    fun `styles follow the text`() {
+        // "one BOLD two", BOLD is 4..8
+        fun edit(new: String, cursor: Int) =
+            format(4, 4).afterTextChange("one BOLD two", new, cursor).items
+                .map { it.offset to it.offset + it.length }
+
+        assertEquals(listOf(6 to 10), edit("a one BOLD two", 2))
+        assertEquals(listOf(4 to 8), edit("one BOLD two!", 13))
+        assertEquals(listOf(4 to 9), edit("one BOxLD two", 7))
+        assertEquals(listOf(4 to 6), edit("one BO two", 6))
+        assertEquals(listOf(2 to 4), edit("onLD two", 2))
+        assertEquals(emptyList<Pair<Int, Int>>(), edit("one  two", 4))
+        assertEquals(emptyList<Pair<Int, Int>>(), edit("", 0))
+    }
+
+    @Test
+    fun `the cursor tells apart equal letters`() {
+        // "aa" is bold; one more "a" typed before it and after it
+        val before = format(0, 2).afterTextChange("aa", "aaa", 1).items.single()
+        val after = format(0, 2).afterTextChange("aa", "aaa", 3).items.single()
+
+        assertEquals(1 to 2, before.offset to before.length)
+        assertEquals(0 to 2, after.offset to after.length)
+    }
+
+    @Test
+    fun `styles do not go beyond the text`() {
+        assertEquals(2, format(1, 5).clippedTo(3).items.single().length)
+        assertEquals(0, format(3, 5).clippedTo(3).items.size)
     }
 
     private fun format(

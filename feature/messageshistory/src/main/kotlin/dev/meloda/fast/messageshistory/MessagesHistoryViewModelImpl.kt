@@ -68,7 +68,9 @@ import dev.meloda.fast.model.BaseError
 import dev.meloda.fast.model.LongPollParsedEvent
 import dev.meloda.fast.model.api.domain.FormatDataType
 import dev.meloda.fast.model.api.domain.VkFileDomain
+import dev.meloda.fast.model.api.domain.afterTextChange
 import dev.meloda.fast.model.api.domain.canBeEditedWithoutLoss
+import dev.meloda.fast.model.api.domain.clippedTo
 import dev.meloda.fast.model.api.domain.VkMessage
 import dev.meloda.fast.model.api.domain.OnlineStatus
 import dev.meloda.fast.model.api.domain.VkConvo
@@ -737,6 +739,12 @@ class MessagesHistoryViewModelImpl(
     }
 
     override fun onMessageInputChanged(newText: TextFieldValue) {
+        formatData = formatData.afterTextChange(
+            old = screenState.value.message.text,
+            new = newText.text,
+            cursor = newText.selection.end
+        )
+
         screenState.setValue { old ->
             old.copy(
                 message = newText,
@@ -1673,7 +1681,7 @@ class MessagesHistoryViewModelImpl(
         val original = editMessage ?: return
         // trimEnd only: trimming the start would shift the format_data offsets.
         val newText = screenState.value.message.text.trimEnd()
-        val newFormatData = formatData.takeIf { it.items.isNotEmpty() }
+        val newFormatData = formatData.clippedTo(newText.length).takeIf { it.items.isNotEmpty() }
 
         replyToCmId = null
         editMessage = null

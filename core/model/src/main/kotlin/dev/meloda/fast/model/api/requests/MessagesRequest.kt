@@ -57,13 +57,7 @@ data class MessagesSendRequest(
             disableMentions?.let { this["disable_mentions"] = it.asInt().toString() }
             doNotParseLinks?.let { this["dont_parse_links"] = it.asInt().toString() }
             silent?.let { this["silent"] = it.toString() }
-            formatData?.let {
-                this["format_data"] = "{\"version\":\"${formatData.version}\",\"items\":[" +
-                        formatData.items.joinToString(separator = ", ") { item ->
-                            "{\"type\":\"${item.type}\",\"offset\":${item.offset},\"length\":${item.length}}"
-                        } +
-                        "]}"
-            }
+            formatData?.let { this["format_data"] = it.asRequestString() }
 
             attachments?.asRequestString()?.let { this["attachment"] = it }
         }
@@ -180,13 +174,7 @@ data class MessagesEditRequest(
 
             // messages.edit replaces the attachments, so the current ones are sent again.
             attachments?.asRequestString()?.let { this["attachment"] = it }
-            formatData?.let {
-                this["format_data"] = "{\"version\":\"${formatData.version}\",\"items\":[" +
-                        formatData.items.joinToString(separator = ", ") { item ->
-                            "{\"type\":\"${item.type}\",\"offset\":${item.offset},\"length\":${item.length}}"
-                        } +
-                        "]}"
-            }
+            formatData?.let { this["format_data"] = it.asRequestString() }
         }
 
 }
