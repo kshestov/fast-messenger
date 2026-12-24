@@ -8,9 +8,9 @@
 
 An unofficial VK messenger for Android, built with Kotlin and Jetpack Compose.
 
-[![Latest release](https://img.shields.io/github/v/release/melod1n/fast-messenger?style=flat-square)](https://github.com/melod1n/fast-messenger/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/kshestov/fast-messenger?style=flat-square)](https://github.com/kshestov/fast-messenger/releases/latest)
 [![Android 6.0+](https://img.shields.io/badge/Android-6.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://developer.android.com/about/versions/marshmallow)
-[![GPL-3.0](https://img.shields.io/github/license/melod1n/fast-messenger?style=flat-square)](LICENSE)
+[![GPL-3.0](https://img.shields.io/github/license/kshestov/fast-messenger?style=flat-square)](LICENSE)
 
 </div>
 
@@ -35,31 +35,41 @@ The application is also a personal engineering project used to explore and apply
 
 ### Account and authorization
 
-- Two-factor authentication with OTP resend
+- Login with a password or by scanning a QR code
+- Two-factor authentication with OTP resend, including call reset validation
 - CAPTCHA and web CAPTCHA handling
 - Service and refresh token support
-- Automatic token expiration handling
+- Automatic refresh of expired sessions
 - Token import and export
 
 ### Conversations
 
+- Chat list with tabs and bottom navigation
 - Paginated conversation list
 - Manual refresh
 - Pinned conversations
 - Archived conversations
+- Read marks for your last message
+- Online status dot on avatars
 - Conversation deletion
 - New chat creation flow
 
 ### Messaging
 
-- Real-time updates through VK Long Poll
+- Real-time updates through VK Long Poll that recover after restarts and device sleep
 - Paginated message history
 - Manual refresh
-- Sending text messages
+- Scroll-to-bottom button
+- Contact online status in the chat header
+- Sending text messages with automatic sentence capitalization
+- Editing sent messages
+- Reactions: viewing and sending
 - Replies, including swipe-to-reply
+- Message menu on long press
 - Pinned messages
 - Message selection and bulk actions
 - Message deletion and forwarding
+- Marking chats as read
 - Sending, read, edited, and error states
 - Read-by information
 - Channel message support
@@ -67,29 +77,45 @@ The application is also a personal engineering project used to explore and apply
 ### Message content
 
 - Photos
-- Videos
+- Videos with full-screen playback
+- Video messages played inline
 - Audio
 - Documents
 - Links
+- Locations
 - Stickers
 - Polls
 - Gifts
 - Wall posts and comments
+- Posts forwarded from VK channels
 - Replies and forwarded messages
+
+### Attachments and sharing
+
+- Attaching photos, videos and documents from the paperclip menu
+- Sharing files and text from other apps
+- Choice to send shared pictures as photos or as files
+- Automatic retry when a photo upload fails
 
 ### Media and people
 
 - In-app photo viewer
-- External media opening
+- External media opening with confirmation for external links
 - Chat materials
 - Friend list with sorting
 - Online friends filter
 - User profiles
 
+### Offline cache
+
+- Chat list and chats open from the last saved page
+- Pictures, documents and the database are kept within 5 GB
+
 ### Application settings
 
 - Application and user-specific settings
 - In-app language picker
+- System font scale respected across the app
 - Persistent local configuration
 
 ## Architecture
@@ -154,7 +180,7 @@ The project also contains custom Gradle convention plugins, a centralized versio
 Clone the repository:
 
 ```bash
-git clone https://github.com/melod1n/fast-messenger.git
+git clone https://github.com/kshestov/fast-messenger.git
 cd fast-messenger
 ```
 
@@ -174,7 +200,7 @@ Release builds require a signing configuration. For a ready-to-install build, us
 
 ## Installation
 
-Download the latest available APK from the [Releases](https://github.com/melod1n/fast-messenger/releases) page.
+Download the latest available APK from the [Releases](https://github.com/kshestov/fast-messenger/releases) page.
 
 Because the application is distributed outside Google Play, Android may ask for permission to install applications from your browser or file manager.
 
@@ -182,7 +208,7 @@ Because the application is distributed outside Google Play, Android may ask for 
 
 Fast Messenger is a work in progress. The core conversations and messaging flows are implemented, but feature coverage is not yet (or may never be) equal to the official VK client.
 
-Bug reports and focused pull requests are welcome through [GitHub Issues](https://github.com/melod1n/fast-messenger/issues).
+Bug reports and focused pull requests are welcome through [GitHub Issues](https://github.com/kshestov/fast-messenger/issues).
 
 ## License
 
