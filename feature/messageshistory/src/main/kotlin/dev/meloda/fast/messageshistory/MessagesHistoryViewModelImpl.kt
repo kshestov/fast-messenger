@@ -184,7 +184,8 @@ class MessagesHistoryViewModelImpl(
         // Messages that came while long poll was stopped never reach the handlers above
         longPollController.resyncRequests.listenValue(viewModelScope) {
             loadConvo()
-            onRefresh()
+            // Keeps the older messages: the user may be reading them
+            loadMessagesHistory(offset = 0, keepOlder = true)
         }
     }
 
