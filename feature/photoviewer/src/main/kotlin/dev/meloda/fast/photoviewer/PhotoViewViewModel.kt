@@ -7,7 +7,10 @@ import androidx.core.graphics.drawable.toBitmapOrNull
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil.ImageLoader
+import coil.annotation.ExperimentalCoilApi
 import coil.request.ImageRequest
+import coil.request.SuccessResult
+import dev.meloda.fast.ui.R
 import coil.size.Size
 import dev.meloda.fast.common.ImmutableList.Companion.toImmutableList
 import dev.meloda.fast.common.extensions.setValue
@@ -28,6 +31,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.net.URLDecoder
@@ -75,6 +79,7 @@ class PhotoViewViewModel(
             PhotoViewIntent.CopyLinkClick -> copyImageLink()
             PhotoViewIntent.OpenInClick -> openImageIn()
             PhotoViewIntent.ShareClick -> shareImage()
+            PhotoViewIntent.SaveClick -> saveImage()
         }
     }
 
@@ -121,6 +126,62 @@ class PhotoViewViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             val imageFile = downloadAndStoreImageToCache(url) ?: return@launch
             platformManager.copyFile(imageFile.absolutePath)
+        }
+    }
+
+    /** Saves the current image to the gallery, Pictures/Fast, in its original format. */
+    private fun saveImage() {
+        if (screenState.value.isLoading) return
+
+        val url = screenState.value.images
+            .getOrNull(screenState.value.selectedPage)
+            ?.extractUrl() ?: return
+
+        viewModelScope.launch(Dispatchers.IO) {
+            screenState.setValue { it.copy(isLoading = true) }
+
+            val saved = try {
+                val bytes = loadOriginalBytes(url)
+                bytes != null && platformManager.saveImageToGallery(bytes, "fast_${url.sha256().take(16)}")
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                logger.error(this::class, "Failed to save image: $url", exception)
+                false
+            } finally {
+                screenState.setValue { it.copy(isLoading = false) }
+            }
+
+            withContext(Dispatchers.Main) {
+                platformManager.showToast(
+                    if (saved) R.string.photo_saved else R.string.photo_save_failed
+                )
+            }
+        }
+    }
+
+    /**
+     * The file as the server sent it, from Coil's disk cache; if the cache has
+     * no copy, the decoded image re-encoded as JPEG.
+     */
+    @OptIn(ExperimentalCoilApi::class)
+    private suspend fun loadOriginalBytes(url: String): ByteArray? {
+        val result = imageLoader.execute(
+            ImageRequest.Builder(applicationContext)
+                .data(url)
+                .size(Size.ORIGINAL)
+                .build()
+        )
+
+        val diskCacheKey = (result as? SuccessResult)?.diskCacheKey ?: url
+        imageLoader.diskCache?.openSnapshot(diskCacheKey)?.use { snapshot ->
+            return snapshot.data.toFile().readBytes()
+        }
+
+        val bitmap = result.drawable?.toBitmapOrNull() ?: return null
+        return ByteArrayOutputStream().use { output ->
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 95, output)
+            output.toByteArray()
         }
     }
 

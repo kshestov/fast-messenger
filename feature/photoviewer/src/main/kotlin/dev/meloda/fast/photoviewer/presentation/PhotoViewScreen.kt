@@ -1,5 +1,10 @@
 package dev.meloda.fast.photoviewer.presentation
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
@@ -42,7 +47,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpOffset
@@ -130,6 +137,26 @@ private fun PhotoViewScreen(
         }
     }.collectAsStateWithLifecycle(1f)
 
+    val context = LocalContext.current
+
+    // Before Android 10 saving to Pictures needs the storage permission
+    val storagePermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) handleIntent(PhotoViewIntent.SaveClick)
+    }
+
+    val onSaveClicked = {
+        val permission = Manifest.permission.WRITE_EXTERNAL_STORAGE
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+            ContextCompat.checkSelfPermission(context, permission) != PackageManager.PERMISSION_GRANTED
+        ) {
+            storagePermissionLauncher.launch(permission)
+        } else {
+            handleIntent(PhotoViewIntent.SaveClick)
+        }
+    }
+
     Scaffold(
         topBar = {
             TopBar(
@@ -138,6 +165,7 @@ private fun PhotoViewScreen(
                 onOpenInClicked = { handleIntent(PhotoViewIntent.OpenInClick) },
                 onCopyClicked = { handleIntent(PhotoViewIntent.CopyClick) },
                 onCopyLinkClicked = { handleIntent(PhotoViewIntent.CopyLinkClick) },
+                onSaveClicked = onSaveClicked,
             )
         },
         containerColor = Color.Black.copy(alpha = alpha)
@@ -182,7 +210,8 @@ private fun TopBar(
     onShareClicked: () -> Unit,
     onOpenInClicked: () -> Unit,
     onCopyClicked: () -> Unit,
-    onCopyLinkClicked: () -> Unit
+    onCopyLinkClicked: () -> Unit,
+    onSaveClicked: () -> Unit
 ) {
     var dropdownMenuShown by remember {
         mutableStateOf(false)
@@ -206,6 +235,14 @@ private fun TopBar(
             }
         },
         actions = {
+            IconButton(onClick = onSaveClicked) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_download_round_24),
+                    contentDescription = stringResource(R.string.action_save_image),
+                    tint = Color.White
+                )
+            }
+
             IconButton(
                 onClick = { dropdownMenuShown = true }
             ) {

@@ -9,5 +9,6 @@ sealed class PhotoViewIntent {
     data object OpenInClick : PhotoViewIntent()
     data object CopyLinkClick : PhotoViewIntent()
     data object CopyClick : PhotoViewIntent()
+    data object SaveClick : PhotoViewIntent()
 
 }

@@ -3,7 +3,16 @@ package dev.meloda.fast.photoviewer
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.ContentValues
 import android.content.Intent
+import android.graphics.BitmapFactory
+import android.media.MediaScannerConnection
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import android.webkit.MimeTypeMap
+import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.core.content.FileProvider
 import dev.meloda.fast.logger.FastLogger
 import java.io.File
@@ -12,6 +21,8 @@ interface PlatformManager {
     fun shareFile(filePath: String): Boolean
     fun copyFile(filePath: String, label: String = ""): Boolean
     fun copyString(string: String, label: String = ""): Boolean
+    fun saveImageToGallery(bytes: ByteArray, name: String): Boolean
+    fun showToast(@StringRes resId: Int)
 }
 
 class PlatformManagerImpl(
@@ -69,6 +80,66 @@ class PlatformManagerImpl(
         }
     }
 
+    override fun saveImageToGallery(bytes: ByteArray, name: String): Boolean {
+        val mimeType = BitmapFactory.Options()
+            .apply { inJustDecodeBounds = true }
+            .also { BitmapFactory.decodeByteArray(bytes, 0, bytes.size, it) }
+            .outMimeType ?: "image/jpeg"
+        val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType) ?: "jpg"
+        val fileName = "$name.$extension"
+
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val resolver = context.contentResolver
+                val values = ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+                    put(MediaStore.Images.Media.MIME_TYPE, mimeType)
+                    put(
+                        MediaStore.Images.Media.RELATIVE_PATH,
+                        "${Environment.DIRECTORY_PICTURES}/$GALLERY_FOLDER"
+                    )
+                    put(MediaStore.Images.Media.IS_PENDING, 1)
+                }
+                val uri = resolver.insert(
+                    MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
+                    values
+                ) ?: return false
+
+                try {
+                    resolver.openOutputStream(uri)?.use { it.write(bytes) }
+                        ?: error("No output stream for $uri")
+                    values.clear()
+                    values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                    resolver.update(uri, values, null, null)
+                } catch (e: Exception) {
+                    resolver.delete(uri, null, null)
+                    throw e
+                }
+            } else {
+                // Before Android 10 the app writes the file itself, with the storage permission
+                @Suppress("DEPRECATION")
+                val dir = File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
+                    GALLERY_FOLDER
+                )
+                check(dir.exists() || dir.mkdirs()) { "Could not create $dir" }
+                val file = File(dir, fileName)
+                file.writeBytes(bytes)
+                MediaScannerConnection.scanFile(
+                    context, arrayOf(file.absolutePath), arrayOf(mimeType), null
+                )
+            }
+            true
+        } catch (e: Exception) {
+            logger.error(PlatformManager::class, "Error saving image: $fileName", e)
+            false
+        }
+    }
+
+    override fun showToast(@StringRes resId: Int) {
+        Toast.makeText(context.applicationContext, resId, Toast.LENGTH_SHORT).show()
+    }
+
     override fun copyString(string: String, label: String): Boolean {
         return try {
             clipboardManager.setPrimaryClip(ClipData.newPlainText(label, string))
@@ -79,3 +150,6 @@ class PlatformManagerImpl(
         }
     }
 }
+
+/** Folder in Pictures for images saved from the app. */
+private const val GALLERY_FOLDER = "Fast"
