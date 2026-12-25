@@ -101,6 +101,8 @@ fun MessagesHistoryRoute(
         onUnpinMessageButtonClicked = viewModel::onUnpinMessageClicked,
         onEditSelectedMessageClicked = viewModel::onEditSelectedMessageClicked,
         onDeleteSelectedButtonClicked = viewModel::onDeleteSelectedMessagesClicked,
+        onForwardSelectedClicked = viewModel::onForwardSelectedMessagesClicked,
+        onForwardSelectedHereClicked = viewModel::onForwardSelectedMessagesHereClicked,
         onBoldRequested = viewModel::onBoldClicked,
         onItalicRequested = viewModel::onItalicClicked,
         onUnderlineRequested = viewModel::onUnderlineClicked,

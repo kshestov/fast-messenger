@@ -34,6 +34,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import dev.meloda.fast.common.share.ShareInbox
+import dev.meloda.fast.domain.ForwardInbox
 import androidx.navigation.compose.rememberNavController
 import com.conena.nanokt.android.content.pxToDp
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
@@ -326,10 +327,13 @@ fun RootScreen(
                     val captchaRedirectUri by AppSettings.getCaptchaRedirectUriFlow()
                         .collectAsStateWithLifecycle()
 
-                    // Shared files wait on the chat list: leave any open chat to pick one.
+                    // Shared files and messages to forward wait on the chat list:
+                    // leave any open chat to pick one.
                     val sharedContent by ShareInbox.content.collectAsStateWithLifecycle()
-                    LaunchedEffect(sharedContent != null) {
-                        if (sharedContent != null) {
+                    val messagesToForward by ForwardInbox.messages.collectAsStateWithLifecycle()
+                    val isPickingChat = sharedContent != null || messagesToForward.isNotEmpty()
+                    LaunchedEffect(isPickingChat) {
+                        if (isPickingChat) {
                             runCatching { navController.popBackStack(Main, inclusive = false) }
                         }
                     }

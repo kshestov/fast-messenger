@@ -49,6 +49,8 @@ fun MessagesHistoryTopBarContainer(
     onBack: () -> Unit = {},
     onClose: () -> Unit = {},
     onDeleteSelectedButtonClicked: () -> Unit = {},
+    onForwardSelectedClicked: () -> Unit = {},
+    onForwardSelectedHereClicked: () -> Unit = {},
     onRefresh: () -> Unit = {},
     onEditSelectedMessageClicked: () -> Unit = {},
     onPinnedMessageClicked: (Long) -> Unit = {},
@@ -86,6 +88,8 @@ fun MessagesHistoryTopBarContainer(
             onBack = onBack,
             onClose = onClose,
             onDeleteSelectedButtonClicked = onDeleteSelectedButtonClicked,
+            onForwardSelectedClicked = onForwardSelectedClicked,
+            onForwardSelectedHereClicked = onForwardSelectedHereClicked,
             onRefresh = onRefresh,
             onEditSelectedMessageClicked = onEditSelectedMessageClicked
         )

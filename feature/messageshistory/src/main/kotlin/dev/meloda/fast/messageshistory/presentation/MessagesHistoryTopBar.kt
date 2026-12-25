@@ -67,6 +67,8 @@ fun MessagesHistoryTopBar(
     onBack: () -> Unit = {},
     onClose: () -> Unit = {},
     onDeleteSelectedButtonClicked: () -> Unit = {},
+    onForwardSelectedClicked: () -> Unit = {},
+    onForwardSelectedHereClicked: () -> Unit = {},
     onRefresh: () -> Unit = {},
     onEditSelectedMessageClicked: () -> Unit = {}
 ) {
@@ -167,8 +169,8 @@ fun MessagesHistoryTopBar(
                 if (showReplyAction) {
                     add(TopBarAction(R.drawable.ic_reply_round_24) { view.reject() })
                 }
-                add(TopBarAction(R.drawable.ic_reply_all_round_24) { view.reject() })
-                add(TopBarAction(R.drawable.ic_forward_round_24) { view.reject() })
+                add(TopBarAction(R.drawable.ic_reply_all_round_24, onForwardSelectedHereClicked))
+                add(TopBarAction(R.drawable.ic_forward_round_24, onForwardSelectedClicked))
                 if (showEditAction) {
                     add(TopBarAction(R.drawable.ic_edit_round_24, onEditSelectedMessageClicked))
                 }

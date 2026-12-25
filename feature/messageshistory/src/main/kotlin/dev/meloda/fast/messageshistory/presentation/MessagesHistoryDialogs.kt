@@ -38,6 +38,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.core.os.bundleOf
 import dev.meloda.fast.data.UserConfig
+import dev.meloda.fast.domain.util.canBeForwarded
 import dev.meloda.fast.messageshistory.model.MessageDialog
 import dev.meloda.fast.messageshistory.model.MessageOption
 import dev.meloda.fast.messageshistory.model.MessagesHistoryScreenState
@@ -163,8 +164,10 @@ fun MessageOptionsDialog(
         options += MessageOption.Retry
     } else {
         options += MessageOption.Reply
-        options += MessageOption.ForwardHere
-        options += MessageOption.Forward
+        if (message.canBeForwarded()) {
+            options += MessageOption.ForwardHere
+            options += MessageOption.Forward
+        }
 
         if (message.isPeerChat() && screenState.convo.canChangePin) {
             options += if (message.isPinned) MessageOption.Unpin else MessageOption.Pin

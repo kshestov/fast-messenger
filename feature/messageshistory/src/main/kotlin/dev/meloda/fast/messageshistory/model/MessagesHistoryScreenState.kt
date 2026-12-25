@@ -16,6 +16,8 @@ data class MessagesHistoryScreenState(
     val avatar: UiImage,
     val message: TextFieldValue,
     val attachments: List<PendingAttachment>,
+    /** Messages that will be forwarded with the next sent one, from the oldest. */
+    val forwards: List<VkMessage>,
     val isLoading: Boolean,
     val isPaginating: Boolean,
     val isPaginationExhausted: Boolean,
@@ -39,6 +41,7 @@ data class MessagesHistoryScreenState(
             avatar = UiImage.Color(0),
             message = TextFieldValue(),
             attachments = emptyList(),
+            forwards = emptyList(),
             isLoading = true,
             isPaginating = false,
             isPaginationExhausted = false,

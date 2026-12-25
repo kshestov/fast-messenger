@@ -45,16 +45,19 @@ import dev.meloda.fast.data.processState
 import dev.meloda.fast.datastore.AppSettings
 import dev.meloda.fast.datastore.UserSettings
 import dev.meloda.fast.domain.ConvoUseCase
+import dev.meloda.fast.domain.ForwardInbox
 import dev.meloda.fast.domain.GetMessageReadPeersUseCase
 import dev.meloda.fast.domain.LoadConvosByIdUseCase
 import dev.meloda.fast.domain.LongPollEventsHandler
 import dev.meloda.fast.domain.MessagesUseCase
 import dev.meloda.fast.domain.UploadAttachmentUseCase
+import dev.meloda.fast.domain.util.asForwardRequest
 import dev.meloda.fast.domain.util.asPresentation
 import dev.meloda.fast.domain.util.extractAvatar
 import dev.meloda.fast.domain.util.extractReplySummary
 import dev.meloda.fast.domain.util.extractReplyTitle
 import dev.meloda.fast.domain.util.extractTitle
+import dev.meloda.fast.domain.util.toForward
 import dev.meloda.fast.domain.util.withNewestPage
 import dev.meloda.fast.domain.util.withSendResult
 import dev.meloda.fast.messageshistory.model.ActionMode
@@ -171,6 +174,7 @@ class MessagesHistoryViewModelImpl(
         loadConvo()
         loadMessagesHistory()
         takeSharedContent()
+        attachForwards(ForwardInbox.take())
         loadReactionAssets()
 
         eventsHandler.onMessageNew(::handleNewMessage)
@@ -315,13 +319,9 @@ class MessagesHistoryViewModelImpl(
 
                     MessageOption.Reply -> replyToMessage(cmId)
 
-                    MessageOption.ForwardHere -> {
+                    MessageOption.ForwardHere -> attachForwards(listOf(dialog.message))
 
-                    }
-
-                    MessageOption.Forward -> {
-
-                    }
+                    MessageOption.Forward -> forwardToOtherChat(listOf(dialog.message))
 
                     MessageOption.Pin -> {
                         this.dialog.setValue {
@@ -758,7 +758,8 @@ class MessagesHistoryViewModelImpl(
     /** Action button mode when nothing is being edited: send if there is something to send. */
     private fun idleActionMode(state: MessagesHistoryScreenState): ActionMode = when {
         state.editCmId != null -> state.actionMode
-        state.message.text.isNotBlank() || state.attachments.isNotEmpty() -> ActionMode.SEND
+        state.message.text.isNotBlank() || state.attachments.isNotEmpty() ||
+                state.forwards.isNotEmpty() -> ActionMode.SEND
         state.actionMode.isRecord() -> state.actionMode
         else -> ActionMode.RECORD_AUDIO
     }
@@ -786,7 +787,8 @@ class MessagesHistoryViewModelImpl(
                             }
                         }
 
-                        newText.text.trim().isEmpty() && old.attachments.isEmpty() ->
+                        newText.text.isBlank() && old.attachments.isEmpty() &&
+                                old.forwards.isEmpty() ->
                             ActionMode.RECORD_AUDIO
                         else -> ActionMode.SEND
                     }
@@ -903,6 +905,67 @@ class MessagesHistoryViewModelImpl(
         }
     }
 
+    override fun onForwardSelectedMessagesClicked() {
+        forwardToOtherChat(takeSelectedMessages())
+    }
+
+    override fun onForwardSelectedMessagesHereClicked() {
+        attachForwards(takeSelectedMessages())
+    }
+
+    private fun takeSelectedMessages(): List<VkMessage> {
+        val selected = selectedMessages.value
+        selectedMessages.setValue { emptyList() }
+        syncUiMessages()
+        return selected
+    }
+
+    /** The app goes back to the chat list and waits there for the user to pick a chat. */
+    private fun forwardToOtherChat(messages: List<VkMessage>) {
+        ForwardInbox.offer(messages.toForward())
+    }
+
+    /** VK takes either a reply or forwarded messages, so these replace a reply. */
+    private fun attachForwards(messages: List<VkMessage>) {
+        val forwards = messages.toForward()
+        if (forwards.isEmpty()) return
+
+        replyToCmId = null
+        screenState.setValue { old ->
+            old.copy(forwards = forwards)
+                .withForwardsPreview()
+                .let { it.copy(actionMode = idleActionMode(it)) }
+        }
+    }
+
+    /** Shows the forwarded messages over the input, where a reply is shown. */
+    private fun MessagesHistoryScreenState.withForwardsPreview(): MessagesHistoryScreenState {
+        val resources = resourceProvider.resources
+        val single = forwards.singleOrNull()
+
+        return when {
+            forwards.isEmpty() -> copy(replyTitle = null, replyText = null)
+
+            single != null -> copy(
+                replyTitle = resources.getString(R.string.forward_preview_one),
+                replyText = buildAnnotatedString {
+                    append(single.extractTitle())
+                    single.extractReplySummary(resources)?.takeIf { it.isNotEmpty() }?.let {
+                        append(": ")
+                        append(it)
+                    }
+                }
+            )
+
+            else -> copy(
+                replyTitle = resources.getString(R.string.forward_preview_many, forwards.size),
+                replyText = AnnotatedString(
+                    forwards.map(VkMessage::extractTitle).distinct().joinToString()
+                )
+            )
+        }
+    }
+
     private fun replyToMessage(cmId: Long) {
         val messageToReply = messages.value.find { it.cmId == cmId } ?: return
 
@@ -910,9 +973,10 @@ class MessagesHistoryViewModelImpl(
         replyToCmId = cmId
         screenState.setValue { old ->
             old.copy(
+                forwards = emptyList(),
                 replyTitle = messageToReply.extractTitle(),
                 replyText = messageToReply.extractReplySummary(resourceProvider.resources)
-            )
+            ).let { it.copy(actionMode = idleActionMode(it)) }
         }
     }
 
@@ -944,6 +1008,10 @@ class MessagesHistoryViewModelImpl(
             ),
             actionMode = ActionMode.EDIT
         )
+        // They wait for the end of the edit, see withForwardsPreview
+        if (newState.forwards.isNotEmpty()) {
+            newState = newState.copy(replyTitle = null, replyText = null)
+        }
 
         messageToEdit.replyMessage?.let { reply ->
             replyToCmId = reply.cmId
@@ -970,11 +1038,10 @@ class MessagesHistoryViewModelImpl(
                     text = lastText,
                     selection = TextRange(lastText.length)
                 ),
-
+            )
                 // TODO: 13/03/2026, Danil Nikolaev: use last reply
-                replyTitle = null,
-                replyText = null
-            ).let { it.copy(actionMode = idleActionMode(it)) }
+                .withForwardsPreview()
+                .let { it.copy(actionMode = idleActionMode(it)) }
         }
     }
 
@@ -1099,9 +1166,11 @@ class MessagesHistoryViewModelImpl(
 
         screenState.setValue { old ->
             old.copy(
+                // While a message is edited its own reply is shown there
+                forwards = if (old.editCmId == null) emptyList() else old.forwards,
                 replyTitle = null,
                 replyText = null
-            )
+            ).let { it.copy(actionMode = idleActionMode(it)) }
         }
     }
 
@@ -1601,6 +1670,7 @@ class MessagesHistoryViewModelImpl(
             return
         }
         val attachmentsToSend = pendingAttachments.mapNotNull { it.uploaded }.ifEmpty { null }
+        val forwards = screenState.value.forwards
 
         lastMessageText = screenState.value.message.text.takeIf { it.isNotBlank() }
 
@@ -1621,7 +1691,7 @@ class MessagesHistoryViewModelImpl(
             actionMessage = null,
             updateTime = null,
             isImportant = false,
-            forwards = null,
+            forwards = forwards.ifEmpty { null },
             attachments = attachmentsToSend,
             replyMessage = when {
                 replyToCmId != null -> messages.value.find { it.cmId == replyToCmId }
@@ -1647,6 +1717,7 @@ class MessagesHistoryViewModelImpl(
             old.copy(
                 message = TextFieldValue(),
                 attachments = emptyList(),
+                forwards = emptyList(),
                 actionMode = ActionMode.RECORD_AUDIO,
                 replyTitle = null,
                 replyText = null
@@ -1665,7 +1736,7 @@ class MessagesHistoryViewModelImpl(
                 }.toString()
             }
 
-            else -> null
+            else -> forwards.asForwardRequest()
         }
 
         messagesUseCase.sendMessage(
@@ -1728,9 +1799,9 @@ class MessagesHistoryViewModelImpl(
                     text = lastText,
                     selection = TextRange(lastText.length)
                 ),
-                replyTitle = null,
-                replyText = null
-            ).let { it.copy(actionMode = idleActionMode(it)) }
+            )
+                .withForwardsPreview()
+                .let { it.copy(actionMode = idleActionMode(it)) }
         }
 
         val unchanged = newText == original.text.orEmpty().trimEnd() &&

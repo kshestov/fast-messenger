@@ -73,6 +73,7 @@ import dev.meloda.fast.ui.theme.LocalThemeConfig
 import dev.meloda.fast.ui.theme.LocalUser
 import dev.meloda.fast.common.ImmutableList
 import dev.meloda.fast.common.share.ShareInbox
+import dev.meloda.fast.domain.ForwardInbox
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.meloda.fast.ui.R
 import androidx.compose.ui.unit.sp
@@ -115,6 +116,7 @@ fun MainScreen(
     )
 
     val sharedContent by ShareInbox.content.collectAsStateWithLifecycle()
+    val messagesToForward by ForwardInbox.messages.collectAsStateWithLifecycle()
 
     var tabReselected by remember {
         mutableStateOf(navigationItems.associate { it.route to false })
@@ -130,10 +132,24 @@ fun MainScreen(
                     .padding(bottom = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                sharedContent?.let { content ->
-                    SharePickChatBanner(
-                        filesCount = content.files.size,
-                        onCancel = ShareInbox::clear
+                val filesCount = sharedContent?.files?.size ?: 0
+                if (sharedContent != null || messagesToForward.isNotEmpty()) {
+                    PickChatBanner(
+                        details = when {
+                            messagesToForward.isNotEmpty() -> stringResource(
+                                R.string.forward_pick_chat_messages, messagesToForward.size
+                            )
+
+                            filesCount > 0 -> stringResource(
+                                R.string.share_pick_chat_files, filesCount
+                            )
+
+                            else -> null
+                        },
+                        onCancel = {
+                            ShareInbox.clear()
+                            ForwardInbox.clear()
+                        }
                     )
                 }
 
@@ -299,10 +315,10 @@ fun MainScreen(
     }
 }
 
-/** Shown above the navigation while shared files wait for the user to pick a chat. */
+/** Shown above the navigation while something to send waits for the user to pick a chat. */
 @Composable
-private fun SharePickChatBanner(
-    filesCount: Int,
+private fun PickChatBanner(
+    details: String?,
     onCancel: () -> Unit
 ) {
     Row(
@@ -321,9 +337,9 @@ private fun SharePickChatBanner(
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
-            if (filesCount > 0) {
+            if (details != null) {
                 Text(
-                    text = stringResource(R.string.share_pick_chat_files, filesCount),
+                    text = details,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                 )
@@ -332,7 +348,7 @@ private fun SharePickChatBanner(
         IconButton(onClick = onCancel) {
             Icon(
                 painter = painterResource(R.drawable.ic_close_round_24),
-                contentDescription = "Cancel sharing",
+                contentDescription = stringResource(R.string.cancel),
                 tint = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }

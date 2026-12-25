@@ -314,6 +314,9 @@
     <string name="attach_file">Файл</string>
     <string name="share_pick_chat_title">Обери чат для надсилання</string>
     <string name="share_pick_chat_files">Файлів: %1$d</string>
+    <string name="forward_pick_chat_messages">Повідомлень: %1$d</string>
+    <string name="forward_preview_one">Переслати повідомлення</string>
+    <string name="forward_preview_many">Переслати повідомлень: %1$d</string>
     <string name="file_downloading">Завантажую…</string>
     <string name="file_download_failed">Не вдалося завантажити файл</string>
     <string name="file_no_app_to_open">Немає застосунку, щоб відкрити цей файл</string>

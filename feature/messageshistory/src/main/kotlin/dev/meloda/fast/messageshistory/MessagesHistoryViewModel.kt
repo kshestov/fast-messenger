@@ -62,6 +62,12 @@ interface MessagesHistoryViewModel {
     fun onEditSelectedMessageClicked()
     fun onDeleteSelectedMessagesClicked()
 
+    /** Lets the user pick a chat for the selected messages. */
+    fun onForwardSelectedMessagesClicked()
+
+    /** Attaches the selected messages to the next message in this chat. */
+    fun onForwardSelectedMessagesHereClicked()
+
     fun onBoldClicked()
     fun onItalicClicked()
     fun onUnderlineClicked()
