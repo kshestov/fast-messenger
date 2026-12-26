@@ -147,7 +147,7 @@ fun PhotoMaterialsScreen(
                                 .aspectRatio(1f)
                                 .clickable(
                                     onClick = {
-                                        onPhotoClicked(item.previewUrl)
+                                        onPhotoClicked(item.fullUrl)
                                     }
                                 )
                         )

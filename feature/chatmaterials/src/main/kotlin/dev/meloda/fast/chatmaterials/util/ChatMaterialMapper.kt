@@ -17,7 +17,8 @@ fun VkAttachmentHistoryMessage.asPresentation(): UiChatMaterial? =
             val attachment = this.attachment as VkPhotoDomain
             UiChatMaterial.Photo(
                 cmId = this.cmId,
-                previewUrl = attachment.getSizeOrSmaller(VkPhotoDomain.SIZE_TYPE_1080_1024)?.url.orEmpty()
+                previewUrl = attachment.getDefault()?.url.orEmpty(),
+                fullUrl = attachment.getMaxSize()?.url.orEmpty()
             )
         }
 

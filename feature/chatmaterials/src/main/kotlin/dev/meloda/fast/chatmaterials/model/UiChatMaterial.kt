@@ -6,7 +6,9 @@ sealed class UiChatMaterial(
 
     data class Photo(
         override val cmId: Long,
-        val previewUrl: String
+        val previewUrl: String,
+        /** The largest size, for the photo viewer. */
+        val fullUrl: String
     ) : UiChatMaterial(cmId)
 
     data class Video(
