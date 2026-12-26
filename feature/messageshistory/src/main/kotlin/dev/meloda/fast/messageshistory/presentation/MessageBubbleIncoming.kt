@@ -52,6 +52,8 @@ fun IncomingMessageBubble(
     offsetX: Float = 0f,
     onClick: (VkAttachment) -> Unit = {},
     onLongClick: (VkAttachment) -> Unit = {},
+    onAuthorClick: (peerId: Long) -> Unit = {},
+    onForwardLongClick: () -> Unit = {},
     onReplyClick: () -> Unit = {},
     onReactionClick: (reactionId: Int) -> Unit = {}
 ) {
@@ -150,6 +152,8 @@ fun IncomingMessageBubble(
                         forwards = message.forwards,
                         onClick = currentOnClick,
                         onLongClick = currentOnLongClick,
+                        onAuthorClick = onAuthorClick,
+                        onForwardLongClick = onForwardLongClick,
                         onReplyClick = currentOnReplyClick,
                         onBubbleWidthChange = {
                             bubbleContainerWidth = with(density) { it.toDp() }

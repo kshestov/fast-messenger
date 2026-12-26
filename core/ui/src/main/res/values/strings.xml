@@ -335,6 +335,8 @@
     <string name="forward_pick_chat_messages">Messages: %1$d</string>
     <string name="forward_preview_one">Forward a message</string>
     <string name="forward_preview_many">Forward messages: %1$d</string>
+    <string name="forwarded_show_more">Show more</string>
+    <string name="forwarded_show_less">Show less</string>
     <string name="file_downloading">Downloading…</string>
     <string name="file_download_failed">Could not download the file</string>
     <string name="file_no_app_to_open">No app can open this file</string>

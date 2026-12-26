@@ -53,8 +53,21 @@ sealed class MessageUiItem(
 /** A message forwarded inside another one, drawn at the top of its bubble. */
 @Stable
 data class UiForwardedMessage(
+    /** The chat with the author: a user or a negative community id, null when unknown. */
+    val authorPeerId: Long?,
     val name: String,
+    val avatar: UiImage,
+    val date: String,
     val text: AnnotatedString?,
-    /** What else it carries: attachments or its own forwarded messages. */
-    val summary: AnnotatedString?
-)
+    val attachments: ImmutableList<VkAttachment>?,
+    /** The attachments in one line, for those that can't be drawn. */
+    val attachmentsSummary: AnnotatedString?,
+    /** Messages forwarded inside this one. */
+    val forwards: ImmutableList<UiForwardedMessage>?
+) {
+
+    /** The attachments of this message and of everything forwarded in it, message by message. */
+    fun attachmentGroups(): List<List<VkAttachment>> =
+        listOf(attachments?.values.orEmpty()) +
+                forwards?.values.orEmpty().flatMap(UiForwardedMessage::attachmentGroups)
+}

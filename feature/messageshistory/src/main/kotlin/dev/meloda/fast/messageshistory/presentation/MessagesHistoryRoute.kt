@@ -4,7 +4,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -22,6 +24,7 @@ fun MessagesHistoryRoute(
     onBack: () -> Unit,
     onNavigateToChatMaterials: (peerId: Long, cmId: Long) -> Unit,
     onNavigateToPhotoViewer: (images: List<String>, index: Int) -> Unit,
+    onNavigateToChat: (peerId: Long) -> Unit,
     viewModel: MessagesHistoryViewModel = koinViewModel<MessagesHistoryViewModelImpl>()
 ) {
     val screenState by viewModel.screenState.collectAsStateWithLifecycle()
@@ -34,6 +37,8 @@ fun MessagesHistoryRoute(
     val canPaginate by viewModel.canPaginate.collectAsStateWithLifecycle()
     val scrollIndex by viewModel.isNeedToScrollToIndex.collectAsStateWithLifecycle()
     val showKeyboard by viewModel.showKeyboard.collectAsStateWithLifecycle()
+
+    val lifecycleOwner = LocalLifecycleOwner.current
 
     // VK allows up to 10 attachments per message.
     val pickMediaLauncher = rememberLauncherForActivityResult(
@@ -96,6 +101,12 @@ fun MessagesHistoryRoute(
         onMessageLongClicked = viewModel::onMessageLongClicked,
         onPhotoClicked = onNavigateToPhotoViewer,
         onFileClicked = viewModel::onFileClicked,
+        onOpenChat = { peerId ->
+            // A second tap during the transition must not open the chat twice
+            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                onNavigateToChat(peerId)
+            }
+        },
         onReactionClicked = viewModel::onReactionClicked,
         onPinnedMessageClicked = viewModel::onPinnedMessageClicked,
         onUnpinMessageButtonClicked = viewModel::onUnpinMessageClicked,

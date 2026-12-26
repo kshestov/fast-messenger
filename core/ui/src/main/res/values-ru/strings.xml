@@ -318,6 +318,8 @@
     <string name="forward_pick_chat_messages">Сообщений: %1$d</string>
     <string name="forward_preview_one">Переслать сообщение</string>
     <string name="forward_preview_many">Переслать сообщений: %1$d</string>
+    <string name="forwarded_show_more">Показать больше</string>
+    <string name="forwarded_show_less">Показать меньше</string>
     <string name="file_downloading">Скачиваю…</string>
     <string name="file_download_failed">Не удалось скачать файл</string>
     <string name="file_no_app_to_open">Нет приложения, чтобы открыть этот файл</string>

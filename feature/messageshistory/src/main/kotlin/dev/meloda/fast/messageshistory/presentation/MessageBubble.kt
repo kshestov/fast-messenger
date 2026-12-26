@@ -73,6 +73,8 @@ fun MessageBubble(
     forwards: ImmutableList<UiForwardedMessage>? = null,
     onClick: (VkAttachment) -> Unit = {},
     onLongClick: (VkAttachment) -> Unit = {},
+    onAuthorClick: (peerId: Long) -> Unit = {},
+    onForwardLongClick: () -> Unit = {},
     onReplyClick: () -> Unit = {},
     onBubbleWidthChange: (Int) -> Unit = {},
 ) {
@@ -166,7 +168,11 @@ fun MessageBubble(
                                     end = 2.dp,
                                     top = 4.dp,
                                     bottom = 2.dp
-                                )
+                                ),
+                                onClick = currentOnClick,
+                                onLongClick = currentOnLongClick,
+                                onAuthorClick = onAuthorClick,
+                                onForwardLongClick = onForwardLongClick
                             )
                         }
 

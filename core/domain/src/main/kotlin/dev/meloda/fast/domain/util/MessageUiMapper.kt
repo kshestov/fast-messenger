@@ -1,5 +1,6 @@
 package dev.meloda.fast.domain.util
 
+import android.content.res.Resources
 import androidx.compose.ui.text.buildAnnotatedString
 import dev.meloda.fast.common.provider.ResourceProvider
 import dev.meloda.fast.model.api.domain.VkConvo
@@ -64,21 +65,10 @@ fun VkMessage.asPresentation(
         replyCmId = replyMessage?.cmId,
         replyTitle = extractReplyTitle(),
         replySummary = replyMessage?.extractReplySummary(resourceProvider.resources),
-        forwards = forwards?.map { forward ->
-            UiForwardedMessage(
-                name = forward.extractTitle(),
-                text = extractTextWithVisualizedMentions(
-                    isOut = isOut,
-                    originalText = forward.text,
-                    formatData = forward.formatData
-                ),
-                summary = forward.takeIf { it.hasAttachments() || it.hasForwards() }
-                    // Without the text the summary describes only what is attached
-                    ?.copy(text = null)
-                    ?.extractReplySummary(resourceProvider.resources)
-                    ?.takeIf { it.isNotEmpty() }
-            )
-        }?.ifEmpty { null }?.toImmutableList(),
+        forwards = forwards
+            ?.map { it.asForwardPresentation(isOut = isOut, resources = resourceProvider.resources) }
+            ?.ifEmpty { null }
+            ?.toImmutableList(),
         reactions = reactions.map { reaction ->
             UiReaction(
                 id = reaction.id,
@@ -89,3 +79,29 @@ fun VkMessage.asPresentation(
         }
     )
 }
+
+/** [isOut] is about the message that carries the forwarded one: it sets the colors. */
+private fun VkMessage.asForwardPresentation(
+    isOut: Boolean,
+    resources: Resources
+): UiForwardedMessage = UiForwardedMessage(
+    authorPeerId = fromId.takeIf { it != 0L },
+    name = extractFullTitle(),
+    avatar = extractAvatar(),
+    date = formatDateTime(resources, date * 1000L),
+    text = extractTextWithVisualizedMentions(
+        isOut = isOut,
+        originalText = text,
+        formatData = formatData
+    ),
+    attachments = attachments?.ifEmpty { null }?.toImmutableList(),
+    attachmentsSummary = takeIf { it.hasAttachments() }
+        // Without the rest the summary describes only what is attached
+        ?.copy(text = null, forwards = null)
+        ?.extractReplySummary(resources)
+        ?.takeIf { it.isNotEmpty() },
+    forwards = forwards
+        ?.map { it.asForwardPresentation(isOut, resources) }
+        ?.ifEmpty { null }
+        ?.toImmutableList()
+)

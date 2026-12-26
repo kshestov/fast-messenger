@@ -75,6 +75,7 @@ fun MessagesList(
     onMessageLongClicked: (Long) -> Unit = {},
     onPhotoClicked: (images: List<String>, index: Int) -> Unit = { _, _ -> },
     onFileClicked: (VkFileDomain) -> Unit = {},
+    onOpenChat: (peerId: Long) -> Unit = {},
     onRequestMessageReply: (cmId: Long) -> Unit = {},
     onReactionClicked: (cmId: Long, reactionId: Int) -> Unit = { _, _ -> }
 ) {
@@ -100,8 +101,13 @@ fun MessagesList(
         } else {
             when (attachment) {
                 is VkPhotoDomain -> {
-                    val photos = message.attachments
-                        .orEmpty()
+                    // The photos around the tapped one: of the message or of a forwarded one.
+                    // A photo inside a post opens alone.
+                    val group = (listOf(message.attachments?.values.orEmpty()) +
+                            message.forwards?.values.orEmpty().flatMap { it.attachmentGroups() })
+                        .firstOrNull { attachment in it }
+                        ?: listOf(attachment)
+                    val photos = group
                         .filterIsInstance<VkPhotoDomain>()
                         .mapNotNull { photo -> photo.getMaxSize()?.url }
 
@@ -150,9 +156,19 @@ fun MessagesList(
         }
     }
 
+    val onAuthorClick by rememberUpdatedState { message: MessageUiItem.Message, peerId: Long ->
+        when {
+            screenState.editCmId != null -> Unit
+            isSelectedAtLeastOne -> onMessageClicked(message.id)
+            // This chat is already open
+            peerId == screenState.convoId -> Unit
+            else -> onOpenChat(peerId)
+        }
+    }
+
     // A long press on an attachment selects its message, like a long press on the bubble.
     // Otherwise a message with nothing but a photo could never be selected or deleted.
-    val onAttachmentLongClick by rememberUpdatedState { message: MessageUiItem.Message, _: VkAttachment ->
+    val onContentLongClick by rememberUpdatedState { message: MessageUiItem.Message ->
         if (screenState.editCmId == null) {
             if (AppSettings.General.enableHaptic) {
                 view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
@@ -322,9 +338,9 @@ fun MessagesList(
                                 onClick = { attachment ->
                                     onAttachmentClick(item, attachment)
                                 },
-                                onLongClick = { attachment ->
-                                    onAttachmentLongClick(item, attachment)
-                                },
+                                onLongClick = { onContentLongClick(item) },
+                                onAuthorClick = { peerId -> onAuthorClick(item, peerId) },
+                                onForwardLongClick = { onContentLongClick(item) },
                                 onReplyClick = {
                                     if (item.replyCmId != null) {
                                         onRequestScrollToCmId(item.replyCmId!!)
@@ -352,9 +368,9 @@ fun MessagesList(
                                 onClick = { attachment ->
                                     onAttachmentClick(item, attachment)
                                 },
-                                onLongClick = { attachment ->
-                                    onAttachmentLongClick(item, attachment)
-                                },
+                                onLongClick = { onContentLongClick(item) },
+                                onAuthorClick = { peerId -> onAuthorClick(item, peerId) },
+                                onForwardLongClick = { onContentLongClick(item) },
                                 onReplyClick = {
                                     if (item.replyCmId != null) {
                                         onRequestScrollToCmId(item.replyCmId!!)

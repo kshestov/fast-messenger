@@ -373,6 +373,7 @@ fun RootScreen(
                                 onError = viewModel::onError,
                                 onBack = navController::navigateUp,
                                 onNavigateToChatMaterials = navController::navigateToChatMaterials,
+                                onNavigateToChat = navController::navigateToMessagesHistory,
                                 onNavigateToPhotoViewer = { photos, index ->
                                     photoViewerInfo = PhotoViewArguments(
                                         imageUrls = photos,

@@ -46,6 +46,10 @@ fun VkMessage.extractTitle(): String = when {
     else -> null.orDots()
 }
 
+/** The author with the whole last name, for places with enough room. */
+fun VkMessage.extractFullTitle(): String =
+    user?.takeIf { isUser() }?.fullName?.takeIf { it.isNotBlank() } ?: extractTitle()
+
 fun VkMessage.extractReplyTitle(): String? = replyMessage?.extractTitle()
 
 fun VkMessage.extractReplySummary(resources: Resources): AnnotatedString? =

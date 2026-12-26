@@ -90,6 +90,24 @@ internal fun endsWithRowAttachment(attachments: List<VkAttachment>): Boolean {
     return last.type in previewTypes || last.type !in overlayTimeTypes
 }
 
+/** Attachments that [Attachments] can draw; for the others it only names the type. */
+private val drawableTypes = setOf(
+    AttachmentType.PHOTO,
+    AttachmentType.VIDEO,
+    AttachmentType.AUDIO,
+    AttachmentType.FILE,
+    AttachmentType.LINK,
+    AttachmentType.STICKER,
+    AttachmentType.GIFT,
+    AttachmentType.VIDEO_MESSAGE,
+    AttachmentType.AUDIO_MESSAGE,
+    AttachmentType.GEO,
+    AttachmentType.WALL,
+    AttachmentType.CHANNEL_MESSAGE
+)
+
+internal fun VkAttachment.isDrawable(): Boolean = type in drawableTypes
+
 /** An icon and a title in place of a photo or video VK sent no picture for. */
 @Composable
 private fun MediaWithoutPreview(

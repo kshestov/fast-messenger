@@ -317,6 +317,8 @@
     <string name="forward_pick_chat_messages">Повідомлень: %1$d</string>
     <string name="forward_preview_one">Переслати повідомлення</string>
     <string name="forward_preview_many">Переслати повідомлень: %1$d</string>
+    <string name="forwarded_show_more">Показати більше</string>
+    <string name="forwarded_show_less">Показати менше</string>
     <string name="file_downloading">Завантажую…</string>
     <string name="file_download_failed">Не вдалося завантажити файл</string>
     <string name="file_no_app_to_open">Немає застосунку, щоб відкрити цей файл</string>
