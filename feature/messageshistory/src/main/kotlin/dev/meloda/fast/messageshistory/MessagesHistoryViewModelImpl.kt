@@ -188,6 +188,7 @@ class MessagesHistoryViewModelImpl(
         eventsHandler.onMessageMarkAsNotSpam(::handleMessageMarkedAsNotSpam)
         eventsHandler.onMessageReactionsChange(::handleMessageReactionsChanged)
         eventsHandler.onUserOnlineChange(::handleUserOnlineChanged)
+        eventsHandler.onChatMuteChange(::handleChatMuteChanged)
 
         // Messages that came while long poll was stopped never reach the handlers above
         longPollController.resyncRequests.listenValue(viewModelScope) {
@@ -1440,6 +1441,14 @@ class MessagesHistoryViewModelImpl(
     private fun VkConvo.userStatus(): String? {
         if (peerType != PeerType.USER || id == UserConfig.userId) return null
         return user?.formatStatus(resourceProvider.resources)
+    }
+
+    private fun handleChatMuteChanged(event: LongPollParsedEvent.ChatMuteChanged) {
+        if (event.peerId != screenState.value.convoId) return
+
+        screenState.setValue { old ->
+            old.copy(convo = old.convo.copy(isMuted = event.isMuted))
+        }
     }
 
     private fun handleUserOnlineChanged(event: LongPollParsedEvent.UserOnlineChanged) {

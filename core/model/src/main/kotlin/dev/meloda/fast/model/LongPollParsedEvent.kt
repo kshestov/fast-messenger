@@ -115,4 +115,10 @@ sealed interface LongPollParsedEvent {
         /** Unix time of the change, in seconds. */
         val timestamp: Int
     ) : LongPollParsedEvent
+
+    /** The notifications of a chat were turned off or on, here or on another device. */
+    data class ChatMuteChanged(
+        val peerId: Long,
+        val isMuted: Boolean
+    ) : LongPollParsedEvent
 }

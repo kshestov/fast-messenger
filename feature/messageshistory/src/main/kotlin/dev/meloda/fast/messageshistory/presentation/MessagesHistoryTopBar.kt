@@ -62,6 +62,7 @@ fun MessagesHistoryTopBar(
     avatarResourceId: Int?,
     title: String,
     subtitle: String? = null,
+    isMuted: Boolean = false,
     isEditing: Boolean,
     onTopBarClicked: () -> Unit = {},
     onBack: () -> Unit = {},
@@ -147,12 +148,25 @@ fun MessagesHistoryTopBar(
                     .padding(end = 16.dp)
                     .animateContentSize()
             ) {
-                Text(
-                    text = title,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = titleTextStyle()
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        modifier = Modifier.weight(1f, fill = false),
+                        text = title,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = titleTextStyle()
+                    )
+                    if (isDefaultMode && isMuted) {
+                        Icon(
+                            modifier = Modifier
+                                .padding(start = 4.dp)
+                                .size(16.dp),
+                            painter = painterResource(R.drawable.ic_notifications_off_fill_round_24),
+                            contentDescription = stringResource(R.string.chat_muted),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
                 if (isDefaultMode && !subtitle.isNullOrEmpty()) {
                     Text(
                         text = subtitle,

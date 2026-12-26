@@ -247,6 +247,13 @@ class LongPollEventsHandler(
                 emitEvent(LongPollEvent.MESSAGE_REACTIONS_CHANGED, event)
             }
 
+            is LongPollParsedEvent.ChatMuteChanged -> {
+                VkMemoryCache.getConvo(event.peerId)?.let { convo ->
+                    VkMemoryCache[convo.id] = convo.copy(isMuted = event.isMuted)
+                }
+                emitEvent(LongPollEvent.CHAT_MUTE_CHANGED, event)
+            }
+
             is LongPollParsedEvent.UserOnlineChanged -> {
                 emitEvent(LongPollEvent.USER_ONLINE_CHANGED, event)
             }
@@ -294,6 +301,10 @@ class LongPollEventsHandler(
         block: (LongPollParsedEvent.MessageReactionsChanged) -> Unit
     ) {
         registerListener(LongPollEvent.MESSAGE_REACTIONS_CHANGED, block)
+    }
+
+    fun onChatMuteChange(block: (LongPollParsedEvent.ChatMuteChanged) -> Unit) {
+        registerListener(LongPollEvent.CHAT_MUTE_CHANGED, block)
     }
 
     fun onUserOnlineChange(block: (LongPollParsedEvent.UserOnlineChanged) -> Unit) {

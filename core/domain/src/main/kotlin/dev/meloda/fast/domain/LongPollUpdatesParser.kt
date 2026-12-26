@@ -353,7 +353,13 @@ class LongPollUpdatesParser(
                         eventsToSend += eventToSend
                     }
 
-                    ConvoFlags.DISABLE_PUSH -> Unit
+                    ConvoFlags.DISABLE_PUSH -> {
+                        eventsToSend += LongPollParsedEvent.ChatMuteChanged(
+                            peerId = peerId,
+                            isMuted = false
+                        )
+                    }
+
                     ConvoFlags.DISABLE_SOUND -> Unit
                     ConvoFlags.INCOMING_CHAT_REQUEST -> Unit
                     ConvoFlags.DECLINED_CHAT_REQUEST -> Unit
@@ -407,7 +413,13 @@ class LongPollUpdatesParser(
                         eventsToSend += eventToSend
                     }
 
-                    ConvoFlags.DISABLE_PUSH -> Unit
+                    ConvoFlags.DISABLE_PUSH -> {
+                        eventsToSend += LongPollParsedEvent.ChatMuteChanged(
+                            peerId = peerId,
+                            isMuted = true
+                        )
+                    }
+
                     ConvoFlags.DISABLE_SOUND -> Unit
                     ConvoFlags.INCOMING_CHAT_REQUEST -> Unit
                     ConvoFlags.DECLINED_CHAT_REQUEST -> Unit

@@ -263,6 +263,7 @@
     <string name="contact_unmute">Увімк. звук</string>
     <string name="contact_members">Учасників: %1$d</string>
     <string name="contact_mute_failed">Не вдалося змінити сповіщення</string>
+    <string name="chat_muted">Сповіщення вимкнено</string>
 
     <string name="pin_message_title">Закріпити повідомлення</string>
     <string name="pin_message_text">Ви впевнені, що хочете закріпити це повідомлення? Цю зміну побачать усі учасники чату.</string>

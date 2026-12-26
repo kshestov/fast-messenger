@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -268,13 +269,28 @@ fun ConvoItem(
                     verticalArrangement = Arrangement.Center
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
+                        Row(
                             modifier = Modifier.weight(1f),
-                            text = convo.title,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = titleStyle,
-                        )
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                modifier = Modifier.weight(1f, fill = false),
+                                text = convo.title,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = titleStyle,
+                            )
+                            if (convo.isMuted) {
+                                Icon(
+                                    modifier = Modifier
+                                        .padding(start = 4.dp)
+                                        .size(16.dp),
+                                    painter = painterResource(R.drawable.ic_notifications_off_fill_round_24),
+                                    contentDescription = stringResource(R.string.chat_muted),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
 
                         Spacer(modifier = Modifier.width(8.dp))
 
@@ -389,14 +405,19 @@ fun ConvoItem(
                                 modifier = Modifier
                                     .clip(CircleShape)
                                     .defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
-                                    .background(MaterialTheme.colorScheme.primary)
+                                    .background(
+                                        // Muted chats do not ask for attention
+                                        if (convo.isMuted) MaterialTheme.colorScheme.outline
+                                        else MaterialTheme.colorScheme.primary
+                                    )
                                     .padding(horizontal = 6.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = count,
                                     style = badgeStyle,
-                                    color = MaterialTheme.colorScheme.onPrimary
+                                    color = if (convo.isMuted) MaterialTheme.colorScheme.surface
+                                    else MaterialTheme.colorScheme.onPrimary
                                 )
                             }
                         }

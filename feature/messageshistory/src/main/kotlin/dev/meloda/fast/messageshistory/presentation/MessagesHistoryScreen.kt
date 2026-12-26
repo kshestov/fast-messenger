@@ -255,6 +255,7 @@ fun MessagesHistoryScreen(
                 subtitle = screenState.status.takeIf {
                     !screenState.isLoading && selectedMessages.isEmpty() && screenState.editCmId == null
                 },
+                isMuted = screenState.convo.isMuted,
                 isEditing = screenState.editCmId != null,
                 showHorizontalProgressBar = screenState.isLoading && messages.isNotEmpty(),
                 showPinnedContainer = !screenState.isLoading && pinnedMessage != null,

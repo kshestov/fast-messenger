@@ -119,6 +119,7 @@ class ConvosViewModel(
         eventsHandler.onChatMinorChange(::handleChatMinorChanged)
         eventsHandler.onChatClear(::handleChatClearing)
         eventsHandler.onChatArchive(::handleChatArchived)
+        eventsHandler.onChatMuteChange(::handleChatMuteChanged)
 
         userSettings.useContactNames.listenValue(viewModelScope) {
             syncUiConvos()
@@ -756,6 +757,17 @@ class ConvosViewModel(
             replaceConvos(newConvos.sorted())
             syncUiConvos()
         }
+    }
+
+    private fun handleChatMuteChanged(event: LongPollParsedEvent.ChatMuteChanged) {
+        if (convos.none { it.id == event.peerId }) return
+
+        replaceConvos(
+            convos.map { convo ->
+                if (convo.id == event.peerId) convo.copy(isMuted = event.isMuted) else convo
+            }
+        )
+        syncUiConvos()
     }
 
     private fun handleChatArchived(event: LongPollParsedEvent.ChatArchived) {

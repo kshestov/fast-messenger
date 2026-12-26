@@ -20,9 +20,11 @@ import dev.meloda.fast.datastore.AppSettings
 import dev.meloda.fast.domain.AccountUseCase
 import dev.meloda.fast.domain.LoadConvosByIdUseCase
 import dev.meloda.fast.domain.LoadUserByIdUseCase
+import dev.meloda.fast.domain.LongPollEventsHandler
 import dev.meloda.fast.domain.util.extractAvatar
 import dev.meloda.fast.domain.util.extractTitle
 import dev.meloda.fast.domain.util.formatStatus
+import dev.meloda.fast.model.LongPollParsedEvent
 import dev.meloda.fast.model.api.domain.VkConvo
 import dev.meloda.fast.model.api.domain.VkUser
 import dev.meloda.fast.model.api.domain.photo
@@ -37,6 +39,7 @@ class ContactViewModel(
     private val accountUseCase: AccountUseCase,
     private val resourceProvider: ResourceProvider,
     private val applicationContext: Context,
+    private val eventsHandler: LongPollEventsHandler,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -54,6 +57,9 @@ class ContactViewModel(
 
     init {
         syncState()
+        eventsHandler.onChatMuteChange { event ->
+            if (event.peerId == peerId) setMuted(event.isMuted)
+        }
         loadConvo()
         if (peerId in 1..<CHAT_PEER_ID_START) loadUser()
     }
@@ -76,7 +82,12 @@ class ContactViewModel(
                             Toast.LENGTH_SHORT
                         ).show()
                     },
-                    success = {}
+                    success = {
+                        // The chat list and the open chat show it too
+                        eventsHandler.handleEvents(
+                            listOf(LongPollParsedEvent.ChatMuteChanged(peerId, !wasMuted))
+                        )
+                    }
                 )
             }
     }

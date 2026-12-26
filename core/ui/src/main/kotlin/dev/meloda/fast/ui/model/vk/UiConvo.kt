@@ -28,5 +28,6 @@ data class UiConvo(
     val interactionText: String?,
     val isExpanded: Boolean,
     val isArchived: Boolean,
+    val isMuted: Boolean,
     val options: ImmutableList<ConvoOption>,
 )

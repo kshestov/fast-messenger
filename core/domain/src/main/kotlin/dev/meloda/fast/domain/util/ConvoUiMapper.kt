@@ -45,5 +45,6 @@ fun VkConvo.asPresentation(
     interactionText = extractInteractionText(resources, this),
     isExpanded = isExpanded,
     isArchived = isArchived,
+    isMuted = isMuted,
     options = options
 )
