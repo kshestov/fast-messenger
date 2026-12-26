@@ -26,6 +26,20 @@ class AccountRepositoryImpl(
         ).mapApiDefault()
     }
 
+    override suspend fun setMuted(
+        peerId: Long,
+        isMuted: Boolean
+    ): ApiResult<Int, RestApiErrorDomain> = withContext(Dispatchers.IO) {
+        service.setSilenceMode(
+            mapOf(
+                "peer_id" to peerId.toString(),
+                // -1 is forever, 0 turns the notifications on
+                "time" to if (isMuted) "-1" else "0",
+                "sound" to if (isMuted) "0" else "1"
+            )
+        ).mapApiDefault()
+    }
+
     override suspend fun setOffline(
         accessToken: String?
     ): ApiResult<Int, RestApiErrorDomain> = withContext(Dispatchers.IO) {

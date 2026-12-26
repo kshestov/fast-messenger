@@ -1,7 +1,6 @@
-package dev.meloda.fast.messageshistory.util
+package dev.meloda.fast.domain.util
 
 import android.content.res.Resources
-import dev.meloda.fast.domain.util.formatDateTime
 import dev.meloda.fast.model.api.domain.VkUser
 import dev.meloda.fast.ui.R
 
@@ -10,7 +9,7 @@ import dev.meloda.fast.ui.R
  * "last seen yesterday at 14:05" or a rough "last seen recently"
  * when the user hides the exact time. Null when VK sent nothing.
  */
-internal fun VkUser.formatStatus(
+fun VkUser.formatStatus(
     resources: Resources,
     nowMillis: Long = System.currentTimeMillis()
 ): String? {

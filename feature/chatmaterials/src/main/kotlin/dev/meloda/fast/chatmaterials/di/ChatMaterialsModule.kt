@@ -1,16 +1,21 @@
 package dev.meloda.fast.chatmaterials.di
 
 import dev.meloda.fast.chatmaterials.ChatMaterialsViewModelImpl
+import dev.meloda.fast.chatmaterials.ContactViewModel
 import dev.meloda.fast.chatmaterials.model.MaterialType
 import org.koin.core.module.dsl.viewModel
+import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
 val chatMaterialsModule = module {
+    viewModelOf(::ContactViewModel)
+
     viewModel(named(MaterialType.PHOTO)) {
         ChatMaterialsViewModelImpl(
             materialType = MaterialType.PHOTO,
             messagesUseCase = get(),
+            loadConvosByIdUseCase = get(),
             savedStateHandle = get()
         )
     }
@@ -18,6 +23,7 @@ val chatMaterialsModule = module {
         ChatMaterialsViewModelImpl(
             materialType = MaterialType.AUDIO,
             messagesUseCase = get(),
+            loadConvosByIdUseCase = get(),
             savedStateHandle = get()
         )
     }
@@ -25,6 +31,7 @@ val chatMaterialsModule = module {
         ChatMaterialsViewModelImpl(
             materialType = MaterialType.VIDEO,
             messagesUseCase = get(),
+            loadConvosByIdUseCase = get(),
             savedStateHandle = get()
         )
     }
@@ -32,6 +39,7 @@ val chatMaterialsModule = module {
         ChatMaterialsViewModelImpl(
             materialType = MaterialType.FILE,
             messagesUseCase = get(),
+            loadConvosByIdUseCase = get(),
             savedStateHandle = get()
         )
     }
@@ -39,6 +47,7 @@ val chatMaterialsModule = module {
         ChatMaterialsViewModelImpl(
             materialType = MaterialType.LINK,
             messagesUseCase = get(),
+            loadConvosByIdUseCase = get(),
             savedStateHandle = get()
         )
     }

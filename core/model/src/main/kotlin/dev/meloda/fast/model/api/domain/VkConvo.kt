@@ -37,7 +37,8 @@ data class VkConvo(
     val user: VkUser?,
     val group: VkGroupDomain?,
 
-    val canSendReactions: Boolean = true
+    val canSendReactions: Boolean = true,
+    val isMuted: Boolean = false
 ) {
 
     fun isPinned(): Boolean = majorId > 0

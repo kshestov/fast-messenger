@@ -8,6 +8,7 @@ android {
 }
 
 dependencies {
+    implementation(projects.core.datastore)
     implementation(projects.core.domain)
     implementation(projects.core.model)
     implementation(projects.core.ui)
@@ -29,4 +30,6 @@ dependencies {
 
     implementation(libs.kotlin.serialization)
     implementation(libs.androidx.navigation.compose)
+
+    testImplementation(libs.junit)
 }

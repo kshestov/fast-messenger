@@ -47,7 +47,12 @@ data class VkConvoData(
         @Json(name = "no_sound") val noSound: Boolean,
         @Json(name = "disabled_mentions") val disabledMentions: Boolean,
         @Json(name = "disabled_mass_mentions") val disabledMassMentions: Boolean,
-    )
+        /** Unix time until which the notifications are off. */
+        @Json(name = "disabled_until") val disabledUntil: Long? = null,
+    ) {
+        fun isMuted(): Boolean = disabledForever ||
+                (disabledUntil ?: 0) > System.currentTimeMillis() / 1000
+    }
 
     @JsonClass(generateAdapter = true)
     data class CanWrite(
@@ -145,6 +150,7 @@ data class VkConvoData(
         user = null,
         group = null,
         isArchived = isArchived == true,
-        canSendReactions = chatSettings?.acl?.canSendReactions != false
+        canSendReactions = chatSettings?.acl?.canSendReactions != false,
+        isMuted = pushSettings?.isMuted() == true
     )
 }

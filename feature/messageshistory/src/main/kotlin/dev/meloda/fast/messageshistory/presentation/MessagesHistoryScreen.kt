@@ -101,7 +101,7 @@ fun MessagesHistoryScreen(
     onMessageLongClicked: (Long) -> Unit = {},
     onPhotoClicked: (images: List<String>, index: Int) -> Unit = { _, _ -> },
     onFileClicked: (VkFileDomain) -> Unit = {},
-    onOpenChat: (peerId: Long) -> Unit = {},
+    onOpenContact: (peerId: Long) -> Unit = {},
     onReactionClicked: (cmId: Long, reactionId: Int) -> Unit = { _, _ -> },
     onPinnedMessageClicked: (Long) -> Unit = {},
     onUnpinMessageButtonClicked: () -> Unit = {},
@@ -316,7 +316,7 @@ fun MessagesHistoryScreen(
                 onMessageLongClicked = onMessageLongClicked,
                 onPhotoClicked = onPhotoClicked,
                 onFileClicked = onFileClicked,
-                onOpenChat = onOpenChat,
+                onOpenContact = onOpenContact,
                 onRequestMessageReply = onRequestReplyToMessage,
                 onReactionClicked = onReactionClicked
             )

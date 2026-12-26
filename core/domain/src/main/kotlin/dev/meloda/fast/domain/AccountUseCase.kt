@@ -10,6 +10,8 @@ interface AccountUseCase {
         accessToken: String
     ): Flow<State<Int>>
 
+    fun setMuted(peerId: Long, isMuted: Boolean): Flow<State<Int>>
+
     suspend fun setOffline(
         accessToken: String
     ): Flow<State<Int>>

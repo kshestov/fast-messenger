@@ -24,7 +24,7 @@ fun MessagesHistoryRoute(
     onBack: () -> Unit,
     onNavigateToChatMaterials: (peerId: Long, cmId: Long) -> Unit,
     onNavigateToPhotoViewer: (images: List<String>, index: Int) -> Unit,
-    onNavigateToChat: (peerId: Long) -> Unit,
+    onNavigateToContact: (peerId: Long) -> Unit,
     viewModel: MessagesHistoryViewModel = koinViewModel<MessagesHistoryViewModelImpl>()
 ) {
     val screenState by viewModel.screenState.collectAsStateWithLifecycle()
@@ -101,10 +101,11 @@ fun MessagesHistoryRoute(
         onMessageLongClicked = viewModel::onMessageLongClicked,
         onPhotoClicked = onNavigateToPhotoViewer,
         onFileClicked = viewModel::onFileClicked,
-        onOpenChat = { peerId ->
-            // A second tap during the transition must not open the chat twice
+        onOpenContact = { peerId ->
+            // A second tap during the transition must not open the screen twice
             if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                onNavigateToChat(peerId)
+                if (peerId == screenState.convoId) viewModel.onTopBarClicked()
+                else onNavigateToContact(peerId)
             }
         },
         onReactionClicked = viewModel::onReactionClicked,

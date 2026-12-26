@@ -11,6 +11,8 @@ import dev.meloda.fast.common.extensions.listenValue
 import dev.meloda.fast.common.extensions.setValue
 import dev.meloda.fast.data.State
 import dev.meloda.fast.data.processState
+import dev.meloda.fast.data.VkMemoryCache
+import dev.meloda.fast.domain.LoadConvosByIdUseCase
 import dev.meloda.fast.domain.MessagesUseCase
 import dev.meloda.fast.model.BaseError
 import dev.meloda.fast.model.api.domain.VkAttachmentHistoryMessage
@@ -37,6 +39,7 @@ interface ChatMaterialsViewModel {
 class ChatMaterialsViewModelImpl(
     private val materialType: MaterialType,
     private val messagesUseCase: MessagesUseCase,
+    private val loadConvosByIdUseCase: LoadConvosByIdUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel(), ChatMaterialsViewModel {
 
@@ -79,6 +82,11 @@ class ChatMaterialsViewModelImpl(
     }
 
     private fun loadChatMaterials(offset: Int = currentOffset.value) {
+        if (screenState.value.cmId <= 0) {
+            findLastMessage()
+            return
+        }
+
         messagesUseCase.getHistoryAttachments(
             peerId = screenState.value.peerId,
             count = LOAD_COUNT,
@@ -127,6 +135,33 @@ class ChatMaterialsViewModelImpl(
                     isPaginating = offset > 0 && state.isLoading()
                 )
             }
+        }
+    }
+
+    /** The attachments are listed back from a message: takes the last one of the chat. */
+    private fun findLastMessage() {
+        val peerId = screenState.value.peerId
+
+        VkMemoryCache.getConvo(peerId)?.lastCmId?.takeIf { it > 0 }?.let { cmId ->
+            screenState.setValue { old -> old.copy(cmId = cmId) }
+            loadChatMaterials(offset = 0)
+            return
+        }
+
+        loadConvosByIdUseCase(peerIds = listOf(peerId)).listenValue(viewModelScope) { state ->
+            state.processState(
+                error = ::handleError,
+                success = { convos ->
+                    val cmId = convos.firstOrNull()?.lastCmId ?: 0
+                    // Nothing has been written in this chat yet
+                    if (cmId <= 0) return@listenValue screenState.setValue { old ->
+                        old.copy(isLoading = false)
+                    }
+
+                    screenState.setValue { old -> old.copy(cmId = cmId) }
+                    loadChatMaterials(offset = 0)
+                }
+            )
         }
     }
 

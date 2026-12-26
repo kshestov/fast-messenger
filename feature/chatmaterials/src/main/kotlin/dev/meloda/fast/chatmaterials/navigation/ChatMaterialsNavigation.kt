@@ -11,7 +11,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ChatMaterials(
     val peerId: Long,
-    val cmId: Long
+    /** The newest message to look for attachments from, 0 when unknown. */
+    val cmId: Long,
+    /** Opened from the chat itself, so there is no need for a button to it. */
+    val isFromChat: Boolean
 ) {
     companion object {
         fun from(savedStateHandle: SavedStateHandle) =
@@ -21,21 +24,24 @@ data class ChatMaterials(
 
 fun NavGraphBuilder.chatMaterialsScreen(
     onBack: () -> Unit,
-    onPhotoClicked: (url: String) -> Unit
+    onPhotoClicked: (url: String) -> Unit,
+    onNavigateToChat: (peerId: Long) -> Unit
 ) {
     composable<ChatMaterials> {
         ChatMaterialsRoute(
             onBack = onBack,
-            onPhotoClicked = onPhotoClicked
+            onPhotoClicked = onPhotoClicked,
+            onNavigateToChat = onNavigateToChat
         )
     }
 }
 
-fun NavController.navigateToChatMaterials(peerId: Long, cmId: Long) {
+fun NavController.navigateToChatMaterials(peerId: Long, cmId: Long, isFromChat: Boolean) {
     this.navigate(
         ChatMaterials(
             peerId = peerId,
-            cmId = cmId
+            cmId = cmId,
+            isFromChat = isFromChat
         )
     )
 }

@@ -372,8 +372,20 @@ fun RootScreen(
                             messagesHistoryScreen(
                                 onError = viewModel::onError,
                                 onBack = navController::navigateUp,
-                                onNavigateToChatMaterials = navController::navigateToChatMaterials,
-                                onNavigateToChat = navController::navigateToMessagesHistory,
+                                onNavigateToChatMaterials = { peerId, cmId ->
+                                    navController.navigateToChatMaterials(
+                                        peerId = peerId,
+                                        cmId = cmId,
+                                        isFromChat = true
+                                    )
+                                },
+                                onNavigateToContact = { peerId ->
+                                    navController.navigateToChatMaterials(
+                                        peerId = peerId,
+                                        cmId = 0,
+                                        isFromChat = false
+                                    )
+                                },
                                 onNavigateToPhotoViewer = { photos, index ->
                                     photoViewerInfo = PhotoViewArguments(
                                         imageUrls = photos,
@@ -384,6 +396,7 @@ fun RootScreen(
                             )
                             chatMaterialsScreen(
                                 onBack = navController::navigateUp,
+                                onNavigateToChat = navController::navigateToMessagesHistory,
                                 onPhotoClicked = { url ->
                                     photoViewerInfo = PhotoViewArguments(
                                         imageUrls = listOf(url),

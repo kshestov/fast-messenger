@@ -256,6 +256,13 @@
     <string name="chat_attachment_music">Музика</string>
     <string name="chat_attachment_files">Файли</string>
     <string name="chat_attachment_links">Посилання</string>
+    <string name="contact_chat">Чат</string>
+    <string name="contact_profile">Профіль</string>
+    <string name="contact_call">Дзвінок</string>
+    <string name="contact_mute">Вимк. звук</string>
+    <string name="contact_unmute">Увімк. звук</string>
+    <string name="contact_members">Учасників: %1$d</string>
+    <string name="contact_mute_failed">Не вдалося змінити сповіщення</string>
 
     <string name="pin_message_title">Закріпити повідомлення</string>
     <string name="pin_message_text">Ви впевнені, що хочете закріпити це повідомлення? Цю зміну побачать усі учасники чату.</string>

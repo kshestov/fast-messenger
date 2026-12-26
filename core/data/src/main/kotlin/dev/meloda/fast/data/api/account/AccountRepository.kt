@@ -10,6 +10,12 @@ interface AccountRepository {
         voip: Boolean = false
     ): ApiResult<Int, RestApiErrorDomain>
 
+    /** Turns the notifications of one chat off for good or back on. */
+    suspend fun setMuted(
+        peerId: Long,
+        isMuted: Boolean
+    ): ApiResult<Int, RestApiErrorDomain>
+
     suspend fun setOffline(
         accessToken: String? = null
     ): ApiResult<Int, RestApiErrorDomain>

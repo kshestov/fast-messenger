@@ -75,7 +75,7 @@ fun MessagesList(
     onMessageLongClicked: (Long) -> Unit = {},
     onPhotoClicked: (images: List<String>, index: Int) -> Unit = { _, _ -> },
     onFileClicked: (VkFileDomain) -> Unit = {},
-    onOpenChat: (peerId: Long) -> Unit = {},
+    onOpenContact: (peerId: Long) -> Unit = {},
     onRequestMessageReply: (cmId: Long) -> Unit = {},
     onReactionClicked: (cmId: Long, reactionId: Int) -> Unit = { _, _ -> }
 ) {
@@ -160,9 +160,7 @@ fun MessagesList(
         when {
             screenState.editCmId != null -> Unit
             isSelectedAtLeastOne -> onMessageClicked(message.id)
-            // This chat is already open
-            peerId == screenState.convoId -> Unit
-            else -> onOpenChat(peerId)
+            else -> onOpenContact(peerId)
         }
     }
 

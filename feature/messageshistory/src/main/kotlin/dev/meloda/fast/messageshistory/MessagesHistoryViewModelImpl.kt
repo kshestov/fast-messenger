@@ -79,7 +79,7 @@ import dev.meloda.fast.model.api.domain.VkMessage
 import dev.meloda.fast.model.api.domain.OnlineStatus
 import dev.meloda.fast.model.api.domain.VkConvo
 import dev.meloda.fast.model.api.PeerType
-import dev.meloda.fast.messageshistory.util.formatStatus
+import dev.meloda.fast.domain.util.formatStatus
 import dev.meloda.fast.model.api.domain.VkReactionAsset
 import dev.meloda.fast.model.api.domain.withMyReaction
 import dev.meloda.fast.model.api.domain.VkPhotoDomain
@@ -202,7 +202,8 @@ class MessagesHistoryViewModelImpl(
     }
 
     override fun onTopBarClicked() {
-        val cmId = messages.value.firstOrNull()?.cmId ?: return
+        // Without a delivered message the contact screen finds the last one itself
+        val cmId = messages.value.firstOrNull { it.cmId > 0 }?.cmId ?: 0
 
         navigation.setValue {
             MessageNavigation.ChatMaterials(

@@ -22,7 +22,8 @@ data class VkUserData(
     @Json(name = "online_info") val onlineInfo: OnlineInfo?,
     @Json(name = "last_seen") val lastSeen: LastSeen?,
     @Json(name = "screen_name") val screenName: String,
-    @Json(name = "bdate") val birthday: String?
+    @Json(name = "bdate") val birthday: String?,
+    @Json(name = "mobile_phone") val mobilePhone: String? = null
     //...other fields
 ) {
 
@@ -60,7 +61,9 @@ data class VkUserData(
         lastSeen = onlineInfo?.lastSeen,
         lastSeenStatus = onlineInfo?.status,
         birthday = birthday,
-        sex = sex
+        sex = sex,
+        screenName = screenName,
+        mobilePhone = mobilePhone
     )
 }
 

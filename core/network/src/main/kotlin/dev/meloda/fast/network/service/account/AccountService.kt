@@ -16,6 +16,12 @@ interface AccountService {
         @QueryMap params: Map<String, String>
     ): ApiResult<ApiResponse<Int>, RestApiError>
 
+    @FormUrlEncoded
+    @POST(AccountUrls.SET_SILENCE_MODE)
+    suspend fun setSilenceMode(
+        @FieldMap params: Map<String, String>
+    ): ApiResult<ApiResponse<Int>, RestApiError>
+
     @GET(AccountUrls.SET_OFFLINE)
     suspend fun setOffline(
         @QueryMap params: Map<String, String>

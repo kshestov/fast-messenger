@@ -1,14 +1,16 @@
 package dev.meloda.fast.chatmaterials.presentation
 
-import android.annotation.SuppressLint
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -20,29 +22,28 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import dev.chrisbanes.haze.materials.HazeMaterials
 import dev.meloda.fast.chatmaterials.ChatMaterialsViewModel
 import dev.meloda.fast.chatmaterials.ChatMaterialsViewModelImpl
+import dev.meloda.fast.chatmaterials.ContactViewModel
+import dev.meloda.fast.chatmaterials.model.ContactScreenState
 import dev.meloda.fast.chatmaterials.model.MaterialType
 import dev.meloda.fast.chatmaterials.presentation.materials.AudioMaterialsScreen
 import dev.meloda.fast.chatmaterials.presentation.materials.FileMaterialsScreen
@@ -50,9 +51,7 @@ import dev.meloda.fast.chatmaterials.presentation.materials.LinkMaterialsScreen
 import dev.meloda.fast.chatmaterials.presentation.materials.PhotoMaterialsScreen
 import dev.meloda.fast.chatmaterials.presentation.materials.VideoMaterialsScreen
 import dev.meloda.fast.ui.R
-import dev.meloda.fast.ui.model.TabItem
 import dev.meloda.fast.ui.theme.LocalHazeState
-import dev.meloda.fast.ui.theme.LocalThemeConfig
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.qualifier.named
@@ -61,26 +60,36 @@ import org.koin.core.qualifier.named
 fun ChatMaterialsRoute(
     onBack: () -> Unit,
     onPhotoClicked: (url: String) -> Unit,
+    onNavigateToChat: (peerId: Long) -> Unit,
+    viewModel: ContactViewModel = koinViewModel()
 ) {
+    val contactState by viewModel.screenState.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
 
     ChatMaterialsScreen(
+        contactState = contactState,
         onBack = onBack,
-        onPhotoClicked = onPhotoClicked
+        onPhotoClicked = onPhotoClicked,
+        onMuteClicked = viewModel::onMuteClicked,
+        onChatClicked = {
+            // A second tap during the transition must not open the chat twice
+            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                onNavigateToChat(viewModel.peerId)
+            }
+        }
     )
 }
 
-@SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
-@OptIn(
-    ExperimentalMaterial3Api::class,
-    ExperimentalHazeMaterialsApi::class
-)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatMaterialsScreen(
+    contactState: ContactScreenState,
     onBack: () -> Unit = {},
-    onPhotoClicked: (url: String) -> Unit = {}
+    onPhotoClicked: (url: String) -> Unit = {},
+    onMuteClicked: () -> Unit = {},
+    onChatClicked: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
-    val currentTheme = LocalThemeConfig.current
     val hazeState = remember { HazeState(true) }
 
     val titles = remember {
@@ -93,219 +102,201 @@ fun ChatMaterialsScreen(
         )
     }
 
-    val tabItems = remember {
-        titles.map { resId ->
-            TabItem(
-                titleResId = resId,
-                unselectedIconResId = null,
-                selectedIconResId = null
-            )
-        }
-    }
-
-    var canScrollBackward by remember {
-        mutableStateOf(false)
-    }
-
-    val topBarContainerColorAlpha by animateFloatAsState(
-        targetValue = if (!currentTheme.enableBlur || !canScrollBackward) 1f else 0f,
-        label = "toolbarColorAlpha",
-        animationSpec = tween(
-            durationMillis = 200,
-            easing = FastOutLinearInEasing
-        )
-    )
-
-    val topBarContainerColor by animateColorAsState(
-        targetValue = if (currentTheme.enableBlur || !canScrollBackward)
-            MaterialTheme.colorScheme.surface
-        else
-            MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp),
-        label = "toolbarColorAlpha",
-        animationSpec = tween(
-            durationMillis = 200,
-            easing = FastOutLinearInEasing
-        )
-    )
-
-    val pagerState = rememberPagerState(
-        pageCount = tabItems::size
-    )
+    val pagerState = rememberPagerState(pageCount = titles::size)
 
     val selectedTabIndex by remember {
         derivedStateOf { pagerState.currentPage }
     }
 
+    /** Whether the list of each tab is scrolled away from its top. */
+    val scrolledPages = remember { mutableStateMapOf<Int, Boolean>() }
+
+    val headerState = remember {
+        CollapsingHeaderState(
+            isListScrolled = { scrolledPages[pagerState.currentPage] == true }
+        )
+    }
+
     Scaffold(
         topBar = {
-            Column(
-                modifier = Modifier
-                    .then(
-                        if (currentTheme.enableBlur) {
-                            Modifier.hazeEffect(
-                                state = hazeState,
-                                style = HazeMaterials.thick()
-                            )
-                        } else Modifier
-                    )
-                    .background(topBarContainerColor.copy(alpha = topBarContainerColorAlpha))
-                    .fillMaxWidth()
-            ) {
-                TopAppBar(
-                    title = {
+            TopAppBar(
+                title = {
+                    AnimatedVisibility(
+                        visible = headerState.isTitleHidden,
+                        enter = fadeIn(),
+                        exit = fadeOut()
+                    ) {
                         Text(
-                            text = stringResource(R.string.chat_materials_title),
+                            text = contactState.title,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.headlineSmall
+                            style = MaterialTheme.typography.titleLarge
                         )
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_arrow_back_round_24),
-                                contentDescription = null
-                            )
-                        }
                     }
-                )
-                PrimaryScrollableTabRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    selectedTabIndex = selectedTabIndex,
-                    containerColor = Color.Transparent,
-                    edgePadding = 0.dp
-                ) {
-                    tabItems.forEachIndexed { index, item ->
-                        Tab(
-                            selected = index == selectedTabIndex,
-                            onClick = {
-                                scope.launch {
-                                    pagerState.animateScrollToPage(index)
-                                }
-                            },
-                            text = {
-                                item.titleResId?.let { resId ->
-                                    Text(text = stringResource(id = resId))
-                                }
-                            }
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arrow_back_round_24),
+                            contentDescription = null
                         )
                     }
                 }
-            }
+            )
         }
-    ) { padding ->
-        CompositionLocalProvider(LocalHazeState provides hazeState) {
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.fillMaxSize(),
-            ) { index ->
-                when (index) {
-                    0 -> {
-                        val viewModel: ChatMaterialsViewModel =
-                            koinViewModel<ChatMaterialsViewModelImpl>(named(MaterialType.PHOTO))
-                        val screenState by viewModel.screenState.collectAsStateWithLifecycle()
-                        val baseError by viewModel.baseError.collectAsStateWithLifecycle()
-                        val canPaginate by viewModel.canPaginate.collectAsStateWithLifecycle()
+    ) { scaffoldPadding ->
+        val padding = PaddingValues(
+            top = 2.dp,
+            bottom = scaffoldPadding.calculateBottomPadding()
+        )
 
-                        PhotoMaterialsScreen(
-                            modifier = Modifier,
-                            screenState = screenState,
-                            baseError = baseError,
-                            padding = padding,
-                            onRefresh = viewModel::onRefresh,
-                            onSessionExpiredLogOutButtonClicked = { },
-                            setCanScrollBackward = { canScrollBackward = it },
-                            canPaginate = canPaginate,
-                            onPaginationConditionsMet = viewModel::onPaginationConditionsMet,
-                            onPhotoClicked = onPhotoClicked
-                        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = scaffoldPadding.calculateTopPadding())
+        ) {
+            ContactHeader(
+                modifier = Modifier
+                    .collapsing(headerState)
+                    .scrollable(
+                        state = rememberScrollableState(headerState::scrollBy),
+                        orientation = Orientation.Vertical
+                    ),
+                state = contactState,
+                onChatClicked = onChatClicked,
+                onMuteClicked = onMuteClicked,
+                onAvatarClicked = onPhotoClicked
+            )
+
+            PrimaryScrollableTabRow(
+                modifier = Modifier.fillMaxWidth(),
+                selectedTabIndex = selectedTabIndex,
+                containerColor = Color.Transparent,
+                edgePadding = 0.dp
+            ) {
+                titles.forEachIndexed { index, resId ->
+                    Tab(
+                        selected = index == selectedTabIndex,
+                        onClick = {
+                            scope.launch { pagerState.animateScrollToPage(index) }
+                        },
+                        text = { Text(text = stringResource(id = resId)) }
+                    )
+                }
+            }
+
+            CompositionLocalProvider(LocalHazeState provides hazeState) {
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .nestedScroll(headerState.nestedScrollConnection),
+                ) { index ->
+                    when (index) {
+                        0 -> {
+                            val viewModel: ChatMaterialsViewModel =
+                                koinViewModel<ChatMaterialsViewModelImpl>(named(MaterialType.PHOTO))
+                            val screenState by viewModel.screenState.collectAsStateWithLifecycle()
+                            val baseError by viewModel.baseError.collectAsStateWithLifecycle()
+                            val canPaginate by viewModel.canPaginate.collectAsStateWithLifecycle()
+
+                            PhotoMaterialsScreen(
+                                modifier = Modifier,
+                                screenState = screenState,
+                                baseError = baseError,
+                                padding = padding,
+                                onRefresh = viewModel::onRefresh,
+                                onSessionExpiredLogOutButtonClicked = { },
+                                setCanScrollBackward = { scrolledPages[index] = it },
+                                canPaginate = canPaginate,
+                                onPaginationConditionsMet = viewModel::onPaginationConditionsMet,
+                                onPhotoClicked = onPhotoClicked
+                            )
+                        }
+
+                        1 -> {
+                            val viewModel: ChatMaterialsViewModel =
+                                koinViewModel<ChatMaterialsViewModelImpl>(named(MaterialType.VIDEO))
+                            val screenState by viewModel.screenState.collectAsStateWithLifecycle()
+                            val baseError by viewModel.baseError.collectAsStateWithLifecycle()
+                            val canPaginate by viewModel.canPaginate.collectAsStateWithLifecycle()
+
+                            VideoMaterialsScreen(
+                                modifier = Modifier,
+                                screenState = screenState,
+                                baseError = baseError,
+                                padding = padding,
+                                onRefresh = viewModel::onRefresh,
+                                onSessionExpiredLogOutButtonClicked = { },
+                                setCanScrollBackward = { scrolledPages[index] = it },
+                                canPaginate = canPaginate,
+                                onPaginationConditionsMet = viewModel::onPaginationConditionsMet
+                            )
+                        }
+
+                        2 -> {
+                            val viewModel: ChatMaterialsViewModel =
+                                koinViewModel<ChatMaterialsViewModelImpl>(named(MaterialType.AUDIO))
+                            val screenState by viewModel.screenState.collectAsStateWithLifecycle()
+                            val baseError by viewModel.baseError.collectAsStateWithLifecycle()
+                            val canPaginate by viewModel.canPaginate.collectAsStateWithLifecycle()
+
+                            AudioMaterialsScreen(
+                                modifier = Modifier,
+                                screenState = screenState,
+                                baseError = baseError,
+                                padding = padding,
+                                onRefresh = viewModel::onRefresh,
+                                onSessionExpiredLogOutButtonClicked = { },
+                                setCanScrollBackward = { scrolledPages[index] = it },
+                                canPaginate = canPaginate,
+                                onPaginationConditionsMet = viewModel::onPaginationConditionsMet
+                            )
+                        }
+
+                        3 -> {
+                            val viewModel: ChatMaterialsViewModel =
+                                koinViewModel<ChatMaterialsViewModelImpl>(named(MaterialType.FILE))
+                            val screenState by viewModel.screenState.collectAsStateWithLifecycle()
+                            val baseError by viewModel.baseError.collectAsStateWithLifecycle()
+                            val canPaginate by viewModel.canPaginate.collectAsStateWithLifecycle()
+
+                            FileMaterialsScreen(
+                                modifier = Modifier,
+                                screenState = screenState,
+                                baseError = baseError,
+                                padding = padding,
+                                onRefresh = viewModel::onRefresh,
+                                onSessionExpiredLogOutButtonClicked = { },
+                                setCanScrollBackward = { scrolledPages[index] = it },
+                                canPaginate = canPaginate,
+                                onPaginationConditionsMet = viewModel::onPaginationConditionsMet
+                            )
+                        }
+
+                        4 -> {
+                            val viewModel: ChatMaterialsViewModel =
+                                koinViewModel<ChatMaterialsViewModelImpl>(named(MaterialType.LINK))
+                            val screenState by viewModel.screenState.collectAsStateWithLifecycle()
+                            val baseError by viewModel.baseError.collectAsStateWithLifecycle()
+                            val canPaginate by viewModel.canPaginate.collectAsStateWithLifecycle()
+
+                            LinkMaterialsScreen(
+                                modifier = Modifier,
+                                screenState = screenState,
+                                baseError = baseError,
+                                padding = padding,
+                                onRefresh = viewModel::onRefresh,
+                                onSessionExpiredLogOutButtonClicked = { },
+                                setCanScrollBackward = { scrolledPages[index] = it },
+                                canPaginate = canPaginate,
+                                onPaginationConditionsMet = viewModel::onPaginationConditionsMet
+                            )
+                        }
+
+                        else -> Unit
                     }
-
-                    1 -> {
-                        val viewModel: ChatMaterialsViewModel =
-                            koinViewModel<ChatMaterialsViewModelImpl>(named(MaterialType.VIDEO))
-                        val screenState by viewModel.screenState.collectAsStateWithLifecycle()
-                        val baseError by viewModel.baseError.collectAsStateWithLifecycle()
-                        val canPaginate by viewModel.canPaginate.collectAsStateWithLifecycle()
-
-                        VideoMaterialsScreen(
-                            modifier = Modifier,
-                            screenState = screenState,
-                            baseError = baseError,
-                            padding = padding,
-                            onRefresh = viewModel::onRefresh,
-                            onSessionExpiredLogOutButtonClicked = { },
-                            setCanScrollBackward = { canScrollBackward = it },
-                            canPaginate = canPaginate,
-                            onPaginationConditionsMet = viewModel::onPaginationConditionsMet
-                        )
-                    }
-
-                    2 -> {
-                        val viewModel: ChatMaterialsViewModel =
-                            koinViewModel<ChatMaterialsViewModelImpl>(named(MaterialType.AUDIO))
-                        val screenState by viewModel.screenState.collectAsStateWithLifecycle()
-                        val baseError by viewModel.baseError.collectAsStateWithLifecycle()
-                        val canPaginate by viewModel.canPaginate.collectAsStateWithLifecycle()
-
-                        AudioMaterialsScreen(
-                            modifier = Modifier,
-                            screenState = screenState,
-                            baseError = baseError,
-                            padding = padding,
-                            onRefresh = viewModel::onRefresh,
-                            onSessionExpiredLogOutButtonClicked = { },
-                            setCanScrollBackward = { canScrollBackward = it },
-                            canPaginate = canPaginate,
-                            onPaginationConditionsMet = viewModel::onPaginationConditionsMet
-                        )
-                    }
-
-                    3 -> {
-                        val viewModel: ChatMaterialsViewModel =
-                            koinViewModel<ChatMaterialsViewModelImpl>(named(MaterialType.FILE))
-                        val screenState by viewModel.screenState.collectAsStateWithLifecycle()
-                        val baseError by viewModel.baseError.collectAsStateWithLifecycle()
-                        val canPaginate by viewModel.canPaginate.collectAsStateWithLifecycle()
-
-                        FileMaterialsScreen(
-                            modifier = Modifier,
-                            screenState = screenState,
-                            baseError = baseError,
-                            padding = padding,
-                            onRefresh = viewModel::onRefresh,
-                            onSessionExpiredLogOutButtonClicked = { },
-                            setCanScrollBackward = { canScrollBackward = it },
-                            canPaginate = canPaginate,
-                            onPaginationConditionsMet = viewModel::onPaginationConditionsMet
-                        )
-                    }
-
-                    4 -> {
-                        val viewModel: ChatMaterialsViewModel =
-                            koinViewModel<ChatMaterialsViewModelImpl>(named(MaterialType.LINK))
-                        val screenState by viewModel.screenState.collectAsStateWithLifecycle()
-                        val baseError by viewModel.baseError.collectAsStateWithLifecycle()
-                        val canPaginate by viewModel.canPaginate.collectAsStateWithLifecycle()
-
-                        LinkMaterialsScreen(
-                            modifier = Modifier,
-                            screenState = screenState,
-                            baseError = baseError,
-                            padding = padding,
-                            onRefresh = viewModel::onRefresh,
-                            onSessionExpiredLogOutButtonClicked = { },
-                            setCanScrollBackward = { canScrollBackward = it },
-                            canPaginate = canPaginate,
-                            onPaginationConditionsMet = viewModel::onPaginationConditionsMet
-                        )
-                    }
-
-                    else -> Unit
                 }
             }
         }

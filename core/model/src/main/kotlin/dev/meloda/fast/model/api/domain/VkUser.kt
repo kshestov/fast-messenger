@@ -17,6 +17,9 @@ data class VkUser(
     val birthday: String?,
     /** 1 is female, 2 is male, null or 0 is unknown. */
     val sex: Int? = null,
+    val screenName: String? = null,
+    /** Comes only when asked for with the "contacts" field, and may be any text. */
+    val mobilePhone: String? = null,
 ) {
     override fun toString() = fullName
 
