@@ -50,6 +50,7 @@ import dev.meloda.fast.chatmaterials.presentation.materials.FileMaterialsScreen
 import dev.meloda.fast.chatmaterials.presentation.materials.LinkMaterialsScreen
 import dev.meloda.fast.chatmaterials.presentation.materials.PhotoMaterialsScreen
 import dev.meloda.fast.chatmaterials.presentation.materials.VideoMaterialsScreen
+import dev.meloda.fast.model.api.domain.VkFileDomain
 import dev.meloda.fast.ui.R
 import dev.meloda.fast.ui.theme.LocalHazeState
 import kotlinx.coroutines.launch
@@ -59,7 +60,7 @@ import org.koin.core.qualifier.named
 @Composable
 fun ChatMaterialsRoute(
     onBack: () -> Unit,
-    onPhotoClicked: (url: String) -> Unit,
+    onPhotoClicked: (urls: List<String>, index: Int) -> Unit,
     onNavigateToChat: (peerId: Long) -> Unit,
     viewModel: ContactViewModel = koinViewModel()
 ) {
@@ -70,6 +71,7 @@ fun ChatMaterialsRoute(
         contactState = contactState,
         onBack = onBack,
         onPhotoClicked = onPhotoClicked,
+        onFileClicked = viewModel::onFileClicked,
         onMuteClicked = viewModel::onMuteClicked,
         onBlacklistClicked = viewModel::onBlacklistClicked,
         onChatClicked = {
@@ -86,7 +88,8 @@ fun ChatMaterialsRoute(
 fun ChatMaterialsScreen(
     contactState: ContactScreenState,
     onBack: () -> Unit = {},
-    onPhotoClicked: (url: String) -> Unit = {},
+    onPhotoClicked: (urls: List<String>, index: Int) -> Unit = { _, _ -> },
+    onFileClicked: (VkFileDomain) -> Unit = {},
     onMuteClicked: () -> Unit = {},
     onBlacklistClicked: () -> Unit = {},
     onChatClicked: () -> Unit = {}
@@ -168,7 +171,7 @@ fun ChatMaterialsScreen(
                 onChatClicked = onChatClicked,
                 onMuteClicked = onMuteClicked,
                 onBlacklistClicked = onBlacklistClicked,
-                onAvatarClicked = onPhotoClicked
+                onAvatarClicked = { url -> onPhotoClicked(listOf(url), 0) }
             )
 
             PrimaryScrollableTabRow(
@@ -274,7 +277,8 @@ fun ChatMaterialsScreen(
                                 onSessionExpiredLogOutButtonClicked = { },
                                 setCanScrollBackward = { scrolledPages[index] = it },
                                 canPaginate = canPaginate,
-                                onPaginationConditionsMet = viewModel::onPaginationConditionsMet
+                                onPaginationConditionsMet = viewModel::onPaginationConditionsMet,
+                                onFileClicked = onFileClicked
                             )
                         }
 

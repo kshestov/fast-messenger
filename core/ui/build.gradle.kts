@@ -23,6 +23,9 @@ dependencies {
 
     implementation(libs.bundles.nanokt)
 
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.ui)
+
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlin.serialization)
     implementation(libs.koin.androidx.compose.navigation)

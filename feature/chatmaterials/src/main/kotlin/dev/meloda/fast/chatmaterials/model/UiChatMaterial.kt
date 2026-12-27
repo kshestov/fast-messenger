@@ -1,5 +1,8 @@
 package dev.meloda.fast.chatmaterials.model
 
+import dev.meloda.fast.model.api.domain.VkFileDomain
+import dev.meloda.fast.model.api.domain.VkVideoDomain
+
 sealed class UiChatMaterial(
     open val cmId: Long
 ) {
@@ -16,7 +19,8 @@ sealed class UiChatMaterial(
         val previewUrl: String?,
         val title: String,
         val views: Int,
-        val duration: String
+        val duration: String,
+        val video: VkVideoDomain
     ) : UiChatMaterial(cmId)
 
     data class Audio(
@@ -32,7 +36,8 @@ sealed class UiChatMaterial(
         val previewUrl: String?,
         val title: String,
         val size: String,
-        val extension: String
+        val extension: String,
+        val file: VkFileDomain
     ) : UiChatMaterial(cmId)
 
     data class Link(

@@ -18,6 +18,7 @@ import dev.meloda.fast.data.VkMemoryCache
 import dev.meloda.fast.data.processState
 import dev.meloda.fast.datastore.AppSettings
 import dev.meloda.fast.domain.AccountUseCase
+import dev.meloda.fast.domain.DocumentOpener
 import dev.meloda.fast.domain.LoadConvosByIdUseCase
 import dev.meloda.fast.domain.LoadUserByIdUseCase
 import dev.meloda.fast.domain.LongPollEventsHandler
@@ -26,12 +27,14 @@ import dev.meloda.fast.domain.util.extractTitle
 import dev.meloda.fast.domain.util.formatStatus
 import dev.meloda.fast.model.LongPollParsedEvent
 import dev.meloda.fast.model.api.domain.VkConvo
+import dev.meloda.fast.model.api.domain.VkFileDomain
 import dev.meloda.fast.model.api.domain.VkUser
 import dev.meloda.fast.model.api.domain.photo
 import dev.meloda.fast.ui.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 class ContactViewModel(
     private val loadConvosByIdUseCase: LoadConvosByIdUseCase,
@@ -40,6 +43,7 @@ class ContactViewModel(
     private val resourceProvider: ResourceProvider,
     private val applicationContext: Context,
     private val eventsHandler: LongPollEventsHandler,
+    private val documentOpener: DocumentOpener,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -63,6 +67,10 @@ class ContactViewModel(
         }
         loadConvo()
         if (peerId in 1..<CHAT_PEER_ID_START) loadUser()
+    }
+
+    fun onFileClicked(file: VkFileDomain) {
+        viewModelScope.launch { documentOpener.open(file) }
     }
 
     fun onMuteClicked() {

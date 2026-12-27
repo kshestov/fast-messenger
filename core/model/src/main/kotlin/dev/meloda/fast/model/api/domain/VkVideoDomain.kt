@@ -22,6 +22,10 @@ data class VkVideoDomain(
 
     override val type: AttachmentType = AttachmentType.VIDEO
 
+    /** The page on VK, for external videos (YouTube and so on) that come without files. */
+    val pageUrl: String
+        get() = "https://vkvideo.ru/video${ownerId}_$id" + accessKey?.let { "?list=$it" }.orEmpty()
+
     fun imageForWidth(width: Int): VideoImage? {
         return images.find { it.width == width }
     }

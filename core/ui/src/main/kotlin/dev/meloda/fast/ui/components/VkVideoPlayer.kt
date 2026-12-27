@@ -1,4 +1,4 @@
-package dev.meloda.fast.messageshistory.presentation.attachments
+package dev.meloda.fast.ui.components
 
 import android.content.Context
 import androidx.annotation.OptIn
@@ -17,7 +17,7 @@ private const val VIDEO_USER_AGENT = "FastMessenger"
 
 /** An ExoPlayer that VK's video CDN agrees to serve. */
 @OptIn(UnstableApi::class)
-internal fun buildVkExoPlayer(context: Context): ExoPlayer {
+fun buildVkExoPlayer(context: Context): ExoPlayer {
     val dataSourceFactory = DefaultDataSource.Factory(
         context,
         DefaultHttpDataSource.Factory().setUserAgent(VIDEO_USER_AGENT)
@@ -31,7 +31,7 @@ internal fun buildVkExoPlayer(context: Context): ExoPlayer {
  * Starts [url] and, if it fails, tries [failoverUrl] once: the main host rejects requests
  * from an IP other than the one that called the API. [onFailed] runs when both fail.
  */
-internal fun ExoPlayer.playVkVideo(url: String, failoverUrl: String?, onFailed: () -> Unit) {
+fun ExoPlayer.playVkVideo(url: String, failoverUrl: String?, onFailed: () -> Unit) {
     var isOnFailover = false
     addListener(object : Player.Listener {
         override fun onPlayerError(error: PlaybackException) {

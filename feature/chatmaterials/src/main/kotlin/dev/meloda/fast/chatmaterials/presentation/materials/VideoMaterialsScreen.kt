@@ -2,6 +2,7 @@ package dev.meloda.fast.chatmaterials.presentation.materials
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,6 +31,8 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -52,7 +55,10 @@ import dev.chrisbanes.haze.hazeSource
 import dev.meloda.fast.chatmaterials.model.ChatMaterialsScreenState
 import dev.meloda.fast.chatmaterials.model.UiChatMaterial
 import dev.meloda.fast.model.BaseError
+import dev.meloda.fast.model.api.domain.VkVideoDomain
 import dev.meloda.fast.ui.R
+import dev.meloda.fast.ui.components.ExternalLinks
+import dev.meloda.fast.ui.components.VideoPlayerDialog
 import dev.meloda.fast.ui.basic.ContentAlpha
 import dev.meloda.fast.ui.basic.LocalContentAlpha
 import dev.meloda.fast.ui.components.FullScreenContainedLoader
@@ -76,6 +82,16 @@ fun VideoMaterialsScreen(
     setCanScrollBackward: (Boolean) -> Unit,
     onPaginationConditionsMet: () -> Unit
 ) {
+    var videoToPlay by remember { mutableStateOf<VkVideoDomain?>(null) }
+
+    videoToPlay?.let { video ->
+        VideoPlayerDialog(
+            video = video,
+            videos = screenState.materials.map { (it as UiChatMaterial.Video).video },
+            onDismiss = { videoToPlay = null }
+        )
+    }
+
     val coroutineScope = rememberCoroutineScope()
     val hazeState = LocalHazeState.current
     val currentTheme = LocalThemeConfig.current
@@ -149,6 +165,11 @@ fun VideoMaterialsScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .clickable {
+                                    // External videos come without files: open them on VK
+                                    if (item.video.videoUrl != null) videoToPlay = item.video
+                                    else ExternalLinks.open(item.video.pageUrl)
+                                }
                                 .heightIn(min = 72.dp)
                                 .padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically

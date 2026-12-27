@@ -52,6 +52,8 @@ import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import coil.compose.AsyncImage
 import dev.meloda.fast.model.api.domain.VkVideoMessageDomain
 import dev.meloda.fast.ui.R
+import dev.meloda.fast.ui.components.buildVkExoPlayer
+import dev.meloda.fast.ui.components.playVkVideo
 import dev.meloda.fast.ui.theme.LocalThemeConfig
 import kotlinx.coroutines.delay
 import androidx.compose.ui.unit.sp

@@ -3,8 +3,6 @@ package dev.meloda.fast.messageshistory
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
-import android.webkit.MimeTypeMap
 import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -27,7 +25,6 @@ import androidx.lifecycle.viewModelScope
 import coil.imageLoader
 import coil.request.ImageRequest
 import com.conena.nanokt.collections.indexOfFirstOrNull
-import dev.meloda.fast.common.CacheBudget
 import dev.meloda.fast.common.LongPollController
 import dev.meloda.fast.common.VkConstants
 import dev.meloda.fast.common.share.AttachmentKind
@@ -45,6 +42,7 @@ import dev.meloda.fast.data.processState
 import dev.meloda.fast.datastore.AppSettings
 import dev.meloda.fast.datastore.UserSettings
 import dev.meloda.fast.domain.ConvoUseCase
+import dev.meloda.fast.domain.DocumentOpener
 import dev.meloda.fast.domain.ForwardInbox
 import dev.meloda.fast.domain.GetMessageReadPeersUseCase
 import dev.meloda.fast.domain.LoadConvosByIdUseCase
@@ -113,6 +111,7 @@ class MessagesHistoryViewModelImpl(
     private val loadConvosByIdUseCase: LoadConvosByIdUseCase,
     private val getMessageReadPeersUseCase: GetMessageReadPeersUseCase,
     private val uploadAttachmentUseCase: UploadAttachmentUseCase,
+    private val documentOpener: DocumentOpener,
     private val eventsHandler: LongPollEventsHandler,
     longPollController: LongPollController,
     savedStateHandle: SavedStateHandle
@@ -148,8 +147,6 @@ class MessagesHistoryViewModelImpl(
     private var replyToCmId: Long? = null
 
     private var editMessage: VkMessage? = null
-
-    private val downloadingFileIds = mutableSetOf<Long>()
 
     private var isScreenVisible = false
     private var lastMarkedReadId = 0L
@@ -411,98 +408,7 @@ class MessagesHistoryViewModelImpl(
     }
 
     override fun onFileClicked(file: VkFileDomain) {
-        if (!downloadingFileIds.add(file.id)) return
-
-        viewModelScope.launch {
-            val local = try {
-                withContext(Dispatchers.IO) { downloadDocument(file) }
-            } catch (_: Exception) {
-                null
-            } finally {
-                downloadingFileIds.remove(file.id)
-            }
-
-            if (local == null) {
-                Toast.makeText(
-                    applicationContext,
-                    R.string.file_download_failed,
-                    Toast.LENGTH_SHORT
-                ).show()
-                return@launch
-            }
-
-            openDocument(local, file)
-        }
-    }
-
-    /**
-     * Downloads the document into the cache once and reuses it on the next tap.
-     * VK document URLs redirect to the storage server and need no token.
-     */
-    private fun downloadDocument(file: VkFileDomain): File {
-        val directory = File(applicationContext.cacheDir, "documents").apply { mkdirs() }
-        val safeTitle = file.title.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(100)
-        val name = if (safeTitle.endsWith(".${file.ext}", ignoreCase = true)) safeTitle
-        else "$safeTitle.${file.ext}"
-        val target = File(directory, "${file.ownerId}_${file.id}_$name")
-
-        if (target.exists() && target.length() > 0 &&
-            (file.size <= 0 || target.length() == file.size.toLong())
-        ) {
-            // Opened again: the cache limit removes the oldest documents first.
-            target.setLastModified(System.currentTimeMillis())
-            return target
-        }
-
-        // Called on the IO dispatcher: the toast has to be made on the main thread.
-        viewModelScope.launch {
-            Toast.makeText(applicationContext, R.string.file_downloading, Toast.LENGTH_SHORT).show()
-        }
-
-        val partial = File(directory, "${target.name}.part")
-        val connection = java.net.URL(file.url).openConnection() as java.net.HttpURLConnection
-        try {
-            connection.instanceFollowRedirects = true
-            connection.connectTimeout = 20_000
-            connection.readTimeout = 30_000
-            if (connection.responseCode !in 200..299) error("HTTP ${connection.responseCode}")
-            connection.inputStream.use { input ->
-                FileOutputStream(partial).use { output -> input.copyTo(output) }
-            }
-        } finally {
-            connection.disconnect()
-        }
-
-        if (!partial.renameTo(target)) error("Cannot save ${target.name}")
-        CacheBudget.trim(applicationContext)
-        return target
-    }
-
-    private fun openDocument(local: File, file: VkFileDomain) {
-        val uri = FileProvider.getUriForFile(
-            applicationContext,
-            "${applicationContext.packageName}.provider",
-            local
-        )
-        val mimeType = MimeTypeMap.getSingleton()
-            .getMimeTypeFromExtension(file.ext.lowercase())
-            ?: "application/octet-stream"
-
-        val view = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, mimeType)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        val chooser = Intent.createChooser(view, file.title)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-        try {
-            applicationContext.startActivity(chooser)
-        } catch (_: Exception) {
-            Toast.makeText(
-                applicationContext,
-                R.string.file_no_app_to_open,
-                Toast.LENGTH_SHORT
-            ).show()
-        }
+        viewModelScope.launch { documentOpener.open(file) }
     }
 
     override fun onScreenVisibilityChanged(isVisible: Boolean) {

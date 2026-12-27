@@ -1,6 +1,7 @@
 package dev.meloda.fast.messageshistory.presentation
 
 import dev.meloda.fast.ui.components.ExternalLinks
+import dev.meloda.fast.ui.components.VideoPlayerDialog
 import dev.meloda.fast.model.api.domain.VkVideoDomain
 import dev.meloda.fast.model.api.domain.VkWallDomain
 import dev.meloda.fast.model.api.domain.VkGeoDomain
@@ -84,13 +85,15 @@ fun MessagesList(
 
     val scope = rememberCoroutineScope()
 
-    var videoToPlay by remember { mutableStateOf<VkVideoDomain?>(null) }
+    /** The tapped video and the ones next to it. */
+    var videoToPlay by remember {
+        mutableStateOf<Pair<VkVideoDomain, List<VkVideoDomain>>?>(null)
+    }
 
-    videoToPlay?.let { video ->
-        val url = video.videoUrl ?: return@let
+    videoToPlay?.let { (video, videos) ->
         VideoPlayerDialog(
-            url = url,
-            failoverUrl = video.failoverVideoUrl,
+            video = video,
+            videos = videos,
             onDismiss = { videoToPlay = null }
         )
     }
@@ -101,13 +104,7 @@ fun MessagesList(
         } else {
             when (attachment) {
                 is VkPhotoDomain -> {
-                    // The photos around the tapped one: of the message or of a forwarded one.
-                    // A photo inside a post opens alone.
-                    val group = (listOf(message.attachments?.values.orEmpty()) +
-                            message.forwards?.values.orEmpty().flatMap { it.attachmentGroups() })
-                        .firstOrNull { attachment in it }
-                        ?: listOf(attachment)
-                    val photos = group
+                    val photos = message.attachmentsAround(attachment)
                         .filterIsInstance<VkPhotoDomain>()
                         .mapNotNull { photo -> photo.getMaxSize()?.url }
 
@@ -128,13 +125,11 @@ fun MessagesList(
 
                 is VkVideoDomain -> {
                     if (attachment.videoUrl != null) {
-                        videoToPlay = attachment
+                        videoToPlay = attachment to message.attachmentsAround(attachment)
+                            .filterIsInstance<VkVideoDomain>()
                     } else {
                         // External videos (YouTube and so on) come without files: open them on VK
-                        val key = attachment.accessKey?.let { "?list=$it" }.orEmpty()
-                        ExternalLinks.open(
-                            "https://vkvideo.ru/video${attachment.ownerId}_${attachment.id}$key"
-                        )
+                        ExternalLinks.open(attachment.pageUrl)
                     }
                 }
 
@@ -413,3 +408,20 @@ fun MessagesList(
         }
     }
 }
+
+/**
+ * What the tapped [attachment] was sent with: the attachments of the message, of a forwarded
+ * one or of a post inside them.
+ */
+private fun MessageUiItem.Message.attachmentsAround(attachment: VkAttachment): List<VkAttachment> =
+    (listOf(attachments?.values.orEmpty()) +
+            forwards?.values.orEmpty().flatMap { it.attachmentGroups() })
+        .flatMap { it.withPostGroups() }
+        .firstOrNull { attachment in it }
+        ?: listOf(attachment)
+
+/** These attachments and, separately, the ones of every wall post among them. */
+private fun List<VkAttachment>.withPostGroups(): List<List<VkAttachment>> =
+    listOf(this) + filterIsInstance<VkWallDomain>().flatMap { post ->
+        generateSequence(post) { it.repost }.flatMap { it.attachments.withPostGroups() }
+    }

@@ -1,6 +1,7 @@
 package dev.meloda.fast.domain.di
 
 import dev.meloda.fast.data.di.dataModule
+import dev.meloda.fast.domain.DocumentOpener
 import dev.meloda.fast.domain.AccountUseCase
 import dev.meloda.fast.domain.AccountUseCaseImpl
 import dev.meloda.fast.domain.GetCurrentAccountUseCase
@@ -20,6 +21,7 @@ import org.koin.dsl.module
 val domainModule = module {
     includes(dataModule)
 
+    singleOf(::DocumentOpener)
     singleOf(::GetLocalUserByIdUseCase)
     singleOf(::GetLocalUsersByIdsUseCase)
     singleOf(::LoadUserByIdUseCase)

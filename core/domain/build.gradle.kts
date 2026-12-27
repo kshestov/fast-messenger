@@ -15,6 +15,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.koin.core)
     implementation(libs.eithernet)
+    implementation(libs.core.ktx)
 
     implementation(libs.bundles.nanokt)
 

@@ -2,6 +2,7 @@ package dev.meloda.fast.chatmaterials.presentation.materials
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -59,6 +60,7 @@ import dev.chrisbanes.haze.hazeSource
 import dev.meloda.fast.chatmaterials.model.ChatMaterialsScreenState
 import dev.meloda.fast.chatmaterials.model.UiChatMaterial
 import dev.meloda.fast.model.BaseError
+import dev.meloda.fast.model.api.domain.VkFileDomain
 import dev.meloda.fast.ui.R
 import dev.meloda.fast.ui.basic.ContentAlpha
 import dev.meloda.fast.ui.basic.LocalContentAlpha
@@ -81,7 +83,8 @@ fun FileMaterialsScreen(
     onRefresh: () -> Unit,
     onSessionExpiredLogOutButtonClicked: () -> Unit,
     setCanScrollBackward: (Boolean) -> Unit,
-    onPaginationConditionsMet: () -> Unit
+    onPaginationConditionsMet: () -> Unit,
+    onFileClicked: (VkFileDomain) -> Unit
 ) {
     val coroutineScope = rememberCoroutineScope()
     val hazeState = LocalHazeState.current
@@ -156,6 +159,7 @@ fun FileMaterialsScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .clickable { onFileClicked(item.file) }
                                 .heightIn(min = 64.dp)
                                 .padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically

@@ -51,7 +51,8 @@ fun VkAttachmentHistoryMessage.asPresentation(): UiChatMaterial? =
                 previewUrl = attachment.images.maxByOrNull(VkVideoDomain.VideoImage::width)?.url.orEmpty(),
                 title = attachment.title,
                 views = attachment.views,
-                duration = formattedDuration
+                duration = formattedDuration,
+                video = attachment
             )
         }
 
@@ -116,7 +117,8 @@ fun VkAttachmentHistoryMessage.asPresentation(): UiChatMaterial? =
                 title = attachment.title,
                 previewUrl = previewUrl,
                 size = AndroidUtils.bytesToHumanReadableSize(attachment.size.toDouble()),
-                extension = attachment.ext.take(4)
+                extension = attachment.ext.take(4),
+                file = attachment
             )
         }
 

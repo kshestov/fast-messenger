@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -43,6 +43,7 @@ import coil.compose.AsyncImage
 import dev.chrisbanes.haze.hazeSource
 import dev.meloda.fast.chatmaterials.model.ChatMaterialsScreenState
 import dev.meloda.fast.chatmaterials.model.UiChatMaterial
+import dev.meloda.fast.chatmaterials.util.around
 import dev.meloda.fast.model.BaseError
 import dev.meloda.fast.ui.R
 import dev.meloda.fast.ui.components.FullScreenContainedLoader
@@ -64,7 +65,7 @@ fun PhotoMaterialsScreen(
     onRefresh: () -> Unit,
     onSessionExpiredLogOutButtonClicked: () -> Unit,
     setCanScrollBackward: (Boolean) -> Unit,
-    onPhotoClicked: (String) -> Unit,
+    onPhotoClicked: (urls: List<String>, index: Int) -> Unit,
     onPaginationConditionsMet: () -> Unit
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -136,7 +137,7 @@ fun PhotoMaterialsScreen(
                     item(span = { GridItemSpan(3) }) {
                         Spacer(modifier = Modifier.height(padding.calculateTopPadding()))
                     }
-                    items(items = screenState.materials) { item ->
+                    itemsIndexed(items = screenState.materials) { index, item ->
                         item as UiChatMaterial.Photo
                         AsyncImage(
                             model = item.previewUrl,
@@ -147,7 +148,10 @@ fun PhotoMaterialsScreen(
                                 .aspectRatio(1f)
                                 .clickable(
                                     onClick = {
-                                        onPhotoClicked(item.fullUrl)
+                                        val urls = screenState.materials
+                                            .map { (it as UiChatMaterial.Photo).fullUrl }
+                                        val (around, position) = urls.around(index)
+                                        onPhotoClicked(around, position)
                                     }
                                 )
                         )
