@@ -10,6 +10,12 @@ interface AccountRepository {
         voip: Boolean = false
     ): ApiResult<Int, RestApiErrorDomain>
 
+    /** Puts the user in the blacklist or takes them out of it. */
+    suspend fun setBlacklisted(
+        userId: Long,
+        isBlacklisted: Boolean
+    ): ApiResult<Int, RestApiErrorDomain>
+
     /** Turns the notifications of one chat off for good or back on. */
     suspend fun setMuted(
         peerId: Long,

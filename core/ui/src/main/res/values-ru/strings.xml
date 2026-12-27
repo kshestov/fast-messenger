@@ -265,6 +265,13 @@
     <string name="contact_members">Участников: %1$d</string>
     <string name="contact_mute_failed">Не удалось изменить уведомления</string>
     <string name="chat_muted">Уведомления выключены</string>
+    <string name="contact_blacklisted">В чёрном списке</string>
+    <string name="contact_blacklist_add">Заблокировать</string>
+    <string name="contact_blacklist_remove">Разблокировать</string>
+    <string name="contact_blacklist_confirm_title">Заблокировать?</string>
+    <string name="contact_blacklist_confirm_text">Этот человек не сможет тебе писать. Вернуть всё можно здесь же.</string>
+    <string name="contact_blacklist_confirm">Заблокировать</string>
+    <string name="contact_blacklist_failed">Не удалось изменить блокировку</string>
 
     <string name="pin_message_title">Закрепить сообщение</string>
     <string name="pin_message_text">Вы уверены, что хотите закрепить это сообщение? Это изменение увидят все участники чата.</string>

@@ -54,6 +54,7 @@ class ContactViewModel(
     private var convo: VkConvo? = VkMemoryCache.getConvo(peerId)
     private var user: VkUser? = VkMemoryCache.getUser(peerId)
     private var isMuteRequested = false
+    private var isBlacklistRequested = false
 
     init {
         syncState()
@@ -92,6 +93,32 @@ class ContactViewModel(
             }
     }
 
+    /** Unlike the mute button, waits for the answer: a wrong mark here would mislead. */
+    fun onBlacklistClicked() {
+        val isBlacklisted = !(_screenState.value.isBlacklisted ?: return)
+        if (isBlacklistRequested) return
+        isBlacklistRequested = true
+
+        accountUseCase.setBlacklisted(userId = peerId, isBlacklisted = isBlacklisted)
+            .listenValue(viewModelScope) { state ->
+                state.processState(
+                    any = { isBlacklistRequested = false },
+                    error = {
+                        Toast.makeText(
+                            applicationContext,
+                            R.string.contact_blacklist_failed,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    },
+                    success = {
+                        user = user?.copy(isBlacklisted = isBlacklisted)
+                            ?.also { VkMemoryCache[it.id] = it }
+                        syncState()
+                    }
+                )
+            }
+    }
+
     private fun setMuted(isMuted: Boolean) {
         convo = convo?.copy(isMuted = isMuted)
         syncState()
@@ -117,7 +144,7 @@ class ContactViewModel(
     private fun loadUser() {
         loadUserByIdUseCase(
             userId = peerId,
-            fields = "${VkConstants.USER_FIELDS},contacts"
+            fields = "${VkConstants.USER_FIELDS},contacts,blacklisted_by_me"
         ).listenValue(viewModelScope) { state ->
             state.processState(
                 error = {},
@@ -135,6 +162,8 @@ class ContactViewModel(
         val group = convo?.group
         val isSelf = peerId == UserConfig.userId
 
+        val isBlacklisted = if (isSelf) null else user?.isBlacklisted
+
         // Someone the user has never written to may have no chat yet
         val source = convo?.copy(user = user)
 
@@ -150,19 +179,21 @@ class ContactViewModel(
                 screenName = (user?.screenName ?: group?.screenName)?.takeIf { it.isNotBlank() },
                 status = when {
                     isSelf -> null
+                    isBlacklisted == true -> resources.getString(R.string.contact_blacklisted)
                     user != null -> user.formatStatus(resources)
                     else -> (convo?.membersCount ?: group?.membersCount)?.let { count ->
                         resources.getString(R.string.contact_members, count)
                     }
                 },
-                isOnline = !isSelf && user?.onlineStatus?.isOnline() == true,
+                isOnline = !isSelf && isBlacklisted != true && user?.onlineStatus?.isOnline() == true,
                 phone = user?.mobilePhone?.trim()?.takeIf { dialablePhone(it) != null },
                 profileUrl = when {
                     peerId >= CHAT_PEER_ID_START -> null
                     peerId > 0 -> "https://vk.com/id$peerId"
                     else -> "https://vk.com/club${-peerId}"
                 },
-                isMuted = if (isSelf) null else convo?.isMuted
+                isMuted = if (isSelf) null else convo?.isMuted,
+                isBlacklisted = isBlacklisted
             )
         }
     }

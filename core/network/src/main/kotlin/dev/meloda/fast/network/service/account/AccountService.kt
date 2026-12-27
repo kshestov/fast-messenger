@@ -17,6 +17,18 @@ interface AccountService {
     ): ApiResult<ApiResponse<Int>, RestApiError>
 
     @FormUrlEncoded
+    @POST(AccountUrls.BAN)
+    suspend fun ban(
+        @FieldMap params: Map<String, String>
+    ): ApiResult<ApiResponse<Int>, RestApiError>
+
+    @FormUrlEncoded
+    @POST(AccountUrls.UNBAN)
+    suspend fun unban(
+        @FieldMap params: Map<String, String>
+    ): ApiResult<ApiResponse<Int>, RestApiError>
+
+    @FormUrlEncoded
     @POST(AccountUrls.SET_SILENCE_MODE)
     suspend fun setSilenceMode(
         @FieldMap params: Map<String, String>

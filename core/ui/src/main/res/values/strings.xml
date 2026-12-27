@@ -282,6 +282,13 @@
     <string name="contact_members">Members: %1$d</string>
     <string name="contact_mute_failed">Could not change the notifications</string>
     <string name="chat_muted">Notifications are off</string>
+    <string name="contact_blacklisted">In the blacklist</string>
+    <string name="contact_blacklist_add">Block</string>
+    <string name="contact_blacklist_remove">Unblock</string>
+    <string name="contact_blacklist_confirm_title">Block this person?</string>
+    <string name="contact_blacklist_confirm_text">This person will not be able to message you. You can undo it here.</string>
+    <string name="contact_blacklist_confirm">Block</string>
+    <string name="contact_blacklist_failed">Could not change the block</string>
 
     <string name="pin_message_title">Pin message</string>
     <string name="pin_message_text">Are you sure you want to pin this message? All chat members will see this change.</string>

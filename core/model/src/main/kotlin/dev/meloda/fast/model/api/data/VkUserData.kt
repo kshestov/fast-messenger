@@ -23,7 +23,8 @@ data class VkUserData(
     @Json(name = "last_seen") val lastSeen: LastSeen?,
     @Json(name = "screen_name") val screenName: String,
     @Json(name = "bdate") val birthday: String?,
-    @Json(name = "mobile_phone") val mobilePhone: String? = null
+    @Json(name = "mobile_phone") val mobilePhone: String? = null,
+    @Json(name = "blacklisted_by_me") val blacklistedByMe: Int? = null
     //...other fields
 ) {
 
@@ -63,7 +64,8 @@ data class VkUserData(
         birthday = birthday,
         sex = sex,
         screenName = screenName,
-        mobilePhone = mobilePhone
+        mobilePhone = mobilePhone,
+        isBlacklisted = blacklistedByMe?.let { it == 1 }
     )
 }
 

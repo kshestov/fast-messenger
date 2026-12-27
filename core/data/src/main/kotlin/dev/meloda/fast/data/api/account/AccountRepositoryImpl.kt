@@ -26,6 +26,16 @@ class AccountRepositoryImpl(
         ).mapApiDefault()
     }
 
+    override suspend fun setBlacklisted(
+        userId: Long,
+        isBlacklisted: Boolean
+    ): ApiResult<Int, RestApiErrorDomain> = withContext(Dispatchers.IO) {
+        val params = mapOf("owner_id" to userId.toString())
+
+        val result = if (isBlacklisted) service.ban(params) else service.unban(params)
+        result.mapApiDefault()
+    }
+
     override suspend fun setMuted(
         peerId: Long,
         isMuted: Boolean

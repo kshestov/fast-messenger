@@ -20,6 +20,13 @@ class AccountUseCaseImpl(
         emit(newState)
     }
 
+    override fun setBlacklisted(userId: Long, isBlacklisted: Boolean): Flow<State<Int>> = flow {
+        emit(State.Loading)
+        emit(
+            repository.setBlacklisted(userId = userId, isBlacklisted = isBlacklisted).mapToState()
+        )
+    }
+
     override fun setMuted(peerId: Long, isMuted: Boolean): Flow<State<Int>> = flow {
         emit(State.Loading)
         emit(repository.setMuted(peerId = peerId, isMuted = isMuted).mapToState())

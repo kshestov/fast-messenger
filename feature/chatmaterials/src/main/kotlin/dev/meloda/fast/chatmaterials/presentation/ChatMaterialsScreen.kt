@@ -71,6 +71,7 @@ fun ChatMaterialsRoute(
         onBack = onBack,
         onPhotoClicked = onPhotoClicked,
         onMuteClicked = viewModel::onMuteClicked,
+        onBlacklistClicked = viewModel::onBlacklistClicked,
         onChatClicked = {
             // A second tap during the transition must not open the chat twice
             if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
@@ -87,6 +88,7 @@ fun ChatMaterialsScreen(
     onBack: () -> Unit = {},
     onPhotoClicked: (url: String) -> Unit = {},
     onMuteClicked: () -> Unit = {},
+    onBlacklistClicked: () -> Unit = {},
     onChatClicked: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
@@ -165,6 +167,7 @@ fun ChatMaterialsScreen(
                 state = contactState,
                 onChatClicked = onChatClicked,
                 onMuteClicked = onMuteClicked,
+                onBlacklistClicked = onBlacklistClicked,
                 onAvatarClicked = onPhotoClicked
             )
 

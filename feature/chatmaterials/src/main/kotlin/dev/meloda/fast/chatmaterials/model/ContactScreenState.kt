@@ -18,5 +18,7 @@ data class ContactScreenState(
     val profileUrl: String? = null,
     /** Null until it is known. */
     val isMuted: Boolean? = null,
+    /** Null until it is known and for anyone but other users. */
+    val isBlacklisted: Boolean? = null,
     val isChatButtonVisible: Boolean = false
 )

@@ -20,6 +20,8 @@ data class VkUser(
     val screenName: String? = null,
     /** Comes only when asked for with the "contacts" field, and may be any text. */
     val mobilePhone: String? = null,
+    /** In the blacklist of the current user. Null when the field was not asked for. */
+    val isBlacklisted: Boolean? = null,
 ) {
     override fun toString() = fullName
 
