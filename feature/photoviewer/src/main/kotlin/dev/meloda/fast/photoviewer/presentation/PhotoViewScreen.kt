@@ -45,7 +45,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -55,7 +54,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil.compose.AsyncImage
 import dev.meloda.fast.photoviewer.PhotoViewViewModel
 import dev.meloda.fast.photoviewer.model.PhotoViewArguments
 import dev.meloda.fast.photoviewer.model.PhotoViewEffect
@@ -103,7 +101,9 @@ fun PhotoViewDialog(
 
             PhotoViewScreen(
                 handleIntent = viewModel::handleIntent,
-                screenState = screenState
+                screenState = screenState,
+                initialPage = arguments.selectedIndex ?: 0,
+                pageCount = arguments.imageUrls.size
             )
         }
     }
@@ -112,11 +112,14 @@ fun PhotoViewDialog(
 @Composable
 private fun PhotoViewScreen(
     handleIntent: (PhotoViewIntent) -> Unit,
-    screenState: PhotoViewScreenState
+    screenState: PhotoViewScreenState,
+    /** Not taken from [screenState]: it is still empty or old when the pager is created. */
+    initialPage: Int,
+    pageCount: Int
 ) {
     val pagerState = rememberPagerState(
-        pageCount = { screenState.images.size },
-        initialPage = screenState.selectedPage
+        pageCount = { pageCount },
+        initialPage = initialPage.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
     )
 
     val windowInfo = LocalWindowInfo.current
@@ -318,8 +321,9 @@ private fun Pager(
         onVerticalDrag(offsetY.value)
     }
 
-    val imageModifier = Modifier
-        .fillMaxSize()
+    // Over the pager, not on its pages: a page gets the touches first and would
+    // take a slightly slanted swipe to the next photo for a vertical one.
+    val dismissModifier = Modifier
         .graphicsLayer {
             this.translationY = offsetY.value
         }
@@ -343,9 +347,11 @@ private fun Pager(
 
     HorizontalPager(
         state = pagerState,
-        modifier = modifier.fillMaxSize()
+        modifier = modifier
+            .fillMaxSize()
+            .then(dismissModifier)
     ) { page ->
-        val model = state.images[page].getImage()
+        val model = state.images.getOrNull(page)?.getImage() ?: return@HorizontalPager
 
         Column(
             modifier = Modifier
@@ -356,15 +362,12 @@ private fun Pager(
                 Image(
                     painter = model,
                     contentDescription = "Image",
-                    modifier = imageModifier
+                    modifier = Modifier.fillMaxSize()
                 )
             } else {
-                AsyncImage(
+                ZoomableImage(
                     model = model,
-                    contentDescription = "Image",
-                    modifier = imageModifier,
-                    placeholder = ColorPainter(Color.DarkGray),
-                    error = ColorPainter(Color.Red)
+                    isCurrentPage = page == pagerState.settledPage
                 )
             }
         }

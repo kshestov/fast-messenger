@@ -34,7 +34,6 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
-import java.net.URLDecoder
 import kotlin.coroutines.cancellation.CancellationException
 
 class PhotoViewViewModel(
@@ -56,7 +55,6 @@ class PhotoViewViewModel(
         screenState.setValue {
             PhotoViewScreenState(
                 images = arguments.imageUrls
-                    .map { URLDecoder.decode(it, "utf-8") }
                     .map(UiImage::Url)
                     .toImmutableList(),
                 selectedPage = arguments.selectedIndex?.takeIf { it != -1 } ?: 0,
