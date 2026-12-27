@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import dev.meloda.fast.chatmaterials.model.ChatMaterialsScreenState
 import dev.meloda.fast.chatmaterials.model.MaterialType
 import dev.meloda.fast.chatmaterials.navigation.ChatMaterials
+import dev.meloda.fast.chatmaterials.util.MaterialsCursor
 import dev.meloda.fast.chatmaterials.util.asPresentation
+import dev.meloda.fast.chatmaterials.util.withNextPage
 import dev.meloda.fast.common.extensions.listenValue
 import dev.meloda.fast.common.extensions.setValue
 import dev.meloda.fast.data.State
@@ -17,6 +19,7 @@ import dev.meloda.fast.domain.MessagesUseCase
 import dev.meloda.fast.model.BaseError
 import dev.meloda.fast.model.api.domain.VkAttachmentHistoryMessage
 import dev.meloda.fast.network.VkErrorCode
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -24,7 +27,6 @@ interface ChatMaterialsViewModel {
     val screenState: StateFlow<ChatMaterialsScreenState>
     val baseError: StateFlow<BaseError?>
     val imagesToPreload: StateFlow<List<String>>
-    val currentOffset: StateFlow<Int>
     val canPaginate: StateFlow<Boolean>
 
     fun onPaginationConditionsMet()
@@ -47,8 +49,11 @@ class ChatMaterialsViewModelImpl(
 
     override val baseError = MutableStateFlow<BaseError?>(null)
     override val imagesToPreload = MutableStateFlow<List<String>>(emptyList())
-    override val currentOffset = MutableStateFlow(0)
     override val canPaginate = MutableStateFlow(false)
+
+    private var history: List<VkAttachmentHistoryMessage> = emptyList()
+    private var cursor: MaterialsCursor? = null
+    private var loadingJob: Job? = null
 
     init {
         val arguments = ChatMaterials.from(savedStateHandle)
@@ -64,12 +69,12 @@ class ChatMaterialsViewModelImpl(
     }
 
     override fun onPaginationConditionsMet() {
-        currentOffset.setValue { old -> old + LOAD_COUNT }
-        loadChatMaterials()
+        if (loadingJob?.isActive == true) return
+        loadChatMaterials(cursor ?: return)
     }
 
     override fun onRefresh() {
-        loadChatMaterials(offset = 0)
+        loadChatMaterials()
     }
 
     override fun onErrorConsumed() {
@@ -78,61 +83,55 @@ class ChatMaterialsViewModelImpl(
 
     override fun onTypeChanged(newType: String) {
         screenState.setValue { old -> old.copy(attachmentType = newType) }
-        loadChatMaterials(0)
+        loadChatMaterials()
     }
 
-    private fun loadChatMaterials(offset: Int = currentOffset.value) {
-        if (screenState.value.cmId <= 0) {
+    /** Loads the page at [from], or the newest one again. */
+    private fun loadChatMaterials(from: MaterialsCursor? = null) {
+        val newestCmId = screenState.value.cmId
+        if (newestCmId <= 0) {
             findLastMessage()
             return
         }
 
-        messagesUseCase.getHistoryAttachments(
+        val start = from ?: MaterialsCursor(newestCmId)
+
+        loadingJob?.cancel()
+        loadingJob = messagesUseCase.getHistoryAttachments(
             peerId = screenState.value.peerId,
             count = LOAD_COUNT,
-            offset = offset,
+            offset = start.offset,
             attachmentTypes = listOf(materialType.toString()),
-            cmId = screenState.value.cmId
+            cmId = start.cmId
         ).listenValue(viewModelScope) { state ->
             state.processState(
-                error = ::handleError,
+                error = { error ->
+                    // What is already shown stays when the next page fails
+                    if (from == null) handleError(error)
+                },
                 success = { response ->
+                    baseError.setValue { null }
+
                     val itemsCountSufficient = response.size == LOAD_COUNT
                     canPaginate.setValue { itemsCountSufficient }
 
-                    val paginationExhausted = !itemsCountSufficient
-                            && screenState.value.materials.isNotEmpty()
+                    history = if (from == null) response else history.withNextPage(response)
+                    cursor = start.after(response)
 
-                    val loadedMaterials = response.mapNotNull(VkAttachmentHistoryMessage::asPresentation)
-
-                    val newState = screenState.value.copy(
-                        isPaginationExhausted = paginationExhausted,
-                        cmId = if (loadedMaterials.size + offset > 200) {
-                            currentOffset.setValue { 0 }
-                            loadedMaterials.lastOrNull()?.cmId ?: -1
-                        } else {
-                            screenState.value.cmId
-                        }
-                    )
-
-                    if (offset == 0) {
-                        screenState.setValue {
-                            newState.copy(materials = loadedMaterials)
-                        }
-                    } else {
-                        screenState.setValue {
-                            newState.copy(
-                                materials = newState.materials.plus(loadedMaterials)
-                            )
-                        }
+                    screenState.setValue { old ->
+                        old.copy(
+                            isPaginationExhausted = !itemsCountSufficient &&
+                                    old.materials.isNotEmpty(),
+                            materials = history.mapNotNull(VkAttachmentHistoryMessage::asPresentation)
+                        )
                     }
                 }
             )
 
             screenState.setValue { old ->
                 old.copy(
-                    isLoading = offset == 0 && state.isLoading(),
-                    isPaginating = offset > 0 && state.isLoading()
+                    isLoading = from == null && state.isLoading(),
+                    isPaginating = from != null && state.isLoading()
                 )
             }
         }
@@ -144,7 +143,7 @@ class ChatMaterialsViewModelImpl(
 
         VkMemoryCache.getConvo(peerId)?.lastCmId?.takeIf { it > 0 }?.let { cmId ->
             screenState.setValue { old -> old.copy(cmId = cmId) }
-            loadChatMaterials(offset = 0)
+            loadChatMaterials()
             return
         }
 
@@ -159,7 +158,7 @@ class ChatMaterialsViewModelImpl(
                     }
 
                     screenState.setValue { old -> old.copy(cmId = cmId) }
-                    loadChatMaterials(offset = 0)
+                    loadChatMaterials()
                 }
             )
         }
