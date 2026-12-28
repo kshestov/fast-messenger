@@ -47,8 +47,9 @@ enum class VkErrorCode(val code: Int) {
     ACCESS_TOKEN_EXPIRED(1117);
 
     companion object {
-        fun parse(code: Int): VkErrorCode = entries.firstOrNull { it.code == code }
-            ?: throw IllegalArgumentException("Unknown error with value: $code")
+        /** VK has many more codes than there are here, and the message explains them. */
+        fun parse(code: Int): VkErrorCode =
+            entries.firstOrNull { it.code == code } ?: UNKNOWN_ERROR
     }
 }
 
