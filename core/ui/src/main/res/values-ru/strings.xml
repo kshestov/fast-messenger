@@ -191,8 +191,6 @@
     <string name="title_archive">Архив</string>
     <string name="title_friends">Друзья</string>
     <string name="title_profile">Профиль</string>
-    <string name="title_friends_all">Все</string>
-    <string name="title_friends_online">В сети</string>
     <string name="no_items">Нет элементов</string>
     <string name="settings_account_title">Аккаунт</string>
     <string name="settings_account_logout_title">Выйти из аккаунта</string>
@@ -241,7 +239,6 @@
     <string name="warning_confirmation">Подтверждение</string>
     <string name="captcha_exit_warning">Вы уверены? Процесс ввода капчи будет отменён</string>
     <string name="validation_exit_warning">Вы уверены? Процесс ввода кода-подтверждения будет отменён</string>
-    <string name="no_online_friends">Никого в сети</string>
     <string name="try_again">Попробовать ещё раз</string>
     <string name="session_expired">Срок действия сессии истёк</string>
     <string name="title_create_chat">Создать чат</string>

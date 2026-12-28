@@ -190,8 +190,6 @@
     <string name="title_archive">Архів</string>
     <string name="title_friends">Друзі</string>
     <string name="title_profile">Профіль</string>
-    <string name="title_friends_all">Всі</string>
-    <string name="title_friends_online">В мережі</string>
     <string name="no_items">Немає елементів</string>
     <string name="settings_account_title">Обліковий запис</string>
     <string name="settings_account_logout_title">Вийти з облікового запису</string>
@@ -240,7 +238,6 @@
     <string name="warning_confirmation">Підтвердження</string>
     <string name="captcha_exit_warning">Ви впевнені? Процес введення капчі буде скасовано</string>
     <string name="validation_exit_warning">Ви впевнені? Процес введення коду підтвердження буде скасовано</string>
-    <string name="no_online_friends">Нікого в мережі</string>
     <string name="try_again">Спробувати ще раз</string>
     <string name="session_expired">Термін дії сесії закінчився</string>
     <string name="title_create_chat">Створити чат</string>

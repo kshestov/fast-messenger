@@ -22,7 +22,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import coil.imageLoader
 import coil.request.ImageRequest
 import dev.chrisbanes.haze.hazeSource
@@ -36,9 +39,11 @@ import dev.meloda.fast.ui.theme.LocalHazeState
 import dev.meloda.fast.ui.theme.LocalReselectedTab
 import dev.meloda.fast.ui.theme.LocalThemeConfig
 import dev.meloda.fast.common.ImmutableList
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,7 +52,6 @@ fun FriendsScreen(
     modifier: Modifier = Modifier,
     orderType: String,
     padding: PaddingValues,
-    tabIndex: Int,
     onPhotoClicked: (url: String) -> Unit = {},
     onMessageClicked: (userid: Long) -> Unit = {},
     setCanScrollBackward: (Boolean) -> Unit = {},
@@ -57,6 +61,17 @@ fun FriendsScreen(
 
     LaunchedEffect(orderType) {
         viewModel.onOrderTypeChanged(orderType)
+    }
+
+    // The view model outlives the screen, so the statuses are old when it opens again.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                viewModel.refreshStatuses()
+                delay(1.minutes)
+            }
+        }
     }
 
     val screenState by viewModel.screenState.collectAsStateWithLifecycle()
@@ -174,7 +189,6 @@ fun FriendsScreen(
 
                 if (screenState.friends.isEmpty()) {
                     NoItemsView(
-                        customText = if (tabIndex == 1) stringResource(R.string.no_online_friends) else null,
                         buttonText = stringResource(R.string.action_refresh),
                         onButtonClick = viewModel::onRefresh
                     )

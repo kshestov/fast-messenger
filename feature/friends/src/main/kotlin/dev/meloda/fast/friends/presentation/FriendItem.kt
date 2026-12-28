@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -90,19 +91,37 @@ fun FriendItem(
 
         Spacer(modifier = Modifier.width(14.dp))
 
-        Text(
-            text = friend.title,
-            minLines = 1,
-            maxLines = maxLines,
-            overflow = TextOverflow.Ellipsis,
-            // 16 dp semibold, like contact names in Telegram.
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontSize = 16.sp,
-                lineHeight = 20.sp,
-                fontWeight = FontWeight.SemiBold
-            ),
-            modifier = Modifier.weight(1f)
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = friend.title,
+                minLines = 1,
+                maxLines = maxLines,
+                overflow = TextOverflow.Ellipsis,
+                // 16 dp semibold, like contact names in Telegram.
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontSize = 16.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            )
+
+            friend.status?.let { status ->
+                Text(
+                    text = status,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 14.sp,
+                        lineHeight = 18.sp
+                    ),
+                    color = if (friend.onlineStatus.isOnline()) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.width(16.dp))
 

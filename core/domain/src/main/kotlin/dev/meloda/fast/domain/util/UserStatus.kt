@@ -4,6 +4,19 @@ import android.content.res.Resources
 import dev.meloda.fast.model.api.domain.VkUser
 import dev.meloda.fast.ui.R
 
+/** The same users with who is online and when they were last seen taken from [fresh]. */
+fun List<VkUser>.withStatusesFrom(fresh: List<VkUser>): List<VkUser> {
+    val freshById = fresh.associateBy(VkUser::id)
+    return map { user ->
+        val freshUser = freshById[user.id] ?: return@map user
+        user.copy(
+            onlineStatus = freshUser.onlineStatus,
+            lastSeen = freshUser.lastSeen,
+            lastSeenStatus = freshUser.lastSeenStatus
+        )
+    }
+}
+
 /**
  * Text under the chat title: "online", "last seen at 14:05",
  * "last seen yesterday at 14:05" or a rough "last seen recently"

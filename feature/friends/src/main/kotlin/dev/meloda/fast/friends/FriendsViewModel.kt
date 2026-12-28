@@ -1,5 +1,6 @@
 package dev.meloda.fast.friends
 
+import android.content.res.Resources
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.meloda.fast.common.extensions.listenValue
@@ -10,10 +11,13 @@ import dev.meloda.fast.datastore.UserSettings
 import dev.meloda.fast.domain.FriendsUseCase
 import dev.meloda.fast.domain.LoadUsersByIdsUseCase
 import dev.meloda.fast.domain.util.asPresentation
+import dev.meloda.fast.domain.util.formatStatus
+import dev.meloda.fast.domain.util.withStatusesFrom
 import dev.meloda.fast.friends.model.FriendsScreenState
 import dev.meloda.fast.model.BaseError
 import dev.meloda.fast.model.api.domain.VkUser
 import dev.meloda.fast.network.VkErrorCode
+import dev.meloda.fast.ui.model.vk.UiFriend
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -30,6 +34,9 @@ interface FriendsViewModel {
 
     fun onRefresh()
 
+    /** Updates who is online and when the loaded friends were last seen. */
+    fun refreshStatuses()
+
     fun onErrorConsumed()
 
     fun setScrollIndex(index: Int)
@@ -38,7 +45,12 @@ interface FriendsViewModel {
     fun onOrderTypeChanged(newOrderType: String)
 }
 
-abstract class BaseFriendsViewModelImpl : ViewModel(), FriendsViewModel {
+class FriendsViewModelImpl(
+    private val friendsUseCase: FriendsUseCase,
+    private val loadUsersByIdsUseCase: LoadUsersByIdsUseCase,
+    private val userSettings: UserSettings,
+    private val resources: Resources
+) : ViewModel(), FriendsViewModel {
 
     override val screenState = MutableStateFlow(FriendsScreenState.EMPTY)
 
@@ -47,7 +59,12 @@ abstract class BaseFriendsViewModelImpl : ViewModel(), FriendsViewModel {
     override val currentOffset = MutableStateFlow(0)
     override val canPaginate = MutableStateFlow(false)
 
-    protected val friends = MutableStateFlow<List<VkUser>>(emptyList())
+    private val friends = MutableStateFlow<List<VkUser>>(emptyList())
+
+    init {
+        userSettings.useContactNames.listenValue(viewModelScope) { showFriends() }
+        loadFriends()
+    }
 
     override fun onPaginationConditionsMet() {
         currentOffset.update { screenState.value.friends.size }
@@ -57,6 +74,21 @@ abstract class BaseFriendsViewModelImpl : ViewModel(), FriendsViewModel {
     override fun onRefresh() {
         onErrorConsumed()
         loadFriends(offset = 0)
+    }
+
+    override fun refreshStatuses() {
+        friends.value.map(VkUser::id).chunked(MAX_USERS_PER_REQUEST).forEach { userIds ->
+            loadUsersByIdsUseCase(userIds = userIds).listenValue(viewModelScope) { state ->
+                // The list stays usable with older statuses, so a failure is not shown.
+                state.processState(
+                    error = {},
+                    success = { users ->
+                        friends.update { old -> old.withStatusesFrom(users) }
+                        showFriends()
+                    }
+                )
+            }
+        }
     }
 
     override fun onErrorConsumed() {
@@ -77,9 +109,7 @@ abstract class BaseFriendsViewModelImpl : ViewModel(), FriendsViewModel {
         loadFriends(offset = 0)
     }
 
-    abstract fun loadFriends(offset: Int = currentOffset.value)
-
-    protected fun handleError(error: State.Error) {
+    private fun handleError(error: State.Error) {
         when (error) {
             is State.Error.ApiError -> {
                 when (error.errorCode) {
@@ -117,35 +147,16 @@ abstract class BaseFriendsViewModelImpl : ViewModel(), FriendsViewModel {
         }
     }
 
-    protected fun updateFriendsNames(useContactNames: Boolean) {
-        val friends = friends.value
-        if (friends.isEmpty()) return
-
-        val uiFriends = friends.map { convo ->
-            convo.asPresentation(useContactNames)
-        }
-
-        screenState.setValue { old ->
-            old.copy(friends = uiFriends)
-        }
+    private fun showFriends() {
+        val uiFriends = friends.value.map { it.toUi() }
+        screenState.setValue { old -> old.copy(friends = uiFriends) }
     }
 
-    companion object {
-        const val LOAD_COUNT = 30
-    }
-}
+    private fun VkUser.toUi(): UiFriend =
+        asPresentation(userSettings.useContactNames.value)
+            .copy(status = formatStatus(resources))
 
-class FriendsViewModelImpl(
-    private val friendsUseCase: FriendsUseCase,
-    private val userSettings: UserSettings
-) : BaseFriendsViewModelImpl() {
-
-    init {
-        userSettings.useContactNames.listenValue(viewModelScope, ::updateFriendsNames)
-        loadFriends()
-    }
-
-    override fun loadFriends(offset: Int) {
+    private fun loadFriends(offset: Int = currentOffset.value) {
         friendsUseCase.getFriends(
             order = screenState.value.orderType,
             count = LOAD_COUNT,
@@ -166,9 +177,7 @@ class FriendsViewModelImpl(
 
                     friendsUseCase.storeUsers(response)
 
-                    val loadedFriends = response.map {
-                        it.asPresentation(userSettings.useContactNames.value)
-                    }
+                    val loadedFriends = response.map { it.toUi() }
 
                     val newState = screenState.value.copy(
                         isPaginationExhausted = paginationExhausted
@@ -196,48 +205,11 @@ class FriendsViewModelImpl(
             }
         }
     }
-}
 
-class OnlineFriendsViewModelImpl(
-    private val friendsUseCase: FriendsUseCase,
-    private val userSettings: UserSettings,
-    private val loadUsersByIdsUseCase: LoadUsersByIdsUseCase
-) : BaseFriendsViewModelImpl() {
+    private companion object {
+        const val LOAD_COUNT = 30
 
-    init {
-        userSettings.useContactNames.listenValue(viewModelScope, ::updateFriendsNames)
-        loadFriends()
-    }
-
-    override fun loadFriends(offset: Int) {
-        friendsUseCase.getOnlineFriends(null, null)
-            .listenValue(viewModelScope) { onlineState ->
-                onlineState.processState(
-                    error = ::handleError,
-                    success = { userIds ->
-                        loadUsersByIdsUseCase(userIds = userIds).listenValue(viewModelScope) { state ->
-                            state.processState(
-                                error = ::handleError,
-                                success = { onlineFriends ->
-                                    screenState.setValue { old ->
-                                        old.copy(
-                                            friends = onlineFriends.map {
-                                                it.asPresentation(userSettings.useContactNames.value)
-                                            }
-                                        )
-                                    }
-                                }
-                            )
-
-                            screenState.setValue { old ->
-                                old.copy(
-                                    isLoading = offset == 0 && (onlineState.isLoading() || state.isLoading()),
-                                    isPaginating = offset > 0 && (onlineState.isLoading() || state.isLoading())
-                                )
-                            }
-                        }
-                    }
-                )
-            }
+        // Limit of users.get.
+        const val MAX_USERS_PER_REQUEST = 1000
     }
 }

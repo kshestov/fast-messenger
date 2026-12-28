@@ -208,8 +208,6 @@
     <string name="title_archive">Archive</string>
     <string name="title_friends">Friends</string>
     <string name="title_profile">Profile</string>
-    <string name="title_friends_all">All</string>
-    <string name="title_friends_online">Online</string>
     <string name="no_items">No items</string>
     <string name="settings_account_title">Account</string>
     <string name="settings_account_logout_title">Log out</string>
@@ -258,7 +256,6 @@
     <string name="warning_confirmation">Confirmation</string>
     <string name="captcha_exit_warning">Are you sure? Captcha process will be cancelled</string>
     <string name="validation_exit_warning">Are you sure? Validation process will be cancelled</string>
-    <string name="no_online_friends">No one is online</string>
     <string name="try_again">Try again</string>
     <string name="session_expired">Session expired</string>
     <string name="title_create_chat">Create chat</string>
