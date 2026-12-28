@@ -17,6 +17,7 @@ object MessagesUrls {
     const val DELETE = "$URL/messages.delete"
     const val EDIT = "$URL/messages.edit"
     const val GET_BY_ID = "$URL/messages.getById"
+    const val SET_ACTIVITY = "$URL/messages.setActivity"
     const val MARK_AS_READ = "$URL/messages.markAsRead"
     const val GET_CHAT = "$URL/messages.getChat"
     const val GET_CONVOS_MEMBERS = "$URL/messages.getConversationMembers"

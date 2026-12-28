@@ -377,4 +377,35 @@
     <string name="action_save_image">Сохранить</string>
     <string name="photo_saved">Сохранено в галерею</string>
     <string name="photo_save_failed">Не удалось сохранить изображение</string>
+    <string name="voice_play_failed">Не удалось воспроизвести голосовое сообщение</string>
+    <string name="voice_record_failed">Не удалось начать запись</string>
+    <string name="voice_too_short">Голосовое сообщение слишком короткое</string>
+    <string name="voice_no_permission">Разреши доступ к микрофону, чтобы записывать голосовые сообщения</string>
+    <string name="voice_recording">Запись…</string>
+    <string name="voice_recording_stopped">Запись остановлена</string>
+    <string name="voice_recording_delete">Удалить запись</string>
+    <string name="message_original_unavailable">Сообщение удалено или недоступно</string>
+    <string name="poll_anonymous">Анонимный опрос</string>
+    <string name="poll_public">Публичный опрос</string>
+    <string name="poll_closed">Опрос завершён</string>
+    <string name="poll_vote">Голосовать</string>
+    <string name="poll_unvote">Отменить голос</string>
+    <string name="poll_vote_failed">Не удалось проголосовать</string>
+    <plurals name="poll_votes">
+        <item quantity="one">%d голос</item>
+        <item quantity="few">%d голоса</item>
+        <item quantity="many">%d голосов</item>
+        <item quantity="other">%d голоса</item>
+    </plurals>
+    <string name="story_open">Нажми, чтобы посмотреть</string>
+    <string name="story_unavailable">История больше недоступна</string>
+    <string name="message_attachments_unsupported">Неподдерживаемое вложение</string>
+    <plurals name="chat_members">
+        <item quantity="one">%d участник</item>
+        <item quantity="few">%d участника</item>
+        <item quantity="many">%d участников</item>
+        <item quantity="other">%d участника</item>
+    </plurals>
+    <string name="poll_vote_final">В этом опросе голос изменить нельзя</string>
+    <string name="poll_unvote_first">Сначала отмени свой голос</string>
 </resources>

@@ -1,10 +1,13 @@
 package dev.meloda.fast.messageshistory.presentation
 
+import dev.meloda.fast.model.api.domain.VkVideoMessageDomain
+import dev.meloda.fast.model.api.domain.VkStickerDomain
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,23 +18,18 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -57,15 +55,17 @@ fun IncomingMessageBubble(
     onReplyClick: () -> Unit = {},
     onReactionClick: (reactionId: Int) -> Unit = {}
 ) {
-    val density = LocalDensity.current
-
     val currentOnClick by rememberUpdatedState(onClick)
     val currentOnLongClick by rememberUpdatedState(onLongClick)
     val currentOnReplyClick by rememberUpdatedState(onReplyClick)
 
-    var bubbleContainerWidth by remember {
-        mutableStateOf(0.dp)
-    }
+    val nameColor = authorColor(message.fromId)
+    // Stickers and round videos have no bubble to put the name in
+    val isNameInBubble = !message.text.isNullOrEmpty() || message.forwards != null ||
+            message.replyTitle != null ||
+            message.attachments?.values?.firstOrNull().let {
+                it !is VkStickerDomain && it !is VkVideoMessageDomain
+            }
 
     val unreadContainerBackgroundAlpha by animateFloatAsState(if (!message.isRead) 0.75f else 0f)
     val containerUnreadColor =
@@ -94,8 +94,9 @@ fun IncomingMessageBubble(
             Row(
                 modifier = Modifier
                     .offset { IntOffset(offsetX.roundToInt(), 0) }
-                    .fillMaxWidth(0.85f)
-                    .padding(start = 16.dp),
+                    // The avatar takes its place from the margins, not from the bubble
+                    .fillMaxWidth(if (message.isInChat) 0.93f else 0.85f)
+                    .padding(start = if (message.isInChat) 6.dp else 16.dp),
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.Start
             ) {
@@ -110,26 +111,30 @@ fun IncomingMessageBubble(
                             } ?: painterResource(id = message.avatar.extractResId()),
                         contentDescription = null,
                         modifier = Modifier
-                            .padding(bottom = 6.dp)
-                            .size(28.dp)
+                            .padding(bottom = 2.dp)
+                            .size(34.dp)
                             .alpha(if (message.showAvatar) 1f else 0f)
-                            .clip(CircleShape),
+                            .clip(CircleShape)
+                            .clickable(enabled = message.showAvatar) {
+                                onAuthorClick(message.fromId)
+                            },
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                 }
 
                 Column {
-                    AnimatedVisibility(visible = message.showName) {
+                    AnimatedVisibility(visible = message.showName && !isNameInBubble) {
                         Text(
                             modifier = Modifier
                                 .padding(start = 12.dp)
-                                .widthIn(
-                                    max = (bubbleContainerWidth.takeIf { it > 0.dp }
-                                        ?: 140.dp) - 24.dp
+                                .clickable(
+                                    interactionSource = null,
+                                    indication = null,
+                                    onClick = { onAuthorClick(message.fromId) }
                                 ),
                             text = message.name,
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = nameColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -150,14 +155,14 @@ fun IncomingMessageBubble(
                         replyTitle = message.replyTitle,
                         replySummary = message.replySummary,
                         forwards = message.forwards,
+                        authorName = message.name.takeIf { message.showName && isNameInBubble },
+                        authorColor = nameColor,
+                        onNameClick = { onAuthorClick(message.fromId) },
                         onClick = currentOnClick,
                         onLongClick = currentOnLongClick,
                         onAuthorClick = onAuthorClick,
                         onForwardLongClick = onForwardLongClick,
-                        onReplyClick = currentOnReplyClick,
-                        onBubbleWidthChange = {
-                            bubbleContainerWidth = with(density) { it.toDp() }
-                        }
+                        onReplyClick = currentOnReplyClick
                     )
 
                     MessageReactions(

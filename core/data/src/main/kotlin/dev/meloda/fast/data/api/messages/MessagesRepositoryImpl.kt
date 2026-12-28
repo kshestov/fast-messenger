@@ -278,6 +278,15 @@ class MessagesRepositoryImpl(
         messagesService.send(requestModel.map).mapApiDefault()
     }
 
+    override suspend fun setActivity(
+        peerId: Long,
+        type: String
+    ): ApiResult<Int, RestApiErrorDomain> = withContext(Dispatchers.IO) {
+        messagesService.setActivity(
+            mapOf("peer_id" to peerId.toString(), "type" to type)
+        ).mapApiDefault()
+    }
+
     override suspend fun markAsRead(
         peerId: Long,
         startMessageId: Long?

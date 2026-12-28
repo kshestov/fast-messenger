@@ -59,7 +59,7 @@ fun MessagesHistoryTopBarContainer(
 ) {
     // Darkens the status bar and the area under the floating controls,
     // so that messages scrolled under them do not mix with the controls.
-    val scrimColor = MaterialTheme.colorScheme.background
+    val scrimColor = chatBackgroundColor()
 
     Column(
         modifier = modifier

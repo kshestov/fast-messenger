@@ -1,5 +1,17 @@
 package dev.meloda.fast.messageshistory.presentation
 
+import dev.meloda.fast.messageshistory.presentation.attachments.LocalPolls
+import dev.meloda.fast.messageshistory.presentation.attachments.PollsState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import android.Manifest
+import android.content.pm.PackageManager
+import android.widget.Toast
+import androidx.core.content.ContextCompat
+import androidx.compose.ui.platform.LocalContext
+import dev.meloda.fast.ui.R
+import dev.meloda.fast.messageshistory.model.ActionMode
+import dev.meloda.fast.messageshistory.voice.ProvideVoicePlayer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -39,6 +51,9 @@ fun MessagesHistoryRoute(
     val hasNewerMessages by viewModel.hasNewerMessages.collectAsStateWithLifecycle()
     val messageToFocus by viewModel.messageToFocus.collectAsStateWithLifecycle()
     val showKeyboard by viewModel.showKeyboard.collectAsStateWithLifecycle()
+    val updatedPolls by viewModel.updatedPolls.collectAsStateWithLifecycle()
+    val votingPolls by viewModel.votingPolls.collectAsStateWithLifecycle()
+    val voiceRecording by viewModel.voiceRecording.collectAsStateWithLifecycle()
 
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -50,6 +65,17 @@ fun MessagesHistoryRoute(
     val pickFilesLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
     ) { uris -> viewModel.onFilesPicked(uris) }
+
+    val context = LocalContext.current
+    val microphoneLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            viewModel.onVoiceRecordingRequested()
+        } else {
+            Toast.makeText(context, R.string.voice_no_permission, Toast.LENGTH_LONG).show()
+        }
+    }
 
     LifecycleResumeEffect(viewModel) {
         viewModel.onScreenVisibilityChanged(true)
@@ -69,68 +95,97 @@ fun MessagesHistoryRoute(
         if (needToConsume) viewModel.onNavigationConsumed()
     }
 
-    MessagesHistoryScreen(
-        screenState = screenState,
-        messages = messages.toImmutableList(),
-        uiMessages = uiMessages.toImmutableList(),
-        isSelectedAtLeastOne = selectedMessages.isNotEmpty(),
-        scrollIndex = scrollIndex,
-        selectedMessages = selectedMessages.toImmutableList(),
-        baseError = baseError,
-        canPaginate = canPaginate,
-        hasNewerMessages = hasNewerMessages,
-        messageToFocus = messageToFocus,
-        showEmojiButton = AppSettings.General.showEmojiButton,
-        showAttachmentButton = AppSettings.General.showAttachmentButton,
-        showKeyboard = showKeyboard,
-        onBack = onBack,
-        onClose = viewModel::onCloseButtonClicked,
-        onScrolledToIndex = viewModel::onScrolledToIndex,
-        onSessionExpiredLogOutButtonClicked = { onError(BaseError.SessionExpired) },
-        onTopBarClicked = viewModel::onTopBarClicked,
-        onRefresh = viewModel::onRefresh,
-        onPaginationConditionsMet = viewModel::onPaginationConditionsMet,
-        onNewerPaginationConditionsMet = viewModel::onNewerPaginationConditionsMet,
-        onMessageFocused = viewModel::onMessageFocused,
-        onReturnToNewestClicked = viewModel::onReturnToNewestClicked,
-        onMessageInputChanged = viewModel::onMessageInputChanged,
-        onPickPhotosClicked = {
-            pickMediaLauncher.launch(
-                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
+    val polls = remember(updatedPolls, votingPolls, selectedMessages, screenState.editCmId, viewModel) {
+        PollsState(
+            updated = updatedPolls,
+            voting = votingPolls,
+            isVotingEnabled = selectedMessages.isEmpty() && screenState.editCmId == null,
+            onVote = viewModel::onPollVoted,
+            onRequest = viewModel::onPollRequested
+        )
+    }
+
+    CompositionLocalProvider(LocalPolls provides polls) {
+        ProvideVoicePlayer(isRecording = voiceRecording?.isStopped == false) {
+            MessagesHistoryScreen(
+                screenState = screenState,
+                messages = messages.toImmutableList(),
+                uiMessages = uiMessages.toImmutableList(),
+                isSelectedAtLeastOne = selectedMessages.isNotEmpty(),
+                scrollIndex = scrollIndex,
+                selectedMessages = selectedMessages.toImmutableList(),
+                baseError = baseError,
+                canPaginate = canPaginate,
+                hasNewerMessages = hasNewerMessages,
+                messageToFocus = messageToFocus,
+                showEmojiButton = AppSettings.General.showEmojiButton,
+                showAttachmentButton = AppSettings.General.showAttachmentButton,
+                showKeyboard = showKeyboard,
+                onBack = onBack,
+                onClose = viewModel::onCloseButtonClicked,
+                onScrolledToIndex = viewModel::onScrolledToIndex,
+                onSessionExpiredLogOutButtonClicked = { onError(BaseError.SessionExpired) },
+                onTopBarClicked = viewModel::onTopBarClicked,
+                onRefresh = viewModel::onRefresh,
+                onPaginationConditionsMet = viewModel::onPaginationConditionsMet,
+                onNewerPaginationConditionsMet = viewModel::onNewerPaginationConditionsMet,
+                onMessageFocused = viewModel::onMessageFocused,
+                onReturnToNewestClicked = viewModel::onReturnToNewestClicked,
+                onMessageInputChanged = viewModel::onMessageInputChanged,
+                onPickPhotosClicked = {
+                    pickMediaLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
+                    )
+                },
+                onPickFilesClicked = { pickFilesLauncher.launch(arrayOf("*/*")) },
+                onPendingAttachmentClicked = viewModel::onPendingAttachmentClicked,
+                onPendingAttachmentRemoved = viewModel::onPendingAttachmentRemoved,
+                onActionButtonClicked = {
+                    val isMicrophoneAllowed = ContextCompat.checkSelfPermission(
+                        context, Manifest.permission.RECORD_AUDIO
+                    ) == PackageManager.PERMISSION_GRANTED
+                    val startsRecording = voiceRecording == null &&
+                            screenState.actionMode == ActionMode.RECORD_AUDIO
+
+                    if (startsRecording && !isMicrophoneAllowed) {
+                        microphoneLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    } else {
+                        viewModel.onActionButtonClicked()
+                    }
+                },
+                voiceRecording = voiceRecording,
+                onVoiceRecordingDeleted = viewModel::onVoiceRecordingDeleted,
+                onEmojiButtonLongClicked = viewModel::onEmojiButtonLongClicked,
+                onMessageClicked = viewModel::onMessageClicked,
+                onMessageLongClicked = viewModel::onMessageLongClicked,
+                onPhotoClicked = onNavigateToPhotoViewer,
+                onFileClicked = viewModel::onFileClicked,
+                onOpenContact = { peerId ->
+                    // A second tap during the transition must not open the screen twice
+                    if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                        if (peerId == screenState.convoId) viewModel.onTopBarClicked()
+                        else onNavigateToContact(peerId)
+                    }
+                },
+                onReactionClicked = viewModel::onReactionClicked,
+                onPinnedMessageClicked = viewModel::onPinnedMessageClicked,
+                onOriginalMessageClicked = viewModel::onOriginalMessageClicked,
+                onUnpinMessageButtonClicked = viewModel::onUnpinMessageClicked,
+                onEditSelectedMessageClicked = viewModel::onEditSelectedMessageClicked,
+                onDeleteSelectedButtonClicked = viewModel::onDeleteSelectedMessagesClicked,
+                onForwardSelectedClicked = viewModel::onForwardSelectedMessagesClicked,
+                onForwardSelectedHereClicked = viewModel::onForwardSelectedMessagesHereClicked,
+                onBoldRequested = viewModel::onBoldClicked,
+                onItalicRequested = viewModel::onItalicClicked,
+                onUnderlineRequested = viewModel::onUnderlineClicked,
+                onLinkRequested = viewModel::onLinkClicked,
+                onRegularRequested = viewModel::onRegularClicked,
+                onReplyCloseClicked = viewModel::onReplyCloseClicked,
+                onRequestReplyToMessage = viewModel::onRequestReplyToMessage,
+                onKeyboardShown = viewModel::onKeyboardShown
             )
-        },
-        onPickFilesClicked = { pickFilesLauncher.launch(arrayOf("*/*")) },
-        onPendingAttachmentClicked = viewModel::onPendingAttachmentClicked,
-        onPendingAttachmentRemoved = viewModel::onPendingAttachmentRemoved,
-        onActionButtonClicked = viewModel::onActionButtonClicked,
-        onEmojiButtonLongClicked = viewModel::onEmojiButtonLongClicked,
-        onMessageClicked = viewModel::onMessageClicked,
-        onMessageLongClicked = viewModel::onMessageLongClicked,
-        onPhotoClicked = onNavigateToPhotoViewer,
-        onFileClicked = viewModel::onFileClicked,
-        onOpenContact = { peerId ->
-            // A second tap during the transition must not open the screen twice
-            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                if (peerId == screenState.convoId) viewModel.onTopBarClicked()
-                else onNavigateToContact(peerId)
-            }
-        },
-        onReactionClicked = viewModel::onReactionClicked,
-        onPinnedMessageClicked = viewModel::onPinnedMessageClicked,
-        onUnpinMessageButtonClicked = viewModel::onUnpinMessageClicked,
-        onEditSelectedMessageClicked = viewModel::onEditSelectedMessageClicked,
-        onDeleteSelectedButtonClicked = viewModel::onDeleteSelectedMessagesClicked,
-        onForwardSelectedClicked = viewModel::onForwardSelectedMessagesClicked,
-        onForwardSelectedHereClicked = viewModel::onForwardSelectedMessagesHereClicked,
-        onBoldRequested = viewModel::onBoldClicked,
-        onItalicRequested = viewModel::onItalicClicked,
-        onUnderlineRequested = viewModel::onUnderlineClicked,
-        onLinkRequested = viewModel::onLinkClicked,
-        onRegularRequested = viewModel::onRegularClicked,
-        onReplyCloseClicked = viewModel::onReplyCloseClicked,
-        onRequestReplyToMessage = viewModel::onRequestReplyToMessage,
-        onKeyboardShown = viewModel::onKeyboardShown
-    )
+        }
+    }
 
     HandleDialogs(
         screenState = screenState,

@@ -67,6 +67,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.meloda.fast.datastore.AppSettings
 import dev.meloda.fast.domain.util.annotated
 import dev.meloda.fast.messageshistory.model.ActionMode
+import dev.meloda.fast.messageshistory.voice.VoiceRecordingState
 import dev.meloda.fast.messageshistory.model.PendingAttachment
 import dev.meloda.fast.ui.R
 import dev.meloda.fast.ui.components.FastTextField
@@ -85,6 +86,7 @@ fun InputBar(
     replyTitle: String?,
     replyText: AnnotatedString?,
     attachments: List<PendingAttachment> = emptyList(),
+    voiceRecording: VoiceRecordingState? = null,
     showKeyboard: Boolean,
     onMessageInputChanged: (TextFieldValue) -> Unit = {},
     onBoldRequested: () -> Unit = {},
@@ -99,6 +101,7 @@ fun InputBar(
     onPendingAttachmentClicked: (key: Long) -> Unit = {},
     onPendingAttachmentRemoved: (key: Long) -> Unit = {},
     onActionButtonClicked: () -> Unit = {},
+    onVoiceRecordingDeleted: () -> Unit = {},
     onReplyCloseClicked: () -> Unit = {},
     onKeyboardShown: () -> Unit
 ) {
@@ -115,7 +118,8 @@ fun InputBar(
     LaunchedEffect(showKeyboard) {
         if (showKeyboard) {
             onKeyboardShown()
-            focusRequester.requestFocus()
+            // There is no text field to focus while a voice message is recorded
+            if (voiceRecording == null) focusRequester.requestFocus()
         }
     }
 
@@ -185,6 +189,14 @@ fun InputBar(
                 shape = inputBarShape,
                 verticalAlignment = Alignment.Bottom
             ) {
+                if (voiceRecording != null) {
+                    VoiceRecordingRow(
+                        recording = voiceRecording,
+                        onDeleteClicked = onVoiceRecordingDeleted
+                    )
+                    return@FloatingChip
+                }
+
                 if (showEmojiButton) {
                     RippledClickContainer(
                         modifier = Modifier.size(FloatingChipHeight),
@@ -359,13 +371,14 @@ fun InputBar(
                 shape = CircleShape,
                 onClick = {
                     onActionButtonClicked()
-                    if (AppSettings.General.enableHaptic && actionMode.isRecord()) {
+                    if (AppSettings.General.enableHaptic && actionMode == ActionMode.RECORD_AUDIO) {
                         view.performHapticFeedback(HapticFeedbackConstantsCompat.CONTEXT_CLICK)
                     }
                 }
             ) {
                 AnimatedContent(
-                    targetState = actionMode,
+                    // A recorded message is sent with the same button that started it
+                    targetState = if (voiceRecording != null) ActionMode.SEND else actionMode,
                     transitionSpec = {
                         (fadeIn() + scaleIn(initialScale = 0.9f)) togetherWith
                                 (fadeOut() + scaleOut(targetScale = 1.2f))
@@ -377,7 +390,6 @@ fun InputBar(
                                 ActionMode.DELETE -> R.drawable.ic_delete_round_24
                                 ActionMode.EDIT -> R.drawable.ic_check_round_24
                                 ActionMode.RECORD_AUDIO -> R.drawable.ic_mic_round_24
-                                ActionMode.RECORD_VIDEO -> R.drawable.ic_photo_camera_round_24
                                 ActionMode.SEND -> R.drawable.ic_send_round_24
                             }
                         ),

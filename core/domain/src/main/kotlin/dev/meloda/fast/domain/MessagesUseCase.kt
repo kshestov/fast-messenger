@@ -53,6 +53,11 @@ interface MessagesUseCase : BaseUseCase {
         formatData: VkMessage.FormatData?
     ): Flow<State<MessagesSendResponse>>
 
+    fun setActivity(
+        peerId: Long,
+        type: String
+    ): Flow<State<Int>>
+
     fun markAsRead(
         peerId: Long,
         startMessageId: Long

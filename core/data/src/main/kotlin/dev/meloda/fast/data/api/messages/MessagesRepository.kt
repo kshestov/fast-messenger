@@ -54,6 +54,12 @@ interface MessagesRepository {
         formatData: VkMessage.FormatData?
     ): ApiResult<MessagesSendResponse, RestApiErrorDomain>
 
+    /** Shows the others for some seconds that the user types or records a voice message. */
+    suspend fun setActivity(
+        peerId: Long,
+        type: String
+    ): ApiResult<Int, RestApiErrorDomain>
+
     suspend fun markAsRead(
         peerId: Long,
         startMessageId: Long?

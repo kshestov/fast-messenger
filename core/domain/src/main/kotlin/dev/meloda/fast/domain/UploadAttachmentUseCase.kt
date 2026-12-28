@@ -6,10 +6,12 @@ import dev.meloda.fast.data.api.files.FilesRepository
 import dev.meloda.fast.data.api.photos.PhotosRepository
 import dev.meloda.fast.data.api.videos.VideosRepository
 import dev.meloda.fast.data.mapToState
+import dev.meloda.fast.model.api.domain.VkAudioMessageDomain
 import dev.meloda.fast.model.api.domain.VkFileDomain
 import dev.meloda.fast.model.api.domain.VkPhotoDomain
 import dev.meloda.fast.model.api.domain.VkVideoDomain
 import dev.meloda.fast.model.api.requests.PhotosSaveMessagePhotoRequest
+import dev.meloda.fast.model.api.responses.FilesSaveFileResponse
 import dev.meloda.fast.model.api.responses.PhotosUploadPhotoResponse
 import dev.meloda.fast.network.RestApiErrorDomain
 import dev.meloda.fast.network.VkErrorCode
@@ -74,10 +76,31 @@ class UploadAttachmentUseCase(
         fileName: String,
         mimeType: String?
     ): State<VkFileDomain> = runSteps {
-        val server = filesRepository.getMessagesUploadServer(
-            peerId = peerId,
-            type = FilesRepository.FileType.DOC
-        ).orFail()
+        uploadFile(peerId, FilesRepository.FileType.DOC, file, fileName, mimeType)
+            .file
+            ?.toDomain()
+            ?: throw StepFailed(State.UNKNOWN_ERROR)
+    }
+
+    suspend fun uploadVoiceMessage(
+        peerId: Long,
+        file: File,
+        mimeType: String?
+    ): State<VkAudioMessageDomain> = runSteps {
+        uploadFile(peerId, FilesRepository.FileType.AUDIO_MESSAGE, file, file.name, mimeType)
+            .voiceMessage
+            ?.toDomain()
+            ?: throw StepFailed(State.UNKNOWN_ERROR)
+    }
+
+    private suspend fun uploadFile(
+        peerId: Long,
+        type: FilesRepository.FileType,
+        file: File,
+        fileName: String,
+        mimeType: String?
+    ): FilesSaveFileResponse {
+        val server = filesRepository.getMessagesUploadServer(peerId = peerId, type = type).orFail()
         val uploaded = filesRepository.uploadFile(
             url = server.uploadUrl,
             file = file,
@@ -88,11 +111,7 @@ class UploadAttachmentUseCase(
         val uploadedFile = uploaded.file
             ?: throw StepFailed(uploadError(uploaded.errorDescription ?: uploaded.error))
 
-        filesRepository.saveMessageFile(file = uploadedFile, title = fileName)
-            .orFail()
-            .file
-            ?.toDomain()
-            ?: throw StepFailed(State.UNKNOWN_ERROR)
+        return filesRepository.saveMessageFile(file = uploadedFile, title = fileName).orFail()
     }
 
     /**

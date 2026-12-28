@@ -6,23 +6,24 @@ import dev.meloda.fast.model.api.domain.VkPollDomain
 
 @JsonClass(generateAdapter = true)
 data class VkPollData(
-    val multiple: Boolean,
+    val multiple: Boolean?,
     val id: Long,
     val votes: Int,
     val anonymous: Boolean?,
-    val closed: Boolean,
-    @Json(name = "end_date") val endDate: Int,
-    @Json(name = "is_board") val isBoard: Boolean,
-    @Json(name = "can_vote") val canVote: Boolean,
-    @Json(name = "can_edit") val canEdit: Boolean,
-    @Json(name = "can_report") val canReport: Boolean,
-    @Json(name = "can_share") val canShare: Boolean,
-    val created: Int,
+    val closed: Boolean?,
+    @Json(name = "end_date") val endDate: Int?,
+    @Json(name = "is_board") val isBoard: Boolean?,
+    @Json(name = "can_vote") val canVote: Boolean?,
+    @Json(name = "answer_ids") val answerIds: List<Long>?,
+    @Json(name = "can_edit") val canEdit: Boolean?,
+    @Json(name = "can_report") val canReport: Boolean?,
+    @Json(name = "can_share") val canShare: Boolean?,
+    val created: Int?,
     @Json(name = "owner_id") val ownerId: Long,
     val question: String,
-    @Json(name = "disable_unvote") val disableUnvote: Boolean,
+    @Json(name = "disable_unvote") val disableUnvote: Boolean?,
     val friends: List<Friend>?,
-    @Json(name = "embed_hash") val embedHash: String,
+    @Json(name = "embed_hash") val embedHash: String?,
     val answers: List<Answer>,
     @Json(name = "author_id") val authorId: Long?,
     val background: Background?
@@ -43,12 +44,12 @@ data class VkPollData(
 
     @JsonClass(generateAdapter = true)
     data class Background(
-        val angle: Int,
-        val color: String,
-        val id: Long,
-        val name: String,
-        val type: String,
-        val points: List<Point>
+        val angle: Int?,
+        val color: String?,
+        val id: Long?,
+        val name: String?,
+        val type: String?,
+        val points: List<Point>?
     ) {
 
         @JsonClass(generateAdapter = true)
@@ -58,5 +59,25 @@ data class VkPollData(
         )
     }
 
-    fun toDomain() = VkPollDomain(id = id)
+    fun toDomain() = VkPollDomain(
+        id = id,
+        ownerId = ownerId,
+        question = question,
+        answers = answers.map { answer ->
+            VkPollDomain.Answer(
+                id = answer.id,
+                text = answer.text,
+                votes = answer.votes,
+                percent = answer.rate
+            )
+        },
+        votes = votes,
+        votedIds = answerIds.orEmpty().toSet(),
+        isMultiple = multiple == true,
+        isAnonymous = anonymous == true,
+        isClosed = closed == true,
+        isBoard = isBoard == true,
+        canVote = canVote != false,
+        canUnvote = disableUnvote != true
+    )
 }

@@ -13,6 +13,8 @@ data class MessagesHistoryScreenState(
     val convoId: Long,
     val title: String,
     val status: String?,
+    /** Who types here now; shown instead of the status. */
+    val interaction: String? = null,
     val avatar: UiImage,
     val message: TextFieldValue,
     val attachments: List<PendingAttachment>,
@@ -20,6 +22,8 @@ data class MessagesHistoryScreenState(
     val forwards: List<VkMessage>,
     val isLoading: Boolean,
     val isPaginating: Boolean,
+    /** An old message is looked for, to go to it. */
+    val isLoadingOriginal: Boolean = false,
     val isPaginationExhausted: Boolean,
     val actionMode: ActionMode,
     val chatImageUrl: String?,

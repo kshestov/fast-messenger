@@ -101,6 +101,13 @@ class MessagesUseCaseImpl(
         ).mapToState()
     }
 
+    override fun setActivity(
+        peerId: Long,
+        type: String
+    ): Flow<State<Int>> = flowNewState {
+        repository.setActivity(peerId = peerId, type = type).mapToState()
+    }
+
     override fun markAsRead(
         peerId: Long,
         startMessageId: Long

@@ -10,22 +10,44 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.meloda.fast.domain.util.ACTION_PEER_TAG
 import dev.meloda.fast.ui.model.vk.MessageUiItem
 
 @Composable
 fun ActionMessageItem(
     item: MessageUiItem.ActionMessage,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit = {}
+    onClick: () -> Unit = {},
+    onPeerClick: (peerId: Long) -> Unit = {}
 ) {
+    val currentOnPeerClick by rememberUpdatedState(onPeerClick)
+    val text = remember(item.text) {
+        buildAnnotatedString {
+            append(item.text)
+            item.text.getStringAnnotations(ACTION_PEER_TAG, 0, item.text.length).forEach { peer ->
+                addLink(
+                    LinkAnnotation.Clickable(tag = peer.item) {
+                        peer.item.toLongOrNull()?.let(currentOnPeerClick)
+                    },
+                    start = peer.start,
+                    end = peer.end
+                )
+            }
+        }
+    }
+
     Text(
-        text = item.text,
+        text = text,
         modifier = modifier
             .padding(
                 horizontal = 32.dp,

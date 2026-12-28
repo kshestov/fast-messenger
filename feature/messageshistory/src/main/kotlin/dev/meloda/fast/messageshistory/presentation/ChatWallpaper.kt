@@ -1,9 +1,11 @@
 package dev.meloda.fast.messageshistory.presentation
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -55,6 +57,13 @@ private val TileSize = 320.dp
 /** Number of cells per tile side; every cell holds one icon and one small sparkle. */
 private const val CellsPerSide = 8
 
+/** Black in the dark theme, so that the bubbles stand out. */
+@Composable
+internal fun chatBackgroundColor(): Color {
+    val background = MaterialTheme.colorScheme.background
+    return if (background.luminance() < 0.5f) Color.Black else background
+}
+
 /**
  * Chat background: the theme background with a dense, faint pattern of scattered
  * icons and small sparkles between them.
@@ -67,8 +76,11 @@ private const val CellsPerSide = 8
 fun ChatWallpaper(modifier: Modifier = Modifier) {
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
-    val backgroundColor = MaterialTheme.colorScheme.background
-    val patternColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.10f)
+    val backgroundColor = chatBackgroundColor()
+    // Must stay fainter than the message bubbles, or they get lost in the pattern
+    val patternColor = MaterialTheme.colorScheme.onBackground.copy(
+        alpha = if (backgroundColor == Color.Black) 0.09f else 0.06f
+    )
 
     val painters: List<Painter> = WallpaperIcons.map { painterResource(it) }
 

@@ -376,4 +376,35 @@
     <string name="action_save_image">Зберегти</string>
     <string name="photo_saved">Збережено в галерею</string>
     <string name="photo_save_failed">Не вдалося зберегти зображення</string>
+    <string name="voice_play_failed">Не вдалося відтворити голосове повідомлення</string>
+    <string name="voice_record_failed">Не вдалося почати запис</string>
+    <string name="voice_too_short">Голосове повідомлення надто коротке</string>
+    <string name="voice_no_permission">Дозволь доступ до мікрофона, щоб записувати голосові повідомлення</string>
+    <string name="voice_recording">Запис…</string>
+    <string name="voice_recording_stopped">Запис зупинено</string>
+    <string name="voice_recording_delete">Видалити запис</string>
+    <string name="message_original_unavailable">Повідомлення видалено або недоступне</string>
+    <string name="poll_anonymous">Анонімне опитування</string>
+    <string name="poll_public">Публічне опитування</string>
+    <string name="poll_closed">Опитування завершено</string>
+    <string name="poll_vote">Голосувати</string>
+    <string name="poll_unvote">Скасувати голос</string>
+    <string name="poll_vote_failed">Не вдалося проголосувати</string>
+    <plurals name="poll_votes">
+        <item quantity="one">%d голос</item>
+        <item quantity="few">%d голоси</item>
+        <item quantity="many">%d голосів</item>
+        <item quantity="other">%d голосу</item>
+    </plurals>
+    <string name="story_open">Натисни, щоб переглянути</string>
+    <string name="story_unavailable">Історія більше недоступна</string>
+    <string name="message_attachments_unsupported">Непідтримуване вкладення</string>
+    <plurals name="chat_members">
+        <item quantity="one">%d учасник</item>
+        <item quantity="few">%d учасники</item>
+        <item quantity="many">%d учасників</item>
+        <item quantity="other">%d учасника</item>
+    </plurals>
+    <string name="poll_vote_final">У цьому опитуванні голос змінити не можна</string>
+    <string name="poll_unvote_first">Спочатку скасуй свій голос</string>
 </resources>

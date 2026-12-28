@@ -1,5 +1,9 @@
 package dev.meloda.fast.messageshistory.presentation.attachments
 
+import androidx.compose.ui.platform.LocalContext
+import dev.meloda.fast.domain.util.getAttachmentUiText
+import dev.meloda.fast.model.api.domain.VkStoryDomain
+import dev.meloda.fast.common.model.parseString
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
@@ -33,16 +37,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import dev.meloda.fast.model.api.data.AttachmentType
 import dev.meloda.fast.model.api.domain.VkAttachment
+import dev.meloda.fast.model.api.domain.VkPollDomain
 import dev.meloda.fast.model.api.domain.VkAudioDomain
 import dev.meloda.fast.model.api.domain.VkAudioMessageDomain
 import dev.meloda.fast.model.api.domain.VkFileDomain
@@ -103,6 +104,8 @@ private val drawableTypes = setOf(
     AttachmentType.AUDIO_MESSAGE,
     AttachmentType.GEO,
     AttachmentType.WALL,
+    AttachmentType.POLL,
+    AttachmentType.STORY,
     AttachmentType.CHANNEL_MESSAGE
 )
 
@@ -219,12 +222,18 @@ fun Attachments(
                 }
 
                 AttachmentType.LINK -> {
-                    Link(
-                        item = attachment as VkLinkDomain,
-                        modifier = Modifier,
-                        onClick = { currentOnClick(attachment) },
-                        onLongClick = { currentOnLongClick(attachment) }
-                    )
+                    val link = attachment as VkLinkDomain
+                    val poll = pollByLink(link.url)
+                    if (poll != null) {
+                        Poll(item = poll, onLongClick = { currentOnLongClick(attachment) })
+                    } else {
+                        Link(
+                            item = link,
+                            modifier = Modifier,
+                            onClick = { currentOnClick(attachment) },
+                            onLongClick = { currentOnLongClick(attachment) }
+                        )
+                    }
                 }
 
                 AttachmentType.STICKER -> {
@@ -245,32 +254,17 @@ fun Attachments(
                 }
 
                 AttachmentType.AUDIO_MESSAGE -> {
-                    fun downsampleWaveform(wave: List<Int>): List<Int> {
-                        val result = mutableListOf<Int>()
-                        for (i in wave.indices step 2) {
-                            val first = wave[i]
-                            val second = wave.getOrNull(i + 1) ?: first
-                            result.add((first + second) / 2)
-                        }
-                        return result
-                    }
-
-                    fun amplifyWaveform(wave: List<Int>, originalMax: Int): List<Int> {
-                        val newMax = wave.maxOrNull() ?: 1
-                        val factor = if (newMax == 0) 1.0 else originalMax.toDouble() / newMax
-                        return wave.map { (it * factor).toInt() }
-                    }
-
-                    val audioMessage = attachment as VkAudioMessageDomain
                     AudioMessage(
-                        waveform = audioMessage.waveform
-                            .let(::downsampleWaveform)
-                            .let(::downsampleWaveform)
-                            .let { amplifyWaveform(it, audioMessage.waveform.max()) }
-                            .map(::WaveForm)
-                            .toImmutableList(),
-                        isPlaying = false,
-                        onPlayClick = {}
+                        item = attachment as VkAudioMessageDomain,
+                        onClick = { currentOnClick(attachment) },
+                        onLongClick = { currentOnLongClick(attachment) }
+                    )
+                }
+
+                AttachmentType.POLL -> {
+                    Poll(
+                        item = attachment as VkPollDomain,
+                        onLongClick = { currentOnLongClick(attachment) }
                     )
                 }
 
@@ -298,18 +292,24 @@ fun Attachments(
                     )
                 }
 
+                AttachmentType.STORY -> {
+                    Story(
+                        item = attachment as VkStoryDomain,
+                        onClick = { currentOnClick(attachment) },
+                        onLongClick = { currentOnLongClick(attachment) }
+                    )
+                }
+
                 else -> {
                     Text(
-                        text = buildAnnotatedString {
-                            append("Unsupported attachment: [${attachment.type}]")
-                            addStyle(SpanStyle(fontWeight = FontWeight.Medium), 0, length)
-                            addStyle(SpanStyle(fontStyle = FontStyle.Italic), 0, length)
-                            addStyle(
-                                SpanStyle(textDecoration = TextDecoration.Underline),
-                                0,
-                                length
-                            )
+                        text = if (attachment.type == AttachmentType.UNKNOWN) {
+                            stringResource(R.string.message_attachments_unsupported)
+                        } else {
+                            getAttachmentUiText(attachment)
+                                .parseString(LocalContext.current.resources)
+                                .orEmpty()
                         },
+                        fontStyle = FontStyle.Italic,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 8.dp)

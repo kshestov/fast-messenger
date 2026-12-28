@@ -9,7 +9,9 @@ import dev.meloda.fast.common.ImmutableList
 @Stable
 sealed class MessageUiItem(
     open val id: Long,
-    open val cmId: Long
+    open val cmId: Long,
+    /** Unix time, 0 when unknown. */
+    open val sentAtSeconds: Int
 ) {
 
     @Stable
@@ -38,16 +40,18 @@ sealed class MessageUiItem(
         val replyTitle: String?,
         val replySummary: AnnotatedString?,
         val forwards: ImmutableList<UiForwardedMessage>? = null,
-        val reactions: List<UiReaction> = emptyList()
-    ) : MessageUiItem(id, cmId)
+        val reactions: List<UiReaction> = emptyList(),
+        override val sentAtSeconds: Int = 0
+    ) : MessageUiItem(id, cmId, sentAtSeconds)
 
     @Stable
     data class ActionMessage(
         override val id: Long,
         override val cmId: Long,
         val text: AnnotatedString,
-        val actionCmId: Long?
-    ) : MessageUiItem(id, cmId)
+        val actionCmId: Long?,
+        override val sentAtSeconds: Int = 0
+    ) : MessageUiItem(id, cmId, sentAtSeconds)
 }
 
 /** A message forwarded inside another one, drawn at the top of its bubble. */

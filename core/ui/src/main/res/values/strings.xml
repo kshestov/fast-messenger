@@ -392,4 +392,31 @@
     <string name="action_save_image">Save</string>
     <string name="photo_saved">Saved to gallery</string>
     <string name="photo_save_failed">Could not save the image</string>
+    <string name="voice_play_failed">Could not play the voice message</string>
+    <string name="voice_record_failed">Could not start recording</string>
+    <string name="voice_too_short">The voice message is too short</string>
+    <string name="voice_no_permission">Allow access to the microphone to record voice messages</string>
+    <string name="voice_recording">Recording…</string>
+    <string name="voice_recording_stopped">Recording stopped</string>
+    <string name="voice_recording_delete">Delete the recording</string>
+    <string name="message_original_unavailable">The message was deleted or is unavailable</string>
+    <string name="poll_anonymous">Anonymous poll</string>
+    <string name="poll_public">Public poll</string>
+    <string name="poll_closed">The poll is closed</string>
+    <string name="poll_vote">Vote</string>
+    <string name="poll_unvote">Retract vote</string>
+    <string name="poll_vote_failed">Could not vote</string>
+    <plurals name="poll_votes">
+        <item quantity="one">%d vote</item>
+        <item quantity="other">%d votes</item>
+    </plurals>
+    <string name="story_open">Tap to view</string>
+    <string name="story_unavailable">The story is no longer available</string>
+    <string name="message_attachments_unsupported">Unsupported attachment</string>
+    <plurals name="chat_members">
+        <item quantity="one">%d member</item>
+        <item quantity="other">%d members</item>
+    </plurals>
+    <string name="poll_vote_final">This vote can’t be changed</string>
+    <string name="poll_unvote_first">Retract your vote first</string>
 </resources>

@@ -1,5 +1,15 @@
 package dev.meloda.fast.messageshistory.presentation
 
+import kotlin.math.abs
+import androidx.compose.ui.unit.coerceAtMost
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.material3.Text
+import androidx.compose.foundation.clickable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
@@ -31,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.layout.Layout
@@ -71,12 +80,15 @@ fun MessageBubble(
     replyTitle: String?,
     replySummary: AnnotatedString? = null,
     forwards: ImmutableList<UiForwardedMessage>? = null,
+    /** Shown at the top of the bubble when it isn't null. */
+    authorName: String? = null,
+    authorColor: Color = Color.Unspecified,
+    onNameClick: () -> Unit = {},
     onClick: (VkAttachment) -> Unit = {},
     onLongClick: (VkAttachment) -> Unit = {},
     onAuthorClick: (peerId: Long) -> Unit = {},
     onForwardLongClick: () -> Unit = {},
     onReplyClick: () -> Unit = {},
-    onBubbleWidthChange: (Int) -> Unit = {},
 ) {
     val density = LocalDensity.current
 
@@ -88,6 +100,17 @@ fun MessageBubble(
     val bubbleBackgroundColor by animateColorAsState(targetValue = colors.container)
 
     val shouldShowBubble = !text.isNullOrEmpty() || !forwards.isNullOrEmpty()
+
+    val hasTopPart = replyTitle != null || authorName != null
+
+    // The name must fit, even over a very short text
+    val textMeasurer = rememberTextMeasurer()
+    val authorWidth = remember(authorName, density, textMeasurer) {
+        if (authorName == null) 0.dp
+        else with(density) {
+            textMeasurer.measure(authorName, AuthorNameStyle, maxLines = 1).size.width.toDp() + 26.dp
+        }.coerceAtMost(260.dp)
+    }
 
     var containerWidth by remember {
         mutableIntStateOf(0)
@@ -115,12 +138,33 @@ fun MessageBubble(
                     containerWidth = it.size.width
                 }
         ) {
+            if (authorName != null) {
+                Text(
+                    text = authorName,
+                    modifier = Modifier
+                        .width(with(density) { containerWidth.toDp() })
+                        .clip(
+                            RoundedCornerShape(
+                                topStart = BubbleCornerRadius,
+                                topEnd = BubbleCornerRadius
+                            )
+                        )
+                        .background(colors.container)
+                        .clickable(onClick = onNameClick)
+                        .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 2.dp),
+                    color = authorColor,
+                    style = AuthorNameStyle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
             if (replyTitle != null) {
                 Reply(
                     modifier = Modifier.width(with(density) { containerWidth.toDp() }),
                     shape = RoundedCornerShape(
-                        topStart = BubbleCornerRadius,
-                        topEnd = BubbleCornerRadius,
+                        topStart = if (authorName == null) BubbleCornerRadius else 0.dp,
+                        topEnd = if (authorName == null) BubbleCornerRadius else 0.dp,
                     ),
                     onClick = onReplyClick,
                     title = replyTitle,
@@ -133,16 +177,19 @@ fun MessageBubble(
             }
 
             val textBubble: @Composable (minWidth: Dp) -> Unit = { minWidth ->
+                // A short answer must leave room for the message it replies to
+                val minBubbleWidth = maxOf(
+                    minWidth,
+                    authorWidth,
+                    if (replyTitle != null) MinWidthWithReply else 56.dp
+                )
                 Box(
                     modifier = modifier
-                        .onSizeChanged {
-                            onBubbleWidthChange(it.width)
-                        }
-                        .widthIn(min = maxOf(minWidth, 56.dp))
+                        .widthIn(min = minBubbleWidth)
                         .clip(
                             RoundedCornerShape(
-                                topStart = if (replyTitle == null) BubbleCornerRadius else 0.dp,
-                                topEnd = if (replyTitle == null) BubbleCornerRadius else 0.dp,
+                                topStart = if (hasTopPart) 0.dp else BubbleCornerRadius,
+                                topEnd = if (hasTopPart) 0.dp else BubbleCornerRadius,
                                 bottomStart = if (attachments != null) 0.dp else BubbleCornerRadius,
                                 bottomEnd = if (attachments != null) 0.dp else BubbleCornerRadius
                             )
@@ -151,7 +198,7 @@ fun MessageBubble(
                         .padding(
                             start = 10.dp,
                             end = 10.dp,
-                            top = if (replyTitle != null) 0.dp else 5.dp,
+                            top = if (hasTopPart) 0.dp else 5.dp,
                             bottom = if (replyTitle != null) 4.dp else 5.dp
                         )
                         .then(if (theme.enableAnimations) Modifier.animateContentSize() else Modifier),
@@ -178,6 +225,7 @@ fun MessageBubble(
 
                         if (!text.isNullOrEmpty()) {
                             TextWithDateLayout(
+                                modifier = Modifier.widthIn(min = minBubbleWidth - 20.dp),
                                 textPadding = 2.dp,
                                 dateGap = 6.dp,
                                 text = { onTextLayout ->
@@ -240,12 +288,12 @@ fun MessageBubble(
                     modifier = Modifier
                         // Under a wider text bubble the attachments stretch to its width,
                         // so the two parts line up into one bubble
-                        .widthIn(min = minWidth)
+                        .widthIn(min = maxOf(minWidth, authorWidth))
                         .clip(
                             if (!shouldShowBubble) {
                                 RoundedCornerShape(
-                                    topStart = if (replyTitle != null) 0.dp else BubbleCornerRadius,
-                                    topEnd = if (replyTitle != null) 0.dp else BubbleCornerRadius,
+                                    topStart = if (hasTopPart) 0.dp else BubbleCornerRadius,
+                                    topEnd = if (hasTopPart) 0.dp else BubbleCornerRadius,
                                     bottomEnd = BubbleCornerRadius,
                                     bottomStart = BubbleCornerRadius,
                                 )
@@ -267,10 +315,10 @@ fun MessageBubble(
                     Column {
                         Attachments(
                             withText = text != null,
-                            withReply = replyTitle != null,
+                            withReply = hasTopPart,
                             modifier = Modifier,
                             attachments = attachments,
-                            minPreviewWidth = minWidth,
+                            minPreviewWidth = maxOf(minWidth, authorWidth),
                             onClick = currentOnClick,
                             onLongClick = currentOnLongClick
                         )
@@ -365,6 +413,32 @@ private val TimeRowHeight = 28.dp
 /** Bubble corner radius, the same as Telegram's default. */
 private val BubbleCornerRadius = 17.dp
 
+private val MinWidthWithReply = 200.dp
+
+private val AuthorNameStyle = TextStyle(
+    fontSize = 15.sp,
+    lineHeight = 18.sp,
+    fontWeight = FontWeight.Medium
+)
+
+/** Every author has a color of their own, the same in all the chats. */
+@Composable
+internal fun authorColor(peerId: Long): Color {
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val colors = if (isDark) AuthorColorsDark else AuthorColorsLight
+    return colors[(abs(peerId) % colors.size).toInt()]
+}
+
+private val AuthorColorsDark = listOf(
+    Color(0xFFE17076), Color(0xFFFAA774), Color(0xFFA695E7), Color(0xFF7BC862),
+    Color(0xFF6EC9CB), Color(0xFF65AADD), Color(0xFFEE7AAE)
+)
+
+private val AuthorColorsLight = listOf(
+    Color(0xFFC03D33), Color(0xFFB85A14), Color(0xFF8544D6), Color(0xFF3A8A1E),
+    Color(0xFF1B7F84), Color(0xFF126FA8), Color(0xFFCD4073)
+)
+
 /**
  * Lays out message text and the date/status block.
  *
@@ -373,6 +447,7 @@ private val BubbleCornerRadius = 17.dp
  */
 @Composable
 private fun TextWithDateLayout(
+    modifier: Modifier = Modifier,
     textPadding: Dp,
     dateGap: Dp,
     text: @Composable (onTextLayout: (TextLayoutResult) -> Unit) -> Unit,
@@ -381,6 +456,7 @@ private fun TextWithDateLayout(
     val textLayoutHolder = remember { arrayOfNulls<TextLayoutResult>(1) }
 
     Layout(
+        modifier = modifier,
         content = {
             Box { text { textLayoutHolder[0] = it } }
             if (date != null) Box { date() }

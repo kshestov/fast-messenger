@@ -53,6 +53,12 @@ interface MessagesService {
     ): ApiResult<ApiResponse<VkLongPollData>, RestApiError>
 
     @FormUrlEncoded
+    @POST(MessagesUrls.SET_ACTIVITY)
+    suspend fun setActivity(
+        @FieldMap params: Map<String, String>
+    ): ApiResult<ApiResponse<Int>, RestApiError>
+
+    @FormUrlEncoded
     @POST(MessagesUrls.MARK_AS_READ)
     suspend fun markAsRead(
         @FieldMap params: Map<String, String>

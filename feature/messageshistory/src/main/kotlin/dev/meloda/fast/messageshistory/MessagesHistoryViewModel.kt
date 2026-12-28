@@ -10,6 +10,8 @@ import dev.meloda.fast.model.BaseError
 import dev.meloda.fast.model.api.domain.VkFileDomain
 import dev.meloda.fast.model.api.domain.VkMessage
 import dev.meloda.fast.ui.model.vk.MessageUiItem
+import dev.meloda.fast.messageshistory.voice.VoiceRecordingState
+import dev.meloda.fast.model.api.domain.VkPollDomain
 import kotlinx.coroutines.flow.StateFlow
 
 interface MessagesHistoryViewModel {
@@ -51,6 +53,25 @@ interface MessagesHistoryViewModel {
     fun onEmojiButtonLongClicked()
     fun onActionButtonClicked()
 
+    /** Polls loaded apart from the messages: after a vote or by a link. */
+    val updatedPolls: StateFlow<Map<String, VkPollDomain>>
+
+    /** Keys of the polls whose vote is being sent. */
+    val votingPolls: StateFlow<Set<String>>
+
+    /** Loads a poll that came as a link. */
+    fun onPollRequested(poll: VkPollDomain)
+
+    /** Votes for the answers, or takes the vote back when there are none. */
+    fun onPollVoted(poll: VkPollDomain, answerIds: Set<Long>)
+
+    /** Null when no voice message is recorded. */
+    val voiceRecording: StateFlow<VoiceRecordingState?>
+
+    /** Starts to record a voice message; the microphone must be allowed already. */
+    fun onVoiceRecordingRequested()
+    fun onVoiceRecordingDeleted()
+
     fun onPaginationConditionsMet()
 
     /**
@@ -72,6 +93,9 @@ interface MessagesHistoryViewModel {
     fun onMessageLongClicked(messageId: Long)
 
     fun onPinnedMessageClicked(messageId: Long)
+
+    /** Goes to a message of this chat by its number, loading it if needed. */
+    fun onOriginalMessageClicked(cmId: Long)
     fun onUnpinMessageClicked()
 
     fun onEditSelectedMessageClicked()

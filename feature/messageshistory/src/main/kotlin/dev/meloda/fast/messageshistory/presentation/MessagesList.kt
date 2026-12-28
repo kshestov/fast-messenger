@@ -2,7 +2,10 @@ package dev.meloda.fast.messageshistory.presentation
 
 import dev.meloda.fast.ui.components.ExternalLinks
 import dev.meloda.fast.ui.components.VideoPlayerDialog
+import dev.meloda.fast.model.api.domain.VkAudioMessageDomain
+import dev.meloda.fast.messageshistory.voice.LocalVoicePlayer
 import dev.meloda.fast.model.api.domain.VkVideoDomain
+import dev.meloda.fast.model.api.domain.VkStoryDomain
 import dev.meloda.fast.model.api.domain.VkWallDomain
 import dev.meloda.fast.model.api.domain.VkGeoDomain
 import android.view.HapticFeedbackConstants
@@ -69,6 +72,7 @@ fun MessagesList(
     uiMessages: ImmutableList<MessageUiItem>,
     isSelectedAtLeastOne: Boolean,
     isPaginating: Boolean,
+    firstOfDayIds: Set<Long> = emptySet(),
     isReplying: Boolean,
     messageBarHeight: Dp,
     highlightedMessageId: Long? = null,
@@ -99,6 +103,8 @@ fun MessagesList(
         )
     }
 
+    val voicePlayer = LocalVoicePlayer.current
+
     val onAttachmentClick by rememberUpdatedState { message: MessageUiItem.Message, attachment: VkAttachment ->
         if (isSelectedAtLeastOne) {
             onMessageClicked(message.id)
@@ -124,6 +130,8 @@ fun MessagesList(
 
                 is VkFileDomain -> onFileClicked(attachment)
 
+                is VkAudioMessageDomain -> voicePlayer?.toggle(attachment)
+
                 is VkVideoDomain -> {
                     if (attachment.videoUrl != null) {
                         videoToPlay = attachment to message.attachmentsAround(attachment)
@@ -140,6 +148,12 @@ fun MessagesList(
                 is VkGeoDomain -> ExternalLinks.open(attachment.uri, fallbackUrl = attachment.webUrl)
 
                 is VkWallDomain -> ExternalLinks.open(attachment.url)
+
+                is VkStoryDomain -> {
+                    val photoUrl = attachment.photo?.getMaxSize()?.url
+                    if (photoUrl != null) onPhotoClicked(listOf(photoUrl), 0)
+                    else ExternalLinks.open(attachment.url)
+                }
             }
         }
     }
@@ -206,175 +220,170 @@ fun MessagesList(
                 }
             }
         ) { item ->
-            when (item) {
-                is MessageUiItem.ActionMessage -> {
-                    ActionMessageItem(
-                        modifier = Modifier.then(
-                            if (theme.enableAnimations) Modifier.animateItem(
-                                fadeInSpec = null,
-                                fadeOutSpec = null
-                            ) else Modifier
-                        ),
-                        item = item,
-                        onClick = {
-                            if (item.actionCmId != null) {
-                                onRequestScrollToCmId(item.actionCmId!!)
-                            }
-                        }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (theme.enableAnimations) Modifier.animateItem(
+                            fadeInSpec = null,
+                            fadeOutSpec = null
+                        ) else Modifier
+                    )
+            ) {
+                if (item.id in firstOfDayIds) {
+                    DateChip(
+                        sentAtSeconds = item.sentAtSeconds,
+                        modifier = Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .padding(vertical = 6.dp)
                     )
                 }
 
-                is MessageUiItem.Message -> {
-                    val backgroundColor by animateColorAsState(
-                        targetValue = if (item.isSelected || item.id == highlightedMessageId) {
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                        } else {
-                            Color.Transparent
-                        }
-                    )
-
-                    var animate by remember { mutableStateOf(false) }
-                    var offsetX by remember { mutableFloatStateOf(0f) }
-                    var offsetDistinct by remember { mutableFloatStateOf(0f) }
-                    val offsetAnimatable = remember { Animatable(0f) }
-
-                    LaunchedEffect(offsetX) {
-                        if (!animate) {
-                            offsetAnimatable.snapTo(offsetX)
-                        }
+                when (item) {
+                    is MessageUiItem.ActionMessage -> {
+                        ActionMessageItem(
+                            item = item,
+                            onClick = {
+                                if (item.actionCmId != null) {
+                                    onRequestScrollToCmId(item.actionCmId!!)
+                                }
+                            },
+                            onPeerClick = { peerId ->
+                                if (screenState.editCmId == null && !isSelectedAtLeastOne) {
+                                    onOpenContact(peerId)
+                                }
+                            }
+                        )
                     }
 
-                    LaunchedEffect(Unit) {
-                        snapshotFlow { offsetX.minus(5f).coerceIn(-100f, 0f) }
-                            .distinctUntilChanged()
-                            .collect { offsetDistinct = it }
-                    }
+                    is MessageUiItem.Message -> {
+                        val backgroundColor by animateColorAsState(
+                            targetValue = if (item.isSelected || item.id == highlightedMessageId) {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                            } else {
+                                Color.Transparent
+                            }
+                        )
 
-                    LaunchedEffect(offsetDistinct) {
-                        if (offsetDistinct == -100f && AppSettings.General.enableHaptic) {
-                            view.performHapticFeedback(HapticFeedbackConstantsCompat.CONTEXT_CLICK)
+                        var animate by remember { mutableStateOf(false) }
+                        var offsetX by remember { mutableFloatStateOf(0f) }
+                        var offsetDistinct by remember { mutableFloatStateOf(0f) }
+                        val offsetAnimatable = remember { Animatable(0f) }
+
+                        LaunchedEffect(offsetX) {
+                            if (!animate) {
+                                offsetAnimatable.snapTo(offsetX)
+                            }
                         }
-                    }
 
-                    Surface(
-                        modifier = Modifier
-                            .then(
-                                if (theme.enableAnimations) Modifier.animateItem(
-                                    fadeInSpec = null,
-                                    fadeOutSpec = null
-                                ) else Modifier
-                            )
-                            .then(
-                                if (screenState.editCmId == null) {
-                                    Modifier
-                                        .combinedClickable(
-                                            onLongClick = {
-                                                if (AppSettings.General.enableHaptic) {
-                                                    view.performHapticFeedback(
-                                                        HapticFeedbackConstants.LONG_PRESS
-                                                    )
-                                                }
-                                                onMessageLongClicked(item.id)
-                                            },
-                                            onClick = { onMessageClicked(item.id) }
-                                        )
-                                        .pointerInput(item.cmId) {
-                                            detectHorizontalDragGestures(
-                                                onDragCancel = {
-                                                    if (offsetX == -100f) {
-                                                        onRequestMessageReply(item.cmId)
+                        LaunchedEffect(Unit) {
+                            snapshotFlow { offsetX.minus(5f).coerceIn(-100f, 0f) }
+                                .distinctUntilChanged()
+                                .collect { offsetDistinct = it }
+                        }
+
+                        LaunchedEffect(offsetDistinct) {
+                            if (offsetDistinct == -100f && AppSettings.General.enableHaptic) {
+                                view.performHapticFeedback(HapticFeedbackConstantsCompat.CONTEXT_CLICK)
+                            }
+                        }
+
+                        Surface(
+                            modifier = Modifier
+                                .then(
+                                    if (screenState.editCmId == null) {
+                                        Modifier
+                                            .combinedClickable(
+                                                onLongClick = {
+                                                    if (AppSettings.General.enableHaptic) {
+                                                        view.performHapticFeedback(
+                                                            HapticFeedbackConstants.LONG_PRESS
+                                                        )
                                                     }
-
-                                                    scope.launch {
-                                                        animate = true
-                                                        offsetX = 0f
-                                                        offsetAnimatable.animateTo(0f)
-                                                        animate = false
-                                                    }
+                                                    onMessageLongClicked(item.id)
                                                 },
-                                                onDragEnd = {
-                                                    if (offsetX == -100f) {
-                                                        onRequestMessageReply(item.cmId)
-                                                    }
-
-                                                    scope.launch {
-                                                        animate = true
-                                                        offsetX = 0f
-                                                        offsetAnimatable.animateTo(0f)
-                                                        animate = false
-                                                    }
-                                                },
-                                                onHorizontalDrag = { change, dragAmount ->
-                                                    change.consume()
-                                                    offsetX =
-                                                        (offsetX + dragAmount).coerceIn(-100f, 0f)
-                                                }
+                                                onClick = { onMessageClicked(item.id) }
                                             )
+                                            .pointerInput(item.cmId) {
+                                                detectHorizontalDragGestures(
+                                                    onDragCancel = {
+                                                        if (offsetX == -100f) {
+                                                            onRequestMessageReply(item.cmId)
+                                                        }
+
+                                                        scope.launch {
+                                                            animate = true
+                                                            offsetX = 0f
+                                                            offsetAnimatable.animateTo(0f)
+                                                            animate = false
+                                                        }
+                                                    },
+                                                    onDragEnd = {
+                                                        if (offsetX == -100f) {
+                                                            onRequestMessageReply(item.cmId)
+                                                        }
+
+                                                        scope.launch {
+                                                            animate = true
+                                                            offsetX = 0f
+                                                            offsetAnimatable.animateTo(0f)
+                                                            animate = false
+                                                        }
+                                                    },
+                                                    onHorizontalDrag = { change, dragAmount ->
+                                                        change.consume()
+                                                        offsetX =
+                                                            (offsetX + dragAmount).coerceIn(-100f, 0f)
+                                                    }
+                                                )
+                                            }
+                                    } else Modifier
+                                ),
+                            color = backgroundColor
+                        ) {
+                            if (item.isOut) {
+                                OutgoingMessageBubble(
+                                    modifier = Modifier.padding(vertical = 4.dp),
+                                    enableAnimations = theme.enableAnimations,
+                                    message = item,
+                                    onClick = { attachment ->
+                                        onAttachmentClick(item, attachment)
+                                    },
+                                    onLongClick = { onContentLongClick(item) },
+                                    onAuthorClick = { peerId -> onAuthorClick(item, peerId) },
+                                    onForwardLongClick = { onContentLongClick(item) },
+                                    onReplyClick = {
+                                        if (item.replyCmId != null) {
+                                            onRequestScrollToCmId(item.replyCmId!!)
                                         }
-                                } else Modifier
-                            ),
-                        color = backgroundColor
-                    ) {
-                        if (item.isOut) {
-                            OutgoingMessageBubble(
-                                modifier =
-                                    Modifier
-                                        .padding(vertical = 4.dp)
-                                        .then(
-                                            if (theme.enableAnimations) Modifier.animateItem(
-                                                fadeInSpec = null,
-                                                fadeOutSpec = null
-                                            )
-                                            else Modifier
-                                        ),
-                                enableAnimations = theme.enableAnimations,
-                                message = item,
-                                onClick = { attachment ->
-                                    onAttachmentClick(item, attachment)
-                                },
-                                onLongClick = { onContentLongClick(item) },
-                                onAuthorClick = { peerId -> onAuthorClick(item, peerId) },
-                                onForwardLongClick = { onContentLongClick(item) },
-                                onReplyClick = {
-                                    if (item.replyCmId != null) {
-                                        onRequestScrollToCmId(item.replyCmId!!)
-                                    }
-                                },
-                                onReactionClick = { reactionId ->
-                                    onReactionClick(item, reactionId)
-                                },
-                                offsetX = offsetAnimatable.value
-                            )
-                        } else {
-                            IncomingMessageBubble(
-                                modifier =
-                                    Modifier
-                                        .padding(vertical = 4.dp)
-                                        .then(
-                                            if (theme.enableAnimations) Modifier.animateItem(
-                                                fadeInSpec = null,
-                                                fadeOutSpec = null
-                                            )
-                                            else Modifier
-                                        ),
-                                enableAnimations = theme.enableAnimations,
-                                message = item,
-                                onClick = { attachment ->
-                                    onAttachmentClick(item, attachment)
-                                },
-                                onLongClick = { onContentLongClick(item) },
-                                onAuthorClick = { peerId -> onAuthorClick(item, peerId) },
-                                onForwardLongClick = { onContentLongClick(item) },
-                                onReplyClick = {
-                                    if (item.replyCmId != null) {
-                                        onRequestScrollToCmId(item.replyCmId!!)
-                                    }
-                                },
-                                onReactionClick = { reactionId ->
-                                    onReactionClick(item, reactionId)
-                                },
-                                offsetX = offsetAnimatable.value
-                            )
+                                    },
+                                    onReactionClick = { reactionId ->
+                                        onReactionClick(item, reactionId)
+                                    },
+                                    offsetX = offsetAnimatable.value
+                                )
+                            } else {
+                                IncomingMessageBubble(
+                                    modifier = Modifier.padding(vertical = 4.dp),
+                                    enableAnimations = theme.enableAnimations,
+                                    message = item,
+                                    onClick = { attachment ->
+                                        onAttachmentClick(item, attachment)
+                                    },
+                                    onLongClick = { onContentLongClick(item) },
+                                    onAuthorClick = { peerId -> onAuthorClick(item, peerId) },
+                                    onForwardLongClick = { onContentLongClick(item) },
+                                    onReplyClick = {
+                                        if (item.replyCmId != null) {
+                                            onRequestScrollToCmId(item.replyCmId!!)
+                                        }
+                                    },
+                                    onReactionClick = { reactionId ->
+                                        onReactionClick(item, reactionId)
+                                    },
+                                    offsetX = offsetAnimatable.value
+                                )
+                            }
                         }
                     }
                 }

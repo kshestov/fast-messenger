@@ -2,6 +2,8 @@ package dev.meloda.fast.messageshistory.presentation
 
 import dev.meloda.fast.model.api.domain.VkFileDomain
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -51,8 +53,8 @@ import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.meloda.fast.common.model.UiImage
 import dev.meloda.fast.data.UserConfig
 import dev.meloda.fast.datastore.AppSettings
-import dev.meloda.fast.domain.util.indexOfMessageByCmId
 import dev.meloda.fast.messageshistory.model.MessagesHistoryScreenState
+import dev.meloda.fast.messageshistory.voice.VoiceRecordingState
 import dev.meloda.fast.model.BaseError
 import dev.meloda.fast.model.api.domain.VkMessage
 import dev.meloda.fast.ui.R
@@ -105,6 +107,8 @@ fun MessagesHistoryScreen(
     onPendingAttachmentClicked: (key: Long) -> Unit = {},
     onPendingAttachmentRemoved: (key: Long) -> Unit = {},
     onActionButtonClicked: () -> Unit = {},
+    voiceRecording: VoiceRecordingState? = null,
+    onVoiceRecordingDeleted: () -> Unit = {},
     onEmojiButtonLongClicked: () -> Unit = {},
     onMessageClicked: (Long) -> Unit = {},
     onMessageLongClicked: (Long) -> Unit = {},
@@ -113,6 +117,7 @@ fun MessagesHistoryScreen(
     onOpenContact: (peerId: Long) -> Unit = {},
     onReactionClicked: (cmId: Long, reactionId: Int) -> Unit = { _, _ -> },
     onPinnedMessageClicked: (Long) -> Unit = {},
+    onOriginalMessageClicked: (cmId: Long) -> Unit = {},
     onUnpinMessageButtonClicked: () -> Unit = {},
     onDeleteSelectedButtonClicked: () -> Unit = {},
     onForwardSelectedClicked: () -> Unit = {},
@@ -295,12 +300,13 @@ fun MessagesHistoryScreen(
                 avatarUrl = screenState.avatar.takeIf { it is UiImage.Url }?.extractUrl(),
                 avatarResourceId = screenState.avatar.takeIf { it is UiImage.Resource }?.extractResId(),
                 title = topBarTitle,
-                subtitle = screenState.status.takeIf {
+                subtitle = (screenState.interaction ?: screenState.status).takeIf {
                     !screenState.isLoading && selectedMessages.isEmpty() && screenState.editCmId == null
                 },
                 isMuted = screenState.convo.isMuted,
                 isEditing = screenState.editCmId != null,
-                showHorizontalProgressBar = screenState.isLoading && messages.isNotEmpty(),
+                showHorizontalProgressBar = screenState.isLoadingOriginal ||
+                        screenState.isLoading && messages.isNotEmpty(),
                 showPinnedContainer = !screenState.isLoading && pinnedMessage != null,
                 pinnedMessage = pinnedMessage,
                 pinnedTitle = screenState.pinnedTitle,
@@ -328,6 +334,10 @@ fun MessagesHistoryScreen(
         ) {
             ChatWallpaper(modifier = Modifier.matchParentSize())
 
+            val firstOfDayIds = remember(uiMessages, screenState.isPaginationExhausted) {
+                uiMessages.firstOfDayIds(isHistoryComplete = screenState.isPaginationExhausted)
+            }
+
             MessagesList(
                 modifier = Modifier.align(Alignment.BottomStart),
                 screenState = screenState,
@@ -337,19 +347,11 @@ fun MessagesHistoryScreen(
                 uiMessages = uiMessages,
                 isSelectedAtLeastOne = isSelectedAtLeastOne,
                 isPaginating = screenState.isPaginating,
+                firstOfDayIds = firstOfDayIds,
                 isReplying = screenState.replyTitle != null,
                 messageBarHeight = messageBarHeight,
                 highlightedMessageId = highlightedMessageId,
-                onRequestScrollToCmId = { cmId ->
-                    val index = uiMessages.values.indexOfMessageByCmId(cmId)
-                    if (index == null) { // сообщения нет в списке
-                        // pizdets
-                    } else {
-                        coroutineScope.launch {
-                            listState.animateScrollToItem(index = index)
-                        }
-                    }
-                },
+                onRequestScrollToCmId = onOriginalMessageClicked,
                 onMessageClicked = { id ->
                     if (selectedMessages.isNotEmpty()) {
                         if (AppSettings.General.enableHaptic) {
@@ -364,6 +366,18 @@ fun MessagesHistoryScreen(
                 onOpenContact = onOpenContact,
                 onRequestMessageReply = onRequestReplyToMessage,
                 onReactionClicked = onReactionClicked
+            )
+
+            // The bar ends with a fading shadow, the date goes right under the controls
+            val dateTop = (padding.calculateTopPadding() - 14.dp).coerceAtLeast(0.dp)
+            FloatingDate(
+                uiMessages = uiMessages,
+                listState = listState,
+                firstOfDayIds = firstOfDayIds,
+                topCoverPx = with(LocalDensity.current) { dateTop.roundToPx() },
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = dateTop)
             )
 
             AnimatedVisibility(
@@ -414,11 +428,13 @@ fun MessagesHistoryScreen(
                 onSetMessageBarHeight = { messageBarHeight = it },
                 onEmojiButtonLongClicked = onEmojiButtonLongClicked,
                 attachments = screenState.attachments,
+                voiceRecording = voiceRecording,
                 onPickPhotosClicked = onPickPhotosClicked,
                 onPickFilesClicked = onPickFilesClicked,
                 onPendingAttachmentClicked = onPendingAttachmentClicked,
                 onPendingAttachmentRemoved = onPendingAttachmentRemoved,
                 onActionButtonClicked = onActionButtonClicked,
+                onVoiceRecordingDeleted = onVoiceRecordingDeleted,
                 onReplyCloseClicked = onReplyCloseClicked,
                 onKeyboardShown = onKeyboardShown
             )

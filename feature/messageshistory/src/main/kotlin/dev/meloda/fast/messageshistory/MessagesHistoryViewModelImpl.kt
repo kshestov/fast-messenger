@@ -1,5 +1,14 @@
 package dev.meloda.fast.messageshistory
 
+import android.os.SystemClock
+import dev.meloda.fast.domain.PollUseCase
+import dev.meloda.fast.domain.util.extractInteractionText
+import dev.meloda.fast.messageshistory.presentation.attachments.pollKey
+import dev.meloda.fast.model.InteractionType
+import dev.meloda.fast.model.api.domain.VkPollDomain
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.launchIn
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -40,6 +49,7 @@ import dev.meloda.fast.data.UserConfig
 import dev.meloda.fast.data.VkMemoryCache
 import dev.meloda.fast.data.processState
 import dev.meloda.fast.datastore.AppSettings
+import dev.meloda.fast.datastore.ChatDrafts
 import dev.meloda.fast.datastore.UserSettings
 import dev.meloda.fast.domain.ConvoUseCase
 import dev.meloda.fast.domain.DocumentOpener
@@ -64,6 +74,10 @@ import dev.meloda.fast.messageshistory.model.MessageNavigation
 import dev.meloda.fast.messageshistory.model.MessageOption
 import dev.meloda.fast.messageshistory.model.MessagesHistoryScreenState
 import dev.meloda.fast.messageshistory.model.PendingAttachment
+import dev.meloda.fast.messageshistory.voice.VoiceInput
+import dev.meloda.fast.messageshistory.voice.VoiceRecorder
+import dev.meloda.fast.messageshistory.voice.VoiceRecording
+import dev.meloda.fast.model.api.domain.VkAudioMessageDomain
 import dev.meloda.fast.messageshistory.navigation.MessagesHistory
 import dev.meloda.fast.model.BaseError
 import dev.meloda.fast.model.LongPollParsedEvent
@@ -112,6 +126,8 @@ class MessagesHistoryViewModelImpl(
     private val getMessageReadPeersUseCase: GetMessageReadPeersUseCase,
     private val uploadAttachmentUseCase: UploadAttachmentUseCase,
     private val documentOpener: DocumentOpener,
+    private val pollUseCase: PollUseCase,
+    voiceInput: VoiceInput,
     private val eventsHandler: LongPollEventsHandler,
     longPollController: LongPollController,
     savedStateHandle: SavedStateHandle
@@ -138,11 +154,9 @@ class MessagesHistoryViewModelImpl(
 
     private var lastMessageText: String? = null
 
-    private val sendingMessages: MutableList<VkMessage> = mutableListOf()
-    private val failedMessages: MutableList<VkMessage> = mutableListOf()
-
     /** Never reused: two messages with one id would break the list. */
     private var nextLocalId = -1L
+    private var nextFailedId = FAILED_MESSAGE_ID
 
     private var replyToCmId: Long? = null
 
@@ -150,6 +164,27 @@ class MessagesHistoryViewModelImpl(
 
     private var isScreenVisible = false
     private var lastMarkedReadId = 0L
+
+    private val voiceRecorder = VoiceRecorder(
+        input = voiceInput,
+        directory = File(applicationContext.cacheDir, "uploads"),
+        scope = viewModelScope
+    )
+    override val voiceRecording = voiceRecorder.state
+
+    override val updatedPolls = MutableStateFlow<Map<String, VkPollDomain>>(emptyMap())
+    override val votingPolls = MutableStateFlow<Set<String>>(emptySet())
+    private val requestedPolls = mutableSetOf<String>()
+
+    /** What was reported last with [reportActivity], and when. */
+    private var lastActivity: Pair<String, Long>? = null
+
+    /** Those who type in the chat now. */
+    private var interactingIds: List<Long> = emptyList()
+    private var interactionJob: Job? = null
+
+    /** What a message that isn't sent yet needs besides itself, by its randomId. */
+    private val outgoing = mutableMapOf<Long, Outgoing>()
 
     private val uploadJobs = mutableMapOf<Long, Job>()
     private var nextAttachmentKey = 0L
@@ -178,6 +213,8 @@ class MessagesHistoryViewModelImpl(
     /** Loading of older or newer messages next to an old one. */
     private var olderJob: Job? = null
     private var newerJob: Job? = null
+    private var originalJob: Job? = null
+    private var pinHistory: PinHistory? = null
 
     init {
         val arguments = MessagesHistory.from(savedStateHandle).arguments
@@ -194,6 +231,7 @@ class MessagesHistoryViewModelImpl(
             loadConvo()
             loadMessagesAround(messageId)
         }
+        restoreDraft()
         takeSharedContent()
         attachForwards(ForwardInbox.take())
         loadReactionAssets()
@@ -210,6 +248,11 @@ class MessagesHistoryViewModelImpl(
         eventsHandler.onMessageReactionsChange(::handleMessageReactionsChanged)
         eventsHandler.onUserOnlineChange(::handleUserOnlineChanged)
         eventsHandler.onChatMuteChange(::handleChatMuteChanged)
+        eventsHandler.onInteraction(::handleInteraction)
+
+        voiceRecording.listenValue(viewModelScope) { recording ->
+            if (recording?.isStopped == false) reportActivity(ACTIVITY_VOICE)
+        }
 
         // Messages that came while long poll was stopped never reach the handlers above
         longPollController.resyncRequests.listenValue(viewModelScope) {
@@ -255,6 +298,7 @@ class MessagesHistoryViewModelImpl(
                 if (dialog.message.id <= 0) {
                     val newMessages = messages.value.toMutableList()
                     newMessages.remove(dialog.message)
+                    forgetUnsent(listOf(dialog.message))
                     messages.setValue { newMessages }
                     syncUiMessages()
                     return
@@ -281,6 +325,7 @@ class MessagesHistoryViewModelImpl(
                     onSuccess = {
                         val newMessages = messages.value.toMutableList()
                         newMessages.removeAll(failedMessages)
+                        forgetUnsent(failedMessages)
                         messages.setValue { newMessages }
                         selectedMessages.setValue { emptyList() }
                         syncUiMessages()
@@ -339,7 +384,7 @@ class MessagesHistoryViewModelImpl(
                     null -> Unit
 
                     MessageOption.Retry -> {
-                        // TODO: 28-Mar-25, Danil Nikolaev: retry sending
+                        retrySending(dialog.message)
                     }
 
                     MessageOption.Reply -> replyToMessage(cmId)
@@ -439,7 +484,13 @@ class MessagesHistoryViewModelImpl(
 
     override fun onScreenVisibilityChanged(isVisible: Boolean) {
         isScreenVisible = isVisible
-        if (isVisible) markLatestIncomingAsRead()
+
+        if (isVisible) {
+            markLatestIncomingAsRead()
+        } else {
+            voiceRecorder.stop()
+            saveDraft()
+        }
     }
 
     /**
@@ -538,12 +589,28 @@ class MessagesHistoryViewModelImpl(
         }
     }
 
+    private fun restoreDraft() {
+        val text = ChatDrafts.get(UserConfig.userId, screenState.value.convoId)
+        if (text.isNotEmpty()) {
+            onMessageInputChanged(TextFieldValue(text, selection = TextRange(text.length)))
+        }
+    }
+
+    private fun saveDraft() {
+        val state = screenState.value
+        // An edit takes the place of the unsent text, which comes back after it
+        val text = if (state.editCmId != null) lastMessageText.orEmpty() else state.message.text
+        ChatDrafts.save(UserConfig.userId, state.convoId, text)
+    }
+
     /** Puts files and text shared from another app into this chat's input. */
     private fun takeSharedContent() {
         val shared = ShareInbox.take() ?: return
 
         shared.text?.let { text ->
-            onMessageInputChanged(TextFieldValue(text, selection = TextRange(text.length)))
+            val draft = screenState.value.message.text
+            val newText = if (draft.isBlank()) text else "$draft\n$text"
+            onMessageInputChanged(TextFieldValue(newText, selection = TextRange(newText.length)))
         }
 
         val uris = shared.files.map { Uri.parse(it.uri) }
@@ -695,11 +762,16 @@ class MessagesHistoryViewModelImpl(
         state.editCmId != null -> state.actionMode
         state.message.text.isNotBlank() || state.attachments.isNotEmpty() ||
                 state.forwards.isNotEmpty() -> ActionMode.SEND
-        state.actionMode.isRecord() -> state.actionMode
         else -> ActionMode.RECORD_AUDIO
     }
 
     override fun onMessageInputChanged(newText: TextFieldValue) {
+        val isTyping = newText.text.isNotBlank() && newText.text != screenState.value.message.text
+        // A draft and a text shared from another app are put here before the chat is shown
+        if (isTyping && isScreenVisible && screenState.value.editCmId == null) {
+            reportActivity(ACTIVITY_TYPING)
+        }
+
         formatData = formatData.afterTextChange(
             old = screenState.value.message.text,
             new = newText.text,
@@ -741,19 +813,38 @@ class MessagesHistoryViewModelImpl(
         }
     }
 
+    override fun onVoiceRecordingRequested() {
+        if (screenState.value.actionMode != ActionMode.RECORD_AUDIO) return
+        if (!voiceRecorder.start()) showToast(R.string.voice_record_failed)
+    }
+
+    override fun onVoiceRecordingDeleted() = voiceRecorder.cancel()
+
+    private fun sendVoiceMessage() {
+        val recording = voiceRecorder.finish()
+        if (recording == null) showToast(R.string.voice_too_short) else sendMessage(recording)
+    }
+
+    private fun showToast(textResId: Int) {
+        Toast.makeText(applicationContext, textResId, Toast.LENGTH_SHORT).show()
+    }
+
+    override fun onCleared() {
+        voiceRecorder.cancel()
+    }
+
     override fun onActionButtonClicked() {
+        if (voiceRecording.value != null) {
+            sendVoiceMessage()
+            return
+        }
+
         when (screenState.value.actionMode) {
             ActionMode.DELETE -> confirmDeleteCurrentEditMessage()
 
             ActionMode.EDIT -> editCurrentEditMessage()
 
-            ActionMode.RECORD_AUDIO -> {
-                screenState.setValue { it.copy(actionMode = ActionMode.RECORD_VIDEO) }
-            }
-
-            ActionMode.RECORD_VIDEO -> {
-                screenState.setValue { it.copy(actionMode = ActionMode.RECORD_AUDIO) }
-            }
+            ActionMode.RECORD_AUDIO -> onVoiceRecordingRequested()
 
             ActionMode.SEND -> sendMessage()
         }
@@ -809,16 +900,145 @@ class MessagesHistoryViewModelImpl(
         syncUiMessages()
     }
 
+    /** The first tap goes to the pinned message, the next ones to those pinned before it. */
     override fun onPinnedMessageClicked(messageId: Long) {
-        val uiMessages = uiMessages.value
-        val messageIndex = uiMessages.indexOfFirstOrNull {
-            it is MessageUiItem.Message && it.id == messageId
-        }
+        val pinnedCmId = screenState.value.pinnedMessage?.cmId ?: return
 
-        if (messageIndex == null) { // сообщения нет в списке
-            // pizdets
-        } else {
-            isNeedToScrollToIndex.setValue { messageIndex }
+        goToOriginal {
+            if (pinHistory?.cmIds?.first() != pinnedCmId) pinHistory = PinHistory(pinnedCmId)
+            val history = pinHistory ?: return@goToOriginal null
+
+            if (history.position == history.cmIds.lastIndex) findEarlierPins(history)
+            // After the oldest one it starts again
+            history.position = (history.position + 1) % history.cmIds.size
+            history.cmIds[history.position]
+        }
+    }
+
+    override fun onOriginalMessageClicked(cmId: Long) = goToOriginal { cmId }
+
+    private fun goToOriginal(findCmId: suspend () -> Long?) {
+        if (originalJob?.isActive == true) return
+
+        originalJob = viewModelScope.launch {
+            try {
+                screenState.setValue { old -> old.copy(isLoadingOriginal = true) }
+                val cmId = findCmId() ?: return@launch
+
+                val loaded = messages.value.firstOrNull { it.cmId == cmId }
+                if (loaded != null) {
+                    messageToFocus.value = loaded.id
+                    return@launch
+                }
+
+                val id = findMessageId(cmId)
+                if (id != null) loadMessagesAround(id, isChatOpen = true).join()
+                else showToast(R.string.message_original_unavailable)
+            } finally {
+                screenState.setValue { old -> old.copy(isLoadingOriginal = false) }
+            }
+        }
+    }
+
+    /** A reply knows only the number of the message in the chat, the history needs its id. */
+    private suspend fun findMessageId(cmId: Long): Long? {
+        val result = messagesUseCase.getById(
+            peerCmIds = null,
+            peerId = screenState.value.convoId,
+            messageIds = null,
+            cmIds = listOf(cmId),
+            extended = null,
+            fields = null
+        ).first { !it.isLoading() }
+
+        return (result as? State.Success)?.data
+            ?.firstOrNull { it.cmId == cmId && !it.isDeleted }
+            ?.id
+            ?.takeIf { it > 0 }
+    }
+
+    /**
+     * VK gives only the message that is pinned now. The earlier ones are found by the notes
+     * that somebody pinned a message, which stay in the history.
+     */
+    private suspend fun findEarlierPins(history: PinHistory) {
+        var pagesLeft = PIN_SEARCH_PAGES
+        while (!history.isComplete && pagesLeft-- > 0) {
+            val fromId = history.searchedDownToId
+                ?: maxOf(
+                    screenState.value.convo.lastMessageId ?: 0,
+                    messages.value.maxOfOrNull(VkMessage::id) ?: 0
+                )
+            if (fromId <= 0) return
+
+            val result = messagesUseCase.getMessagesHistory(
+                convoId = screenState.value.convoId,
+                count = PIN_SEARCH_PAGE_SIZE,
+                offset = 0,
+                startMessageId = fromId
+            ).first { !it.isLoading() }
+            // The next tap will try again from the same place
+            val page = (result as? State.Success)?.data?.messages ?: return
+
+            val oldestId = page.minOfOrNull(VkMessage::id)
+            history.isComplete = page.size < PIN_SEARCH_PAGE_SIZE || oldestId == fromId
+            history.searchedDownToId = oldestId ?: fromId
+
+            val found = page
+                .filter { it.action == VkMessage.Action.CHAT_PIN_MESSAGE }
+                .sortedByDescending(VkMessage::id)
+                .mapNotNull(VkMessage::actionCmId)
+                .distinct()
+                .filterNot { it in history.cmIds }
+            history.cmIds += found
+            if (found.isNotEmpty()) return
+        }
+    }
+
+    /** Messages that were pinned in the chat, from the one pinned now to the earlier ones. */
+    private class PinHistory(pinnedCmId: Long) {
+        val cmIds = mutableListOf(pinnedCmId)
+
+        /** The one shown last, -1 before the first tap. */
+        var position = -1
+        var searchedDownToId: Long? = null
+        var isComplete = false
+    }
+
+    override fun onPollRequested(poll: VkPollDomain) {
+        if (poll.pollKey in updatedPolls.value || !requestedPolls.add(poll.pollKey)) return
+
+        viewModelScope.launch {
+            when (val result = pollUseCase.load(poll)) {
+                is State.Success -> updatedPolls.update { it + (poll.pollKey to result.data) }
+                // It will be asked for again when it is on the screen next time
+                State.Error.ConnectionError -> requestedPolls -= poll.pollKey
+                // Closed for the user: the link stays
+                else -> Unit
+            }
+        }
+    }
+
+    override fun onPollVoted(poll: VkPollDomain, answerIds: Set<Long>) {
+        if (poll.pollKey in votingPolls.value) return
+        votingPolls.update { it + poll.pollKey }
+
+        viewModelScope.launch {
+            val result = pollUseCase.vote(poll, answerIds)
+            if (result !is State.Success) {
+                val reason = (result as? State.Error.ApiError)?.errorMessage
+                val text = resourceProvider.resources.getString(R.string.poll_vote_failed)
+                Toast.makeText(
+                    applicationContext,
+                    if (reason.isNullOrBlank()) text else "$text: $reason",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+
+            // After a failure the vote may be only half changed
+            val newPoll = result as? State.Success ?: pollUseCase.load(poll) as? State.Success
+            newPoll?.let { state -> updatedPolls.update { it + (poll.pollKey to state.data) } }
+            votingPolls.update { it - poll.pollKey }
         }
     }
 
@@ -1140,10 +1360,60 @@ class MessagesHistoryViewModelImpl(
             }
         }
 
+    /** Tells the others what the user does. VK shows it for some seconds, so it is repeated. */
+    private fun reportActivity(type: String) {
+        val peerId = screenState.value.convoId
+        if (peerId == UserConfig.userId) return
+
+        val now = SystemClock.elapsedRealtime()
+        val last = lastActivity
+        if (last != null && last.first == type && now - last.second < ACTIVITY_REPEAT_MILLIS) return
+        lastActivity = type to now
+
+        // Nobody waits for the answer, and an error is no reason to disturb the user
+        messagesUseCase.setActivity(peerId = peerId, type = type).launchIn(viewModelScope)
+    }
+
+    private fun handleInteraction(event: LongPollParsedEvent.Interaction) {
+        if (event.peerId != screenState.value.convoId) return
+
+        viewModelScope.launch {
+            val userIds = event.userIds.filter { it != UserConfig.userId }
+            interactionJob?.cancel()
+            interactingIds = userIds
+            showInteraction(event.interactionType)
+            if (userIds.isEmpty()) return@launch
+
+            interactionJob = viewModelScope.launch {
+                delay(INTERACTION_VISIBLE_MILLIS)
+                interactingIds = emptyList()
+                showInteraction(null)
+            }
+        }
+    }
+
+    private fun showInteraction(type: InteractionType?) {
+        val text = type?.takeIf { interactingIds.isNotEmpty() }?.let {
+            extractInteractionText(
+                resources = resourceProvider.resources,
+                convo = screenState.value.convo.copy(
+                    interactionType = type.value,
+                    interactionIds = interactingIds
+                )
+            )
+        }
+        screenState.setValue { old -> old.copy(interaction = text) }
+    }
+
     private fun handleNewMessage(event: LongPollParsedEvent.MessageNew) {
         val message = event.message
 
         if (message.peerId != screenState.value.convoId) return
+        if (message.fromId in interactingIds) {
+            interactionJob?.cancel()
+            interactingIds = emptyList()
+            showInteraction(null)
+        }
         // There would be a gap before it
         if (loadedUpToId != null) return
         if (messages.value.indexOfFirstOrNull { it.id == message.id } != null) return
@@ -1378,8 +1648,13 @@ class MessagesHistoryViewModelImpl(
         }
     }
 
-    /** Online status of the other person in a one-to-one chat, null for chats and groups. */
+    /** Online status of the other person, or how many members the chat has. */
     private fun VkConvo.userStatus(): String? {
+        if (peerType == PeerType.CHAT) {
+            return membersCount?.takeIf { it > 0 }?.let { count ->
+                resourceProvider.resources.getQuantityString(R.plurals.chat_members, count, count)
+            }
+        }
         if (peerType != PeerType.USER || id == UserConfig.userId) return null
         return user?.formatStatus(resourceProvider.resources)
     }
@@ -1434,9 +1709,10 @@ class MessagesHistoryViewModelImpl(
         val pinnedGroup = VkMemoryCache.getGroup(abs(pinnedMessage.fromId))
         val pinnedTitle = pinnedUser?.fullName ?: pinnedGroup?.name
 
-        val pinnedSummary = buildAnnotatedString {
-            pinnedMessage.text?.let(::append) ?: append("...")
-        }
+        // Names the attachments of a message without a text
+        val pinnedSummary = pinnedMessage.extractReplySummary(resourceProvider.resources)
+            ?.takeIf { it.isNotEmpty() }
+            ?: AnnotatedString("...")
 
         screenState.setValue { old ->
             old.copy(
@@ -1561,37 +1837,67 @@ class MessagesHistoryViewModelImpl(
         }
     }
 
-    /** Opens the chat at an old message, with some messages before and after it. */
-    private fun loadMessagesAround(messageId: Long) {
-        messagesUseCase.getMessagesHistory(
+    /**
+     * Shows an old message with some messages before and after it: opens the chat at it, or
+     * goes to it when the chat [isChatOpen] already.
+     */
+    private fun loadMessagesAround(messageId: Long, isChatOpen: Boolean = false): Job {
+        cancelLoadingAround()
+
+        return messagesUseCase.getMessagesHistory(
             convoId = screenState.value.convoId,
             count = MESSAGES_LOAD_COUNT,
             offset = -NEWER_AROUND_COUNT,
             startMessageId = messageId
         ).listenValue(viewModelScope) { state ->
-            screenState.setValue { old -> old.copy(isLoading = state.isLoading()) }
+            if (!isChatOpen) screenState.setValue { old -> old.copy(isLoading = state.isLoading()) }
 
             state.processState(
-                error = ::handleError,
+                error = { error ->
+                    if (isChatOpen) showToast(R.string.message_original_unavailable)
+                    else handleError(error)
+                },
                 success = { response ->
                     val page = response.messages
+                    if (isChatOpen && page.none { it.id == messageId }) {
+                        showToast(R.string.message_original_unavailable)
+                        return@listenValue
+                    }
                     if (page.isEmpty()) {
                         loadMessagesHistory(offset = 0)
                         return@listenValue
                     }
 
                     historyLoadedFromNetwork = true
-                    loadedUpToId = page.maxOf(VkMessage::id)
-                    addLoadedMessages(page)
+                    putPageAround(page)
                     canPaginate.value = true
                     if (page.any { it.id == messageId }) messageToFocus.value = messageId
 
-                    if (page.count { it.id > messageId } < NEWER_AROUND_COUNT - 1) {
+                    if (loadedUpToId != null &&
+                        page.count { it.id > messageId } < NEWER_AROUND_COUNT - 1
+                    ) {
                         loadNewestMessages()
                     }
                 }
             )
         }
+    }
+
+    /** The list must have no gaps: a page that doesn't touch the loaded messages replaces them. */
+    private suspend fun putPageAround(page: List<VkMessage>) {
+        val loadedIds = messages.value.map(VkMessage::id).filter { it > 0 }
+        val newestInPage = page.maxOf(VkMessage::id)
+        val isTouching = loadedIds.isNotEmpty() &&
+                newestInPage >= loadedIds.min() &&
+                page.minOf(VkMessage::id) <= loadedIds.max()
+
+        if (isTouching) {
+            loadedUpToId = loadedUpToId?.let { maxOf(it, newestInPage) }
+        } else {
+            messages.value = messages.value.filter { it.id <= 0 }
+            loadedUpToId = newestInPage
+        }
+        addLoadedMessages(page)
     }
 
     private fun loadOlderMessages() {
@@ -1618,7 +1924,8 @@ class MessagesHistoryViewModelImpl(
 
     override fun onNewerPaginationConditionsMet() {
         val newestId = loadedUpToId ?: return
-        if (newerJob?.isActive == true || screenState.value.isLoading) return
+        val state = screenState.value
+        if (newerJob?.isActive == true || state.isLoading || state.isLoadingOriginal) return
 
         newerJob = messagesUseCase.getMessagesHistory(
             convoId = screenState.value.convoId,
@@ -1669,6 +1976,8 @@ class MessagesHistoryViewModelImpl(
     }
 
     override fun onReturnToNewestClicked() {
+        originalJob?.cancel()
+        pinHistory?.position = -1
         loadMessagesHistory(offset = 0, scrollToNewest = true)
     }
 
@@ -1722,9 +2031,10 @@ class MessagesHistoryViewModelImpl(
         }
     }
 
-    private fun sendMessage() {
+    /** Sends what is in the input bar, or only the [voice] message and leaves the rest there. */
+    private fun sendMessage(voice: VoiceRecording? = null) {
         val pendingAttachments = screenState.value.attachments
-        if (pendingAttachments.any { it.isUploading }) {
+        if (voice == null && pendingAttachments.any { it.isUploading }) {
             Toast.makeText(
                 applicationContext,
                 R.string.message_attachments_still_uploading,
@@ -1732,7 +2042,7 @@ class MessagesHistoryViewModelImpl(
             ).show()
             return
         }
-        if (pendingAttachments.any { it.isFailed }) {
+        if (voice == null && pendingAttachments.any { it.isFailed }) {
             Toast.makeText(
                 applicationContext,
                 R.string.message_attachments_upload_failed,
@@ -1740,16 +2050,25 @@ class MessagesHistoryViewModelImpl(
             ).show()
             return
         }
-        val attachmentsToSend = pendingAttachments.mapNotNull { it.uploaded }.ifEmpty { null }
-        val forwards = screenState.value.forwards
-
-        lastMessageText = screenState.value.message.text.takeIf { it.isNotBlank() }
 
         val localId = nextLocalId--
+        val attachmentsToSend =
+            if (voice != null) listOf(voice.asAttachment(localId))
+            else pendingAttachments.mapNotNull { it.uploaded }.ifEmpty { null }
+
+        // While a message is edited, the reply above the input bar belongs to the edit
+        val isEditing = screenState.value.editCmId != null
+        val forwards = if (isEditing) emptyList() else screenState.value.forwards
+        val replyCmId = if (isEditing) null else replyToCmId
+
+        if (voice == null) {
+            lastMessageText = screenState.value.message.text.takeIf { it.isNotBlank() }
+        }
+
         val newMessage = VkMessage(
             id = localId,
             cmId = localId,
-            text = lastMessageText,
+            text = if (voice == null) lastMessageText else null,
             isOut = true,
             peerId = screenState.value.convoId,
             fromId = UserConfig.userId,
@@ -1765,7 +2084,7 @@ class MessagesHistoryViewModelImpl(
             forwards = forwards.ifEmpty { null },
             attachments = attachmentsToSend,
             replyMessage = when {
-                replyToCmId != null -> messages.value.find { it.cmId == replyToCmId }
+                replyCmId != null -> messages.value.find { it.cmId == replyCmId }
                 else -> null
             },
             geoType = null,
@@ -1776,28 +2095,26 @@ class MessagesHistoryViewModelImpl(
             isPinned = false,
             isSpam = false,
             pinnedAt = null,
-            formatData = formatData,
+            formatData = if (voice == null) formatData else null,
             isDeleted = false
         )
-        formatData = formatData.copy(items = emptyList())
-        sendingMessages += newMessage
+        if (voice == null) formatData = formatData.copy(items = emptyList())
         messages.setValue { old -> listOf(newMessage).plus(old) }
         syncUiMessages()
         if (loadedUpToId != null) onReturnToNewestClicked()
 
-        screenState.setValue { old ->
-            old.copy(
-                message = TextFieldValue(),
-                attachments = emptyList(),
-                forwards = emptyList(),
-                actionMode = ActionMode.RECORD_AUDIO,
-                replyTitle = null,
-                replyText = null
-            )
+        if (!isEditing) {
+            replyToCmId = null
+            screenState.setValue { old ->
+                old.copy(
+                    message = if (voice == null) TextFieldValue() else old.message,
+                    attachments = if (voice == null) emptyList() else old.attachments,
+                    forwards = emptyList(),
+                    replyTitle = null,
+                    replyText = null
+                ).let { it.copy(actionMode = idleActionMode(it)) }
+            }
         }
-
-        val replyCmId = replyToCmId
-        replyToCmId = null
 
         val forward = when {
             replyCmId != null -> {
@@ -1811,38 +2128,113 @@ class MessagesHistoryViewModelImpl(
             else -> forwards.asForwardRequest()
         }
 
-        messagesUseCase.sendMessage(
-            peerId = screenState.value.convoId,
-            randomId = newMessage.randomId,
-            message = newMessage.text,
-            forward = forward,
-            attachments = attachmentsToSend,
-            formatData = newMessage.formatData,
-        ).listenValue(viewModelScope) { state ->
-            state.processState(
-                any = { sendingMessages.remove(newMessage) },
-                error = { error ->
-                    val failedId = -500_000L - failedMessages.size
-                    val newFailedMessage = newMessage.copy(id = failedId)
-                    failedMessages += newFailedMessage
+        if (voice == null) saveDraft()
+        lastActivity = null
 
-                    messages.setValue { old -> old.withSendResult(newFailedMessage) }
-                    syncUiMessages()
-                },
-                success = { response ->
-                    val sentMessage = newMessage.copy(
-                        id = response.messageId,
-                        cmId = response.cmId
-                    )
-                    messages.setValue { old -> old.withSendResult(sentMessage) }
-                    syncUiMessages()
+        outgoing[newMessage.randomId] = Outgoing(forward, voice)
+        send(newMessage)
+    }
 
-                    // Repeats the request if it failed when the message came
-                    markLatestIncomingAsRead()
+    private fun VoiceRecording.asAttachment(localId: Long) = VkAudioMessageDomain(
+        id = localId,
+        ownerId = UserConfig.userId,
+        duration = seconds,
+        waveform = waveform,
+        linkOgg = Uri.fromFile(file).toString(),
+        linkMp3 = "",
+        accessKey = "",
+        transcriptState = null,
+        transcript = null
+    )
+
+    private fun send(message: VkMessage) {
+        val extras = outgoing[message.randomId] ?: return
+
+        viewModelScope.launch {
+            // The message must go even if the chat is closed right away
+            withContext(NonCancellable) {
+                var newMessage = message
+
+                if (extras.voice != null) {
+                    val uploaded = uploadVoice(message.peerId, extras.voice)
+                    if (uploaded == null) {
+                        onSendingFailed(newMessage)
+                        return@withContext
+                    }
+                    newMessage = message.copy(attachments = listOf(uploaded))
+                    outgoing[message.randomId] = extras.copy(voice = null)
                 }
-            )
+
+                messagesUseCase.sendMessage(
+                    peerId = newMessage.peerId,
+                    randomId = newMessage.randomId,
+                    message = newMessage.text,
+                    forward = extras.forward,
+                    attachments = newMessage.attachments,
+                    formatData = newMessage.formatData,
+                ).collect { state ->
+                    state.processState(
+                        error = { onSendingFailed(newMessage) },
+                        success = { response ->
+                            outgoing.remove(newMessage.randomId)
+
+                            val sentMessage = newMessage.copy(
+                                id = response.messageId,
+                                cmId = response.cmId
+                            )
+                            messages.setValue { old -> old.withSendResult(sentMessage) }
+                            syncUiMessages()
+
+                            // Repeats the request if it failed when the message came
+                            markLatestIncomingAsRead()
+                        }
+                    )
+                }
+            }
         }
     }
+
+    private suspend fun uploadVoice(peerId: Long, voice: VoiceRecording): VkAudioMessageDomain? {
+        val result = uploadAttachmentUseCase.uploadVoiceMessage(peerId, voice.file, voice.mimeType)
+        val uploaded = (result as? State.Success)?.data ?: return null
+        voice.file.delete()
+        return uploaded.copy(waveform = uploaded.waveform.ifEmpty { voice.waveform })
+    }
+
+    private fun onSendingFailed(message: VkMessage) {
+        val failedMessage = message.copy(id = nextFailedId--)
+        messages.setValue { old -> old.withSendResult(failedMessage) }
+        syncUiMessages()
+    }
+
+    /** Sends a failed message again. VK drops the repeat by randomId if the first one got there. */
+    private fun retrySending(message: VkMessage) {
+        if (!message.isFailed() || message.randomId !in outgoing) return
+        if (messages.value.none { it.id == message.id }) return
+
+        val newMessage = message.copy(
+            id = message.cmId,
+            date = (System.currentTimeMillis() / 1000).toInt()
+        )
+        // It goes down to the newest messages, where it will be after a reload
+        messages.setValue { old -> listOf(newMessage) + old.filterNot { it.id == message.id } }
+        syncUiMessages()
+        send(newMessage)
+    }
+
+    /** A message that is still on its way keeps its data until the answer. */
+    private fun forgetUnsent(messages: List<VkMessage>) {
+        messages.filter(VkMessage::isFailed).forEach { message ->
+            outgoing.remove(message.randomId)?.voice?.file?.delete()
+        }
+    }
+
+    private data class Outgoing(
+        /** "forward" parameter: the replied or the forwarded messages. */
+        val forward: String?,
+        /** A voice message that isn't uploaded yet. */
+        val voice: VoiceRecording?
+    )
 
     private fun confirmDeleteCurrentEditMessage() {
         val currentMessage = editMessage ?: return
@@ -2119,6 +2511,17 @@ class MessagesHistoryViewModelImpl(
     }
 
     companion object {
+        /** VkMessage.isFailed(): this and everything below. */
+        private const val FAILED_MESSAGE_ID = -500_000L
+
+        private const val PIN_SEARCH_PAGE_SIZE = 200
+        private const val PIN_SEARCH_PAGES = 5
+
+        private const val ACTIVITY_TYPING = "typing"
+        private const val ACTIVITY_VOICE = "audiomessage"
+        private const val ACTIVITY_REPEAT_MILLIS = 5_000L
+        private const val INTERACTION_VISIBLE_MILLIS = 6_000L
+
         const val MESSAGES_LOAD_COUNT = 30
 
         /** How many newer messages come with the one the chat is opened at. */

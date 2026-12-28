@@ -29,8 +29,9 @@ fun VkMessage.asPresentation(
             resources = resourceProvider.resources,
             youPrefix = resourceProvider.getString(R.string.you_message_prefix),
             showTime = showTimeInActionMessages
-        ) ?: buildAnnotatedString { },
-        actionCmId = actionCmId
+        )?.withActionPeers(this) ?: buildAnnotatedString { },
+        actionCmId = actionCmId,
+        sentAtSeconds = date
     )
 
     else -> MessageUiItem.Message(
@@ -69,6 +70,7 @@ fun VkMessage.asPresentation(
             ?.map { it.asForwardPresentation(isOut = isOut, resources = resourceProvider.resources) }
             ?.ifEmpty { null }
             ?.toImmutableList(),
+        sentAtSeconds = date,
         reactions = reactions.map { reaction ->
             UiReaction(
                 id = reaction.id,

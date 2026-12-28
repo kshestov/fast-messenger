@@ -11,6 +11,10 @@ fun VkAttachment.asRequestString(): String? = when (this) {
     is VkWallDomain -> "wall${ownerId}_$id" +
             accessKey?.takeIf(String::isNotBlank)?.let { "_$it" }.orEmpty()
 
+    // VK keeps voice messages among documents
+    is VkAudioMessageDomain -> "doc${ownerId}_$id" +
+            accessKey.takeIf(String::isNotBlank)?.let { "_$it" }.orEmpty()
+
     else -> null
 }
 
@@ -23,9 +27,12 @@ internal fun List<VkAttachment>.asRequestString(): String? =
 /**
  * messages.edit replaces the attachments, so a message can be edited only when all of
  * them can be sent again. Links are not sent: VK keeps them itself (keep_snippets).
+ * A voice message has nothing to edit.
  */
 fun VkMessage.canBeEditedWithoutLoss(): Boolean =
-    !hasGeo() && attachments.orEmpty().all { it is VkLinkDomain || it.asRequestString() != null }
+    !hasGeo() && attachments.orEmpty().all {
+        it is VkLinkDomain || it !is VkAudioMessageDomain && it.asRequestString() != null
+    }
 
 /** Whether something is left when the text is erased. A link card goes away with its text. */
 fun VkMessage.hasContentWithoutText(): Boolean =

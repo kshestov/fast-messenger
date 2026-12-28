@@ -9,10 +9,10 @@ data class VkAudioMessageData(
     @Json(name = "id") val id: Long,
     @Json(name = "owner_id") val ownerId: Long,
     @Json(name = "duration") val duration: Int,
-    @Json(name = "waveform") val waveform: List<Int>,
+    @Json(name = "waveform") val waveform: List<Int>?,
     @Json(name = "link_ogg") val linkOgg: String,
     @Json(name = "link_mp3") val linkMp3: String,
-    @Json(name = "access_key") val accessKey: String,
+    @Json(name = "access_key") val accessKey: String?,
     @Json(name = "transcript_state") val transcriptState: String?,
     @Json(name = "transcript") val transcript: String?
 ) {
@@ -21,10 +21,10 @@ data class VkAudioMessageData(
         id = id,
         ownerId = ownerId,
         duration = duration,
-        waveform = waveform,
+        waveform = waveform.orEmpty(),
         linkOgg = linkOgg,
         linkMp3 = linkMp3,
-        accessKey = accessKey,
+        accessKey = accessKey.orEmpty(),
         transcriptState = transcriptState,
         transcript = transcript
     )

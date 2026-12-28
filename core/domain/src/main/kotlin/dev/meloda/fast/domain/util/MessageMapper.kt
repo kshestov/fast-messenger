@@ -71,6 +71,33 @@ fun VkMessage.extractShowName(prevMessage: VkMessage?): Boolean {
     return prevMessage == null || prevMessage.fromId != fromId
 }
 
+/** Tag of the names in a service message, the annotation is the id of the peer. */
+const val ACTION_PEER_TAG = "peer"
+
+/** Marks those named in this text of the service [message], except the user himself. */
+fun AnnotatedString.withActionPeers(message: VkMessage): AnnotatedString = buildAnnotatedString {
+    val source = this@withActionPeers
+    append(source)
+
+    fun mark(peerId: Long?, name: String?, from: Int): Int? {
+        if (peerId == null || peerId == 0L || name.isNullOrBlank()) return null
+        if (peerId == UserConfig.userId) return null
+        val start = source.text.indexOf(name, startIndex = from).takeIf { it >= 0 } ?: return null
+        val end = start + name.length
+        addStringAnnotation(ACTION_PEER_TAG, peerId.toString(), start, end)
+        return end
+    }
+
+    val authorName = (message.user?.fullName ?: message.group?.name)
+        ?.takeIf(source.text::startsWith)
+    val authorEnd = mark(message.fromId, authorName, from = 0)
+
+    val memberId = message.actionMemberId
+    if (memberId != message.fromId || authorEnd == null) {
+        mark(memberId, message.actionUser?.fullName ?: message.actionGroup?.name, authorEnd ?: 0)
+    }
+}
+
 fun VkMessage.extractActionText(
     resources: Resources,
     youPrefix: String,
@@ -247,7 +274,7 @@ fun VkMessage.extractActionText(
                         end = prefix.length
                     )
 
-                    val postfixStartIndex = string.indexOf(postfix)
+                    val postfixStartIndex = string.indexOf(postfix, startIndex = prefix.length)
 
                     addStyle(
                         style = SpanStyle(fontWeight = FontWeight.Medium),
@@ -283,7 +310,7 @@ fun VkMessage.extractActionText(
 
                     val string = UiText.ResourceParams(
                         R.string.message_action_chat_user_invited,
-                        listOf(memberPrefix, postfix)
+                        listOf(prefix, postfix)
                     ).parseString(resources)
                         .orEmpty()
                         .let { text ->
@@ -293,7 +320,13 @@ fun VkMessage.extractActionText(
                             } else text
                         }.also(::append)
 
-                    val postfixStartIndex = string.indexOf(postfix)
+                    addStyle(
+                        style = SpanStyle(fontWeight = FontWeight.Medium),
+                        start = 0,
+                        end = prefix.length
+                    )
+
+                    val postfixStartIndex = string.indexOf(postfix, startIndex = prefix.length)
 
                     addStyle(
                         style = SpanStyle(fontWeight = FontWeight.Medium),
