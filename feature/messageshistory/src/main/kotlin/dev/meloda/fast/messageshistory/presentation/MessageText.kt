@@ -154,15 +154,9 @@ private fun addLinks(builder: AnnotatedString.Builder, text: AnnotatedString) {
         .filter { it.item.looksLikeUrl() }
         .forEach { link(it.item, it.start, it.end, underline = false) }
 
-    val matcher = Patterns.WEB_URL.matcher(text.text)
-    while (matcher.find()) {
-        val start = matcher.start()
-        val end = matcher.end()
-        if (taken.any { start in it || end - 1 in it }) continue
-        // A plain word like "file.txt" is no link: only addresses with a scheme or www
-        val found = matcher.group()
-        val hasPrefix = found.contains("://") || found.startsWith("www.", ignoreCase = true)
-        if (!hasPrefix) continue
-        link(found, start, end, underline = true)
+    findTextLinks(text.text).forEach { range ->
+        if (taken.none { range.first in it || range.last in it }) {
+            link(text.text.substring(range), range.first, range.last + 1, underline = true)
+        }
     }
 }
