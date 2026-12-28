@@ -2,6 +2,7 @@ package dev.meloda.fast.domain
 
 import dev.meloda.fast.data.State
 import dev.meloda.fast.data.api.messages.MessagesHistoryInfo
+import dev.meloda.fast.data.api.messages.MessagesSearchInfo
 import dev.meloda.fast.model.api.domain.VkAttachment
 import dev.meloda.fast.model.api.domain.VkAttachmentHistoryMessage
 import dev.meloda.fast.model.api.domain.VkMessage
@@ -14,11 +15,23 @@ interface MessagesUseCase : BaseUseCase {
     suspend fun storeMessage(message: VkMessage)
     suspend fun storeMessages(messages: List<VkMessage>)
 
+    /**
+     * Messages from the newest to the oldest. They start from [startMessageId], and with a
+     * negative [offset] from that many messages newer than it.
+     */
     fun getMessagesHistory(
         convoId: Long,
         count: Int?,
-        offset: Int?
+        offset: Int?,
+        startMessageId: Long? = null
     ): Flow<State<MessagesHistoryInfo>>
+
+    /** Searches in the messages of all chats, the newest come first. */
+    fun search(
+        query: String,
+        count: Int,
+        offset: Int
+    ): Flow<State<MessagesSearchInfo>>
 
     suspend fun getCachedHistory(convoId: Long): MessagesHistoryInfo?
 

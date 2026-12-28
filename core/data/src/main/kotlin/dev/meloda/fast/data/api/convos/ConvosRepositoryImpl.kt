@@ -177,6 +177,46 @@ class ConvosRepositoryImpl(
         )
     }
 
+    override suspend fun search(
+        query: String,
+        count: Int
+    ): ApiResult<List<VkConvo>, RestApiErrorDomain> = withContext(Dispatchers.IO) {
+        val requestParams = mapOf(
+            "q" to query,
+            "count" to count.toString(),
+            "extended" to "1",
+            "fields" to VkConstants.ALL_FIELDS
+        )
+
+        convosService.searchConvos(requestParams).mapApiResult(
+            successMapper = { apiResponse ->
+                val response = apiResponse.requireResponse()
+
+                val profilesList = response.profiles.orEmpty().map(VkUserData::mapToDomain)
+                val groupsList = response.groups.orEmpty().map(VkGroupData::mapToDomain)
+
+                VkMemoryCache.appendUsers(profilesList)
+                VkMemoryCache.appendGroups(groupsList)
+                VkMemoryCache.appendContacts(
+                    response.contacts.orEmpty().map(VkContactData::mapToDomain)
+                )
+
+                val usersMap = VkUsersMap.forUsers(profilesList)
+                val groupsMap = VkGroupsMap.forGroups(groupsList)
+
+                response.items.map { item ->
+                    item.asDomain().let { convo ->
+                        convo.copy(
+                            user = usersMap.convoUser(convo),
+                            group = groupsMap.convoGroup(convo)
+                        )
+                    }
+                }
+            },
+            errorMapper = { error -> error?.toDomain() }
+        )
+    }
+
     override suspend fun delete(peerId: Long): ApiResult<Long, RestApiErrorDomain> =
         withContext(Dispatchers.IO) {
             convosService.delete(mapOf("peer_id" to peerId.toString())).mapApiResult(

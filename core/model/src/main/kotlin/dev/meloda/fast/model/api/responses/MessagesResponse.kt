@@ -22,6 +22,16 @@ data class MessagesGetHistoryResponse(
 )
 
 @JsonClass(generateAdapter = true)
+data class MessagesSearchResponse(
+    @Json(name = "count") val count: Int,
+    @Json(name = "items") val items: List<VkMessageData>,
+    @Json(name = "conversations") val convos: List<VkConvoData>?,
+    @Json(name = "profiles") val profiles: List<VkUserData>?,
+    @Json(name = "groups") val groups: List<VkGroupData>?,
+    @Json(name = "contacts") val contacts: List<VkContactData>?
+)
+
+@JsonClass(generateAdapter = true)
 data class MessagesGetByIdResponse(
     val count: Int,
     val items: List<VkMessageData> = emptyList(),

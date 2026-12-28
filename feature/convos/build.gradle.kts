@@ -5,6 +5,8 @@ plugins {
 
 android {
     namespace = "dev.meloda.fast.convos"
+
+    testOptions.unitTests.isIncludeAndroidResources = true
 }
 
 dependencies {
@@ -31,4 +33,7 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
 
     implementation(libs.kotlin.serialization)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
 }

@@ -24,6 +24,9 @@ interface ConvosRepository {
         fields: String? = null
     ): ApiResult<List<VkConvo>, RestApiErrorDomain>
 
+    /** Chats whose title or the name of the other person matches [query]. */
+    suspend fun search(query: String, count: Int): ApiResult<List<VkConvo>, RestApiErrorDomain>
+
     suspend fun delete(peerId: Long): ApiResult<Long, RestApiErrorDomain>
     suspend fun pin(peerId: Long): ApiResult<Int, RestApiErrorDomain>
     suspend fun unpin(peerId: Long): ApiResult<Int, RestApiErrorDomain>

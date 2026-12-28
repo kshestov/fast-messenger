@@ -252,6 +252,9 @@
     <string name="friends_search_global">Глобальний пошук</string>
     <string name="friends_search_failed">Не вдалося завантажити всі результати</string>
     <string name="friends_search_empty">Нікого не знайдено</string>
+    <string name="convos_search_hint">Чати та повідомлення</string>
+    <string name="convos_search_messages">Повідомлення</string>
+    <string name="convos_search_empty">Нічого не знайдено</string>
     <string name="action_clear">Очистити</string>
     <string name="chat_attachment_photos">Фото</string>
     <string name="chat_attachment_videos">Відео</string>

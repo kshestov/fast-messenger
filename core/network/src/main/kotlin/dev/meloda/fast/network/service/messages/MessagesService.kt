@@ -12,6 +12,7 @@ import dev.meloda.fast.model.api.responses.MessagesGetHistoryResponse
 import dev.meloda.fast.model.api.responses.MessagesGetReactionsAssetsResponse
 import dev.meloda.fast.model.api.responses.MessagesGetReadPeersResponse
 import dev.meloda.fast.model.api.responses.MessagesMarkAsImportantResponse
+import dev.meloda.fast.model.api.responses.MessagesSearchResponse
 import dev.meloda.fast.model.api.responses.MessagesSendResponse
 import dev.meloda.fast.network.ApiResponse
 import dev.meloda.fast.network.RestApiError
@@ -26,6 +27,12 @@ interface MessagesService {
     suspend fun getHistory(
         @FieldMap params: Map<String, String>
     ): ApiResult<ApiResponse<MessagesGetHistoryResponse>, RestApiError>
+
+    @FormUrlEncoded
+    @POST(MessagesUrls.SEARCH)
+    suspend fun search(
+        @FieldMap params: Map<String, String>
+    ): ApiResult<ApiResponse<MessagesSearchResponse>, RestApiError>
 
     @FormUrlEncoded
     @POST(MessagesUrls.GET_BY_ID)

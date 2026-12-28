@@ -1,11 +1,13 @@
 package dev.meloda.fast.convos.di
 
+import dev.meloda.fast.convos.ConvosSearchViewModel
 import dev.meloda.fast.convos.ConvosViewModel
 import dev.meloda.fast.domain.ConvoUseCase
 import dev.meloda.fast.domain.ConvoUseCaseImpl
 import dev.meloda.fast.model.ConvosFilter
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModel
+import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.qualifier.named
 import org.koin.core.scope.Scope
 import org.koin.dsl.bind
@@ -18,6 +20,8 @@ val convosModule = module {
     viewModel(named(ConvosFilter.ARCHIVE)) {
         createConvosViewModel(ConvosFilter.ARCHIVE)
     }
+
+    viewModelOf(::ConvosSearchViewModel)
 
     singleOf(::ConvoUseCaseImpl) bind ConvoUseCase::class
 }

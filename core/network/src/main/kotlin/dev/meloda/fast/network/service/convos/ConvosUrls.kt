@@ -8,6 +8,7 @@ object ConvosUrls {
 
     const val GET = "$URL/messages.getConversations"
     const val GET_BY_ID = "$URL/messages.getConversationsById"
+    const val SEARCH = "$URL/messages.searchConversations"
     const val DELETE = "$URL/messages.deleteConversation"
     const val PIN = "$URL/messages.pinConversation"
     const val UNPIN = "$URL/messages.unpinConversation"

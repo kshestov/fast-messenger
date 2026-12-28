@@ -3,6 +3,7 @@ package dev.meloda.fast.domain
 import dev.meloda.fast.data.State
 import dev.meloda.fast.data.api.messages.MessagesHistoryInfo
 import dev.meloda.fast.data.api.messages.MessagesRepository
+import dev.meloda.fast.data.api.messages.MessagesSearchInfo
 import dev.meloda.fast.data.mapToState
 import dev.meloda.fast.model.api.domain.VkAttachment
 import dev.meloda.fast.model.api.domain.VkAttachmentHistoryMessage
@@ -26,13 +27,23 @@ class MessagesUseCaseImpl(
     override fun getMessagesHistory(
         convoId: Long,
         count: Int?,
-        offset: Int?
+        offset: Int?,
+        startMessageId: Long?
     ): Flow<State<MessagesHistoryInfo>> = flowNewState {
         repository.getHistory(
             convoId = convoId,
             offset = offset,
-            count = count
+            count = count,
+            startMessageId = startMessageId
         ).mapToState()
+    }
+
+    override fun search(
+        query: String,
+        count: Int,
+        offset: Int
+    ): Flow<State<MessagesSearchInfo>> = flowNewState {
+        repository.search(query = query, count = count, offset = offset).mapToState()
     }
 
     override suspend fun getCachedHistory(convoId: Long): MessagesHistoryInfo? =

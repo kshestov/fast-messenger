@@ -5,6 +5,8 @@ plugins {
 
 android {
     namespace = "dev.meloda.fast.messageshistory"
+
+    testOptions.unitTests.isIncludeAndroidResources = true
 }
 
 dependencies {
@@ -38,4 +40,11 @@ dependencies {
     implementation(libs.kotlin.serialization)
 
     implementation(libs.androidx.navigation.compose)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.room.runtime)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
 }

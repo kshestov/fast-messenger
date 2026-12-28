@@ -50,6 +50,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import dev.meloda.fast.common.model.UiImage
 import dev.meloda.fast.ui.R
 import dev.meloda.fast.ui.basic.ContentAlpha
 import dev.meloda.fast.ui.basic.LocalContentAlpha
@@ -153,44 +154,7 @@ fun ConvoItem(
             Row(modifier = Modifier.fillMaxWidth()) {
                 Spacer(modifier = Modifier.width(10.dp))
                 Box(modifier = Modifier.size(54.dp)) {
-                    if (isUserAccount) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary)
-                        ) {
-                            Icon(
-                                modifier = Modifier
-                                    .align(Alignment.Center)
-                                    .size(32.dp),
-                                painter = painterResource(id = R.drawable.ic_bookmark_round_24),
-                                contentDescription = "Favorites icon",
-                                tint = MaterialTheme.colorScheme.onPrimary
-                            )
-                        }
-                    } else {
-                        val avatarImage = convo.avatar?.getImage()
-                        if (avatarImage is Painter) {
-                            Icon(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(CircleShape),
-                                painter = avatarImage,
-                                contentDescription = "Avatar",
-                                tint = MaterialTheme.colorScheme.onBackground
-                            )
-                        } else {
-                            AsyncImage(
-                                model = avatarImage,
-                                contentDescription = "Avatar",
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(CircleShape),
-                                placeholder = painterResource(id = R.drawable.ic_account_circle_fill_round_24)
-                            )
-                        }
-                    }
+                    ConvoAvatar(avatar = convo.avatar, isUserAccount = isUserAccount)
 
                     if (convo.isPinned) {
                         Box(
@@ -484,6 +448,52 @@ fun ConvoItem(
             )
 
             Spacer(modifier = Modifier.height(bottomSpacerHeight))
+        }
+    }
+}
+
+/** Fills the parent. The chat with yourself has a bookmark instead of the photo. */
+@Composable
+fun ConvoAvatar(
+    avatar: UiImage?,
+    isUserAccount: Boolean
+) {
+    if (isUserAccount) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary)
+        ) {
+            Icon(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(32.dp),
+                painter = painterResource(id = R.drawable.ic_bookmark_round_24),
+                contentDescription = "Favorites icon",
+                tint = MaterialTheme.colorScheme.onPrimary
+            )
+        }
+    } else {
+        val avatarImage = avatar?.getImage()
+        if (avatarImage is Painter) {
+            Icon(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape),
+                painter = avatarImage,
+                contentDescription = "Avatar",
+                tint = MaterialTheme.colorScheme.onBackground
+            )
+        } else {
+            AsyncImage(
+                model = avatarImage,
+                contentDescription = "Avatar",
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape),
+                placeholder = painterResource(id = R.drawable.ic_account_circle_fill_round_24)
+            )
         }
     }
 }

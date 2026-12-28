@@ -67,14 +67,15 @@ class MessagesRepositoryImpl(
     override suspend fun getHistory(
         convoId: Long,
         offset: Int?,
-        count: Int?
+        count: Int?,
+        startMessageId: Long?
     ): ApiResult<MessagesHistoryInfo, RestApiErrorDomain> = withContext(Dispatchers.IO) {
         val requestModel = MessagesGetHistoryRequest(
             count = count,
             offset = offset,
             peerId = convoId,
             extended = true,
-            startMessageId = null,
+            startMessageId = startMessageId,
             rev = null,
             fields = VkConstants.ALL_FIELDS
         )
@@ -86,7 +87,7 @@ class MessagesRepositoryImpl(
                 val info = mapHistoryResponse(response)
 
                 launch(Dispatchers.IO) {
-                    if (offset == null || offset == 0) {
+                    if (startMessageId == null && (offset == null || offset == 0)) {
                         snapshots.save(
                             key = historyKey(convoId),
                             value = response,
@@ -109,6 +110,57 @@ class MessagesRepositoryImpl(
             errorMapper = { error ->
                 error?.toDomain()
             }
+        )
+    }
+
+    override suspend fun search(
+        query: String,
+        count: Int,
+        offset: Int
+    ): ApiResult<MessagesSearchInfo, RestApiErrorDomain> = withContext(Dispatchers.IO) {
+        val requestParams = mapOf(
+            "q" to query,
+            "count" to count.toString(),
+            "offset" to offset.toString(),
+            "extended" to "1",
+            "fields" to VkConstants.ALL_FIELDS
+        )
+
+        messagesService.search(requestParams).mapApiResult(
+            successMapper = { apiResponse ->
+                val response = apiResponse.requireResponse()
+
+                val info = mapHistoryResponse(
+                    MessagesGetHistoryResponse(
+                        count = response.count,
+                        items = response.items,
+                        convos = null,
+                        profiles = response.profiles,
+                        groups = response.groups,
+                        contacts = response.contacts
+                    )
+                )
+                val usersMap = VkUsersMap.forUsers(
+                    response.profiles.orEmpty().map(VkUserData::mapToDomain)
+                )
+                val groupsMap = VkGroupsMap.forGroups(
+                    response.groups.orEmpty().map(VkGroupData::mapToDomain)
+                )
+
+                MessagesSearchInfo(
+                    count = response.count,
+                    messages = info.messages,
+                    convos = response.convos.orEmpty().map { item ->
+                        item.asDomain().let { convo ->
+                            convo.copy(
+                                user = usersMap.convoUser(convo),
+                                group = groupsMap.convoGroup(convo)
+                            )
+                        }
+                    }
+                )
+            },
+            errorMapper = { error -> error?.toDomain() }
         )
     }
 

@@ -43,6 +43,7 @@ import dev.meloda.fast.ui.components.ActionInvokeDismiss
 import dev.meloda.fast.ui.components.MaterialDialog
 import dev.meloda.fast.ui.components.SegmentedButtonItem
 import dev.meloda.fast.ui.components.SegmentedButtonsRow
+import dev.meloda.fast.ui.components.SearchTopBar
 import dev.meloda.fast.ui.components.SelectionType
 import dev.meloda.fast.ui.theme.LocalHazeState
 import dev.meloda.fast.ui.theme.LocalThemeConfig
@@ -149,7 +150,8 @@ fun FriendsRoute(
                     .fillMaxWidth()
             ) {
                 if (searchQuery != null) {
-                    FriendsSearchBar(
+                    SearchTopBar(
+                        hint = stringResource(R.string.friends_search_hint),
                         initialQuery = searchQuery.orEmpty(),
                         onQueryChanged = friendsViewModel::onSearchQueryChanged,
                         onClose = friendsViewModel::onSearchClosed

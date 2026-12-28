@@ -36,6 +36,8 @@ fun MessagesHistoryRoute(
     val baseError by viewModel.baseError.collectAsStateWithLifecycle()
     val canPaginate by viewModel.canPaginate.collectAsStateWithLifecycle()
     val scrollIndex by viewModel.isNeedToScrollToIndex.collectAsStateWithLifecycle()
+    val hasNewerMessages by viewModel.hasNewerMessages.collectAsStateWithLifecycle()
+    val messageToFocus by viewModel.messageToFocus.collectAsStateWithLifecycle()
     val showKeyboard by viewModel.showKeyboard.collectAsStateWithLifecycle()
 
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -76,6 +78,8 @@ fun MessagesHistoryRoute(
         selectedMessages = selectedMessages.toImmutableList(),
         baseError = baseError,
         canPaginate = canPaginate,
+        hasNewerMessages = hasNewerMessages,
+        messageToFocus = messageToFocus,
         showEmojiButton = AppSettings.General.showEmojiButton,
         showAttachmentButton = AppSettings.General.showAttachmentButton,
         showKeyboard = showKeyboard,
@@ -86,6 +90,9 @@ fun MessagesHistoryRoute(
         onTopBarClicked = viewModel::onTopBarClicked,
         onRefresh = viewModel::onRefresh,
         onPaginationConditionsMet = viewModel::onPaginationConditionsMet,
+        onNewerPaginationConditionsMet = viewModel::onNewerPaginationConditionsMet,
+        onMessageFocused = viewModel::onMessageFocused,
+        onReturnToNewestClicked = viewModel::onReturnToNewestClicked,
         onMessageInputChanged = viewModel::onMessageInputChanged,
         onPickPhotosClicked = {
             pickMediaLauncher.launch(

@@ -92,6 +92,7 @@ fun ConvosScreen(
     handleIntent: (ConvoIntent) -> Unit,
     screenState: ConvosScreenState,
     isArchive: Boolean,
+    onSearchClick: () -> Unit = {},
 ) {
     val currentTheme = LocalThemeConfig.current
     val maxLines = if (currentTheme.enableMultiline) 2 else 1
@@ -206,6 +207,7 @@ fun ConvosScreen(
 
                         val items = buildImmutableList {
                             if (!isArchive) {
+                                add(SegmentedButtonItem("search", R.drawable.ic_search_24))
                                 add(SegmentedButtonItem("archive", R.drawable.ic_archive_round_24))
                             }
 
@@ -224,6 +226,7 @@ fun ConvosScreen(
                             items = items,
                             onClick = { index ->
                                 when (items[index].key) {
+                                    "search" -> onSearchClick()
                                     "archive" -> handleIntent(ConvoIntent.ArchiveClick)
                                     "refresh" -> handleIntent(ConvoIntent.Refresh)
                                     "more" -> dropDownMenuExpanded = true

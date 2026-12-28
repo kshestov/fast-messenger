@@ -15,11 +15,23 @@ interface MessagesRepository {
 
     suspend fun storeMessages(messages: List<VkMessage>)
 
+    /**
+     * Messages from the newest to the oldest. They start from [startMessageId], and with a
+     * negative [offset] from that many messages newer than it.
+     */
     suspend fun getHistory(
         convoId: Long,
         offset: Int?,
-        count: Int?
+        count: Int?,
+        startMessageId: Long? = null
     ): ApiResult<MessagesHistoryInfo, RestApiErrorDomain>
+
+    /** Searches in the messages of all chats, the newest come first. */
+    suspend fun search(
+        query: String,
+        count: Int,
+        offset: Int
+    ): ApiResult<MessagesSearchInfo, RestApiErrorDomain>
 
     /** The newest page saved after the last successful load, or null if there is none. */
     suspend fun getCachedHistory(convoId: Long): MessagesHistoryInfo?

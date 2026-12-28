@@ -7,6 +7,7 @@ object MessagesUrls {
     private const val URL = AppConstants.URL_API
     
     const val GET_HISTORY = "$URL/messages.getHistory"
+    const val SEARCH = "$URL/messages.search"
     const val SEND = "$URL/messages.send"
     const val MARK_AS_IMPORTANT = "$URL/messages.markAsImportant"
     const val GET_LONG_POLL_SERVER = "$URL/messages.getLongPollServer"

@@ -53,6 +53,21 @@ interface MessagesHistoryViewModel {
 
     fun onPaginationConditionsMet()
 
+    /**
+     * The chat was opened at an old message and the newest ones are not loaded yet:
+     * [messages] end before them.
+     */
+    val hasNewerMessages: StateFlow<Boolean>
+
+    /** The message to show and highlight once it is in the list. */
+    val messageToFocus: StateFlow<Long?>
+
+    fun onNewerPaginationConditionsMet()
+    fun onMessageFocused()
+
+    /** Leaves the old messages the chat was opened at. */
+    fun onReturnToNewestClicked()
+
     fun onMessageClicked(messageId: Long)
     fun onMessageLongClicked(messageId: Long)
 

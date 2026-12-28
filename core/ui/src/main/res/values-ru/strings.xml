@@ -253,6 +253,9 @@
     <string name="friends_search_global">Глобальный поиск</string>
     <string name="friends_search_failed">Не удалось загрузить все результаты</string>
     <string name="friends_search_empty">Никого не нашлось</string>
+    <string name="convos_search_hint">Чаты и сообщения</string>
+    <string name="convos_search_messages">Сообщения</string>
+    <string name="convos_search_empty">Ничего не нашлось</string>
     <string name="action_clear">Очистить</string>
     <string name="chat_attachment_photos">Фото</string>
     <string name="chat_attachment_videos">Видео</string>

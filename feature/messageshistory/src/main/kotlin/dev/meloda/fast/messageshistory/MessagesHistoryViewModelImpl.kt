@@ -162,14 +162,38 @@ class MessagesHistoryViewModelImpl(
     /** Set once the network has answered, so a late cache read can't overwrite it. */
     private var historyLoadedFromNetwork = false
 
+    override val hasNewerMessages = MutableStateFlow(false)
+    override val messageToFocus = MutableStateFlow<Long?>(null)
+
+    /**
+     * The newest message loaded without a gap when the chat was opened at an old one.
+     * Null when the list goes down to the newest message of the chat, as usual.
+     */
+    private var loadedUpToId: Long? = null
+        set(value) {
+            field = value
+            hasNewerMessages.value = value != null
+        }
+
+    /** Loading of older or newer messages next to an old one. */
+    private var olderJob: Job? = null
+    private var newerJob: Job? = null
+
     init {
         val arguments = MessagesHistory.from(savedStateHandle).arguments
 
         screenState.setValue { old -> old.copy(convoId = arguments.convoId) }
 
-        showCachedHistory()
-        loadConvo()
-        loadMessagesHistory()
+        val messageId = arguments.messageId
+        if (messageId == null) {
+            showCachedHistory()
+            loadConvo()
+            loadMessagesHistory()
+        } else {
+            showCachedConvo()
+            loadConvo()
+            loadMessagesAround(messageId)
+        }
         takeSharedContent()
         attachForwards(ForwardInbox.take())
         loadReactionAssets()
@@ -190,8 +214,9 @@ class MessagesHistoryViewModelImpl(
         // Messages that came while long poll was stopped never reach the handlers above
         longPollController.resyncRequests.listenValue(viewModelScope) {
             loadConvo()
-            // Keeps the older messages: the user may be reading them
-            loadMessagesHistory(offset = 0, keepOlder = true)
+            // Keeps the older messages: the user may be reading them. Near an old message
+            // the newest ones are not in the list, they load when the user gets to them.
+            if (loadedUpToId == null) loadMessagesHistory(offset = 0, keepOlder = true)
         }
     }
 
@@ -201,7 +226,8 @@ class MessagesHistoryViewModelImpl(
 
     override fun onTopBarClicked() {
         // Without a delivered message the contact screen finds the last one itself
-        val cmId = messages.value.firstOrNull { it.cmId > 0 }?.cmId ?: 0
+        val cmId = if (loadedUpToId != null) 0
+        else messages.value.firstOrNull { it.cmId > 0 }?.cmId ?: 0
 
         navigation.setValue {
             MessageNavigation.ChatMaterials(
@@ -404,7 +430,7 @@ class MessagesHistoryViewModelImpl(
     }
 
     override fun onRefresh() {
-        loadMessagesHistory(offset = 0)
+        loadMessagesHistory(offset = 0, scrollToNewest = loadedUpToId != null)
     }
 
     override fun onFileClicked(file: VkFileDomain) {
@@ -422,7 +448,8 @@ class MessagesHistoryViewModelImpl(
      * here must not replace the chat with an error.
      */
     private fun markLatestIncomingAsRead() {
-        if (!isScreenVisible) return
+        // The latest message is not loaded near an old one
+        if (!isScreenVisible || loadedUpToId != null) return
 
         val latest = messages.value
             .filter { !it.isOut && it.id > 0 }
@@ -733,6 +760,11 @@ class MessagesHistoryViewModelImpl(
     }
 
     override fun onPaginationConditionsMet() {
+        if (loadedUpToId != null) {
+            loadOlderMessages()
+            return
+        }
+
         currentOffset.update { messages.value.count { it.id > 0 } }
         loadMessagesHistory()
     }
@@ -1112,6 +1144,8 @@ class MessagesHistoryViewModelImpl(
         val message = event.message
 
         if (message.peerId != screenState.value.convoId) return
+        // There would be a gap before it
+        if (loadedUpToId != null) return
         if (messages.value.indexOfFirstOrNull { it.id == message.id } != null) return
 
         val randomIds = messages.value.map(VkMessage::randomId)
@@ -1176,7 +1210,8 @@ class MessagesHistoryViewModelImpl(
         val newMessages = messages.value.toMutableList()
         val minDate = newMessages.minOf(VkMessage::date)
 
-        if (event.message.date < minDate) { // сообщения не должно быть в списке
+        val isNotLoadedYet = loadedUpToId?.let { event.message.id > it } == true
+        if (event.message.date < minDate || isNotLoadedYet) { // сообщения не должно быть в списке
             // pizdets
             return
         }
@@ -1461,8 +1496,11 @@ class MessagesHistoryViewModelImpl(
 
     private fun loadMessagesHistory(
         offset: Int = currentOffset.value,
-        keepOlder: Boolean = false
+        keepOlder: Boolean = false,
+        scrollToNewest: Boolean = false
     ) {
+        if (offset == 0) cancelLoadingAround()
+
         messagesUseCase.getMessagesHistory(
             convoId = screenState.value.convoId,
             count = MESSAGES_LOAD_COUNT,
@@ -1472,6 +1510,11 @@ class MessagesHistoryViewModelImpl(
                 error = ::handleError,
                 success = { response ->
                     historyLoadedFromNetwork = true
+                    if (offset == 0) {
+                        cancelLoadingAround()
+                        loadedUpToId = null
+                        if (!keepOlder) messageToFocus.value = null
+                    }
 
                     val messages = response.messages
                     // Messages being sent stay in the list: their answers look for them there
@@ -1504,6 +1547,7 @@ class MessagesHistoryViewModelImpl(
                     syncUiMessages()
                     canPaginate.setValue { itemsCountSufficient }
 
+                    if (scrollToNewest) isNeedToScrollToIndex.value = 0
                     if (offset == 0) markLatestIncomingAsRead()
                 }
             )
@@ -1515,6 +1559,117 @@ class MessagesHistoryViewModelImpl(
                 )
             }
         }
+    }
+
+    /** Opens the chat at an old message, with some messages before and after it. */
+    private fun loadMessagesAround(messageId: Long) {
+        messagesUseCase.getMessagesHistory(
+            convoId = screenState.value.convoId,
+            count = MESSAGES_LOAD_COUNT,
+            offset = -NEWER_AROUND_COUNT,
+            startMessageId = messageId
+        ).listenValue(viewModelScope) { state ->
+            screenState.setValue { old -> old.copy(isLoading = state.isLoading()) }
+
+            state.processState(
+                error = ::handleError,
+                success = { response ->
+                    val page = response.messages
+                    if (page.isEmpty()) {
+                        loadMessagesHistory(offset = 0)
+                        return@listenValue
+                    }
+
+                    historyLoadedFromNetwork = true
+                    loadedUpToId = page.maxOf(VkMessage::id)
+                    addLoadedMessages(page)
+                    canPaginate.value = true
+                    if (page.any { it.id == messageId }) messageToFocus.value = messageId
+
+                    if (page.count { it.id > messageId } < NEWER_AROUND_COUNT - 1) {
+                        loadNewestMessages()
+                    }
+                }
+            )
+        }
+    }
+
+    private fun loadOlderMessages() {
+        if (olderJob?.isActive == true) return
+        val oldestId = messages.value.filter { it.id > 0 }.minOfOrNull(VkMessage::id) ?: return
+
+        olderJob = messagesUseCase.getMessagesHistory(
+            convoId = screenState.value.convoId,
+            count = MESSAGES_LOAD_COUNT,
+            offset = 0,
+            startMessageId = oldestId
+        ).listenValue(viewModelScope) { state ->
+            screenState.setValue { old -> old.copy(isPaginating = state.isLoading()) }
+
+            state.processState(
+                error = ::handleError,
+                success = { response ->
+                    addLoadedMessages(response.messages)
+                    canPaginate.value = response.messages.size == MESSAGES_LOAD_COUNT
+                }
+            )
+        }
+    }
+
+    override fun onNewerPaginationConditionsMet() {
+        val newestId = loadedUpToId ?: return
+        if (newerJob?.isActive == true || screenState.value.isLoading) return
+
+        newerJob = messagesUseCase.getMessagesHistory(
+            convoId = screenState.value.convoId,
+            count = MESSAGES_LOAD_COUNT,
+            offset = -MESSAGES_LOAD_COUNT,
+            startMessageId = newestId
+        ).listenValue(viewModelScope) { state ->
+            state.processState(
+                error = ::handleError,
+                success = { response ->
+                    val newer = response.messages.filter { it.id > newestId }
+                    if (newer.isNotEmpty()) {
+                        loadedUpToId = newer.maxOf(VkMessage::id)
+                        addLoadedMessages(newer)
+                    }
+
+                    if (newer.size < MESSAGES_LOAD_COUNT - 1) loadNewestMessages()
+                }
+            )
+        }
+    }
+
+    /**
+     * The loaded messages have come to the newest ones. Their usual page joins the list, so
+     * nothing that came in the meantime is lost.
+     */
+    private fun loadNewestMessages() = loadMessagesHistory(offset = 0, keepOlder = true)
+
+    private suspend fun addLoadedMessages(page: List<VkMessage>) {
+        messagesUseCase.storeMessages(page)
+
+        val (sending, others) = (messages.value + page)
+            .distinctBy(VkMessage::id)
+            .partition { it.id <= 0 && !it.isFailed() }
+        messages.value = sending + others.sorted()
+        syncUiMessages()
+    }
+
+    private fun cancelLoadingAround() {
+        val isLoadingOlder = olderJob?.isActive == true
+        olderJob?.cancel()
+        newerJob?.cancel()
+        if (isLoadingOlder) screenState.setValue { old -> old.copy(isPaginating = false) }
+    }
+
+    override fun onMessageFocused() {
+        messageToFocus.value = null
+    }
+
+    override fun onReturnToNewestClicked() {
+        loadMessagesHistory(offset = 0, scrollToNewest = true)
     }
 
     private fun handleError(error: State.Error) {
@@ -1628,6 +1783,7 @@ class MessagesHistoryViewModelImpl(
         sendingMessages += newMessage
         messages.setValue { old -> listOf(newMessage).plus(old) }
         syncUiMessages()
+        if (loadedUpToId != null) onReturnToNewestClicked()
 
         screenState.setValue { old ->
             old.copy(
@@ -1964,6 +2120,9 @@ class MessagesHistoryViewModelImpl(
 
     companion object {
         const val MESSAGES_LOAD_COUNT = 30
+
+        /** How many newer messages come with the one the chat is opened at. */
+        const val NEWER_AROUND_COUNT = 15
 
         /** VK allows up to 10 attachments per message. */
         const val MAX_ATTACHMENTS = 10

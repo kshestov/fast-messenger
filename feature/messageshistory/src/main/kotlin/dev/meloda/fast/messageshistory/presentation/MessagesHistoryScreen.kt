@@ -62,7 +62,11 @@ import dev.meloda.fast.ui.model.vk.MessageUiItem
 import dev.meloda.fast.ui.theme.LocalThemeConfig
 import dev.meloda.fast.common.ImmutableList
 import dev.meloda.fast.common.emptyImmutableList
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.snapshots.Snapshot
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -79,6 +83,8 @@ fun MessagesHistoryScreen(
     selectedMessages: ImmutableList<VkMessage> = emptyImmutableList(),
     baseError: BaseError? = null,
     canPaginate: Boolean = false,
+    hasNewerMessages: Boolean = false,
+    messageToFocus: Long? = null,
     showEmojiButton: Boolean = false,
     showAttachmentButton: Boolean = false,
     showKeyboard: Boolean,
@@ -90,6 +96,9 @@ fun MessagesHistoryScreen(
     onRefresh: () -> Unit = {},
     onEditSelectedMessageClicked: () -> Unit = {},
     onPaginationConditionsMet: () -> Unit = {},
+    onNewerPaginationConditionsMet: () -> Unit = {},
+    onMessageFocused: () -> Unit = {},
+    onReturnToNewestClicked: () -> Unit = {},
     onMessageInputChanged: (TextFieldValue) -> Unit = {},
     onPickPhotosClicked: () -> Unit = {},
     onPickFilesClicked: () -> Unit = {},
@@ -133,6 +142,39 @@ fun MessagesHistoryScreen(
                 onScrolledToIndex()
             }
         }
+    }
+
+    KeepPositionOnNewerMessages(uiMessages, hasNewerMessages, listState)
+
+    var highlightedMessageId by remember { mutableStateOf<Long?>(null) }
+
+    LaunchedEffect(messageToFocus, uiMessages) {
+        val messageId = messageToFocus ?: return@LaunchedEffect
+        val index = uiMessages.values.indexOfFirst { it.id == messageId }
+        if (index < 0) return@LaunchedEffect
+
+        // Not in the effect itself: it restarts once the focus is reported
+        coroutineScope.launch {
+            // Item 0 is the spacer. The message goes to the middle, clear of the input bar.
+            listState.scrollToItem(
+                index = index + 1,
+                scrollOffset = -listState.layoutInfo.viewportSize.height / 3
+            )
+            onMessageFocused()
+            highlightedMessageId = messageId
+            delay(MESSAGE_HIGHLIGHT_MILLIS)
+            highlightedMessageId = null
+        }
+    }
+
+    val newerPaginationConditionMet by remember(hasNewerMessages, messageToFocus, listState) {
+        derivedStateOf {
+            hasNewerMessages && messageToFocus == null && listState.firstVisibleItemIndex <= 6
+        }
+    }
+
+    LaunchedEffect(newerPaginationConditionMet) {
+        if (newerPaginationConditionMet) onNewerPaginationConditionsMet()
     }
 
     BackHandler(
@@ -195,8 +237,9 @@ fun MessagesHistoryScreen(
     var unseenAnchorCmId by remember { mutableStateOf<Long?>(null) }
     val currentUiMessages by rememberUpdatedState(uiMessages)
 
-    LaunchedEffect(showScrollToBottom) {
-        unseenAnchorCmId = if (showScrollToBottom) {
+    LaunchedEffect(showScrollToBottom, hasNewerMessages) {
+        // Messages loaded after an old one are not new
+        unseenAnchorCmId = if (showScrollToBottom && !hasNewerMessages) {
             currentUiMessages.values.maxOfOrNull(MessageUiItem::cmId)
         } else null
     }
@@ -296,6 +339,7 @@ fun MessagesHistoryScreen(
                 isPaginating = screenState.isPaginating,
                 isReplying = screenState.replyTitle != null,
                 messageBarHeight = messageBarHeight,
+                highlightedMessageId = highlightedMessageId,
                 onRequestScrollToCmId = { cmId ->
                     val index = uiMessages.values.indexOfMessageByCmId(cmId)
                     if (index == null) { // сообщения нет в списке
@@ -328,7 +372,7 @@ fun MessagesHistoryScreen(
                     .navigationBarsPadding()
                     .imePadding()
                     .padding(end = 12.dp, bottom = messageBarHeight + 20.dp),
-                visible = showScrollToBottom,
+                visible = showScrollToBottom || hasNewerMessages,
                 enter = fadeIn() + scaleIn(),
                 exit = fadeOut() + scaleOut()
             ) {
@@ -336,7 +380,8 @@ fun MessagesHistoryScreen(
                     hazeState = hazeState,
                     unseenCount = unseenCount,
                     onClick = {
-                        coroutineScope.launch {
+                        if (hasNewerMessages) onReturnToNewestClicked()
+                        else coroutineScope.launch {
                             // A long animated scroll looks like a slideshow: jump close first.
                             if (listState.firstVisibleItemIndex > SCROLL_TO_BOTTOM_JUMP) {
                                 listState.scrollToItem(SCROLL_TO_BOTTOM_JUMP)
@@ -397,4 +442,46 @@ fun MessagesHistoryScreen(
     }
 }
 
+/**
+ * LazyColumn follows the first visible item, but at the very bottom that is the spacer under
+ * the input bar. Newer messages that load there would push the ones being read out of sight,
+ * so the message that was the lowest stays at its place.
+ */
+@Composable
+internal fun KeepPositionOnNewerMessages(
+    uiMessages: ImmutableList<MessageUiItem>,
+    hasNewerMessages: Boolean,
+    listState: LazyListState
+) {
+    val previous = remember { PreviousMessages() }
+
+    SideEffect {
+        val lowestId = previous.lowestId
+        val hadNewerMessages = previous.hasNewerMessages
+        previous.lowestId = uiMessages.values.firstOrNull()?.id
+        previous.hasNewerMessages = hasNewerMessages
+
+        if (!hadNewerMessages || lowestId == null || lowestId == previous.lowestId) return@SideEffect
+        val index = uiMessages.values.indexOfFirst { it.id == lowestId }
+        if (index < 0) return@SideEffect
+
+        Snapshot.withoutReadObservation {
+            val spacer = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }
+            if (listState.firstVisibleItemIndex == 0 && spacer != null) {
+                listState.requestScrollToItem(
+                    index = index + 1,
+                    scrollOffset = listState.firstVisibleItemScrollOffset - spacer.size
+                )
+            }
+        }
+    }
+}
+
+/** Not a state: it only remembers what the last composition had. */
+private class PreviousMessages {
+    var lowestId: Long? = null
+    var hasNewerMessages = false
+}
+
 private const val SCROLL_TO_BOTTOM_JUMP = 10
+private const val MESSAGE_HIGHLIGHT_MILLIS = 1500L

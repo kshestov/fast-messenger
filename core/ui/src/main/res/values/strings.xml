@@ -270,6 +270,9 @@
     <string name="friends_search_global">Global search</string>
     <string name="friends_search_failed">Not all results could be loaded</string>
     <string name="friends_search_empty">No one found</string>
+    <string name="convos_search_hint">Chats and messages</string>
+    <string name="convos_search_messages">Messages</string>
+    <string name="convos_search_empty">Nothing found</string>
     <string name="action_clear">Clear</string>
     <string name="chat_attachment_photos">Photos</string>
     <string name="chat_attachment_videos">Videos</string>

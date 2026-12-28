@@ -25,6 +25,12 @@ interface ConvosService {
     ): ApiResult<ApiResponse<ConvosGetByIdResponse>, RestApiError>
 
     @FormUrlEncoded
+    @POST(ConvosUrls.SEARCH)
+    suspend fun searchConvos(
+        @FieldMap params: Map<String, String>
+    ): ApiResult<ApiResponse<ConvosGetByIdResponse>, RestApiError>
+
+    @FormUrlEncoded
     @POST(ConvosUrls.DELETE)
     suspend fun delete(
         @FieldMap params: Map<String, String>

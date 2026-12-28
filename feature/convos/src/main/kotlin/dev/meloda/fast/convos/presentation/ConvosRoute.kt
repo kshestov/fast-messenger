@@ -16,6 +16,9 @@ fun ConvosRoute(
     handleIntent: (ConvoIntent) -> Unit,
     screenState: ConvosScreenState,
     isArchive: Boolean,
+    onSearchClick: () -> Unit,
+    /** Shown instead of the list while the search is open. */
+    searchContent: (@Composable () -> Unit)?,
 ) {
     LifecycleResumeEffect(Unit) {
         handleIntent(ConvoIntent.ScreenResumed)
@@ -40,11 +43,16 @@ fun ConvosRoute(
         typography = MaterialTheme.typography,
         shapes = MaterialTheme.shapes
     ) {
-        ConvosScreen(
-            handleIntent = handleIntent,
-            screenState = screenState,
-            isArchive = isArchive,
-        )
+        if (searchContent != null) {
+            searchContent()
+        } else {
+            ConvosScreen(
+                handleIntent = handleIntent,
+                screenState = screenState,
+                isArchive = isArchive,
+                onSearchClick = onSearchClick,
+            )
+        }
     }
 
     HandleDialogs(

@@ -46,6 +46,10 @@ class ConvoUseCaseImpl(
         ).mapToState()
     }
 
+    override fun search(query: String, count: Int): Flow<State<List<VkConvo>>> = flowNewState {
+        repository.search(query = query, count = count).mapToState()
+    }
+
     override fun delete(peerId: Long): Flow<State<Long>> = flowNewState {
         repository.delete(peerId = peerId).mapToState()
     }

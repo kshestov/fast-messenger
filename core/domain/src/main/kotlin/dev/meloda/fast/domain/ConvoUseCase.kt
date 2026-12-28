@@ -23,6 +23,9 @@ interface ConvoUseCase : BaseUseCase {
         fields: String? = null
     ): Flow<State<List<VkConvo>>>
 
+    /** Chats whose title or the name of the other person matches [query]. */
+    fun search(query: String, count: Int): Flow<State<List<VkConvo>>>
+
     fun delete(peerId: Long): Flow<State<Long>>
 
     fun changePinState(peerId: Long, pin: Boolean): Flow<State<Int>>

@@ -71,6 +71,7 @@ fun MessagesList(
     isPaginating: Boolean,
     isReplying: Boolean,
     messageBarHeight: Dp,
+    highlightedMessageId: Long? = null,
     onRequestScrollToCmId: (cmId: Long) -> Unit = {},
     onMessageClicked: (Long) -> Unit = {},
     onMessageLongClicked: (Long) -> Unit = {},
@@ -225,7 +226,7 @@ fun MessagesList(
 
                 is MessageUiItem.Message -> {
                     val backgroundColor by animateColorAsState(
-                        targetValue = if (item.isSelected) {
+                        targetValue = if (item.isSelected || item.id == highlightedMessageId) {
                             MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
                         } else {
                             Color.Transparent

@@ -42,6 +42,6 @@ fun NavGraphBuilder.messagesHistoryScreen(
     }
 }
 
-fun NavController.navigateToMessagesHistory(convoId: Long) {
-    this.navigate(MessagesHistory(MessagesHistoryArguments(convoId)))
+fun NavController.navigateToMessagesHistory(convoId: Long, messageId: Long? = null) {
+    this.navigate(MessagesHistory(MessagesHistoryArguments(convoId, messageId)))
 }
