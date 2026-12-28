@@ -36,9 +36,9 @@ fun SegmentedButtonsRow(
     containerColor: Color = MaterialTheme.colorScheme.background,
     borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
     borderSize: Dp = 1.dp,
-    iconContainerWidth: Dp = 42.dp,
-    iconContainerHeight: Dp = 36.dp,
-    iconSize: Dp = 18.dp,
+    iconContainerWidth: Dp = 48.dp,
+    iconContainerHeight: Dp = 40.dp,
+    iconSize: Dp = 24.dp,
     showDividers: Boolean = true
 ) {
     SegmentedButtonsRow(
@@ -99,7 +99,7 @@ fun SegmentedButton(
     onClick: () -> Unit,
     iconResId: Int,
     modifier: Modifier = Modifier,
-    iconSize: Dp = 18.dp,
+    iconSize: Dp = 24.dp,
     shape: Shape = CircleShape
 ) {
     FastIconButton(
