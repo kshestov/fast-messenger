@@ -12,6 +12,13 @@ interface UsersRepository {
         nomCase: String?
     ): ApiResult<List<VkUser>, RestApiErrorDomain>
 
+    /** Searches among all people of VK. */
+    suspend fun search(
+        query: String,
+        count: Int,
+        fields: String
+    ): ApiResult<List<VkUser>, RestApiErrorDomain>
+
     suspend fun getLocalUsers(userIds: List<Long>): List<VkUser>
 
     suspend fun storeUsers(users: List<VkUser>)

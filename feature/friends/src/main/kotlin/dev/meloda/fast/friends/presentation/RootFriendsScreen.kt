@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
@@ -57,6 +58,7 @@ fun FriendsRoute(
     onMessageClicked: (userid: Long) -> Unit,
     onScrolledToTop: () -> Unit,
 ) {
+    val searchQuery by friendsViewModel.searchQuery.collectAsStateWithLifecycle()
     val currentTheme = LocalThemeConfig.current
     val hazeState = LocalHazeState.current
 
@@ -146,56 +148,85 @@ fun FriendsRoute(
                     .background(topBarContainerColor.copy(alpha = topBarContainerColorAlpha))
                     .fillMaxWidth()
             ) {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = stringResource(id = R.string.title_friends),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            // 22 bold, the same as the chat list title.
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                fontSize = 22.sp,
-                                lineHeight = 28.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        )
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                    actions = {
-                        val items = buildImmutableList {
-                            add(
-                                SegmentedButtonItem(
-                                    "filter",
-                                    R.drawable.ic_filter_list_round_24
+                if (searchQuery != null) {
+                    FriendsSearchBar(
+                        initialQuery = searchQuery.orEmpty(),
+                        onQueryChanged = friendsViewModel::onSearchQueryChanged,
+                        onClose = friendsViewModel::onSearchClosed
+                    )
+                } else {
+                    TopAppBar(
+                        title = {
+                            Text(
+                                text = stringResource(id = R.string.title_friends),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                // 22 bold, the same as the chat list title.
+                                style = MaterialTheme.typography.headlineSmall.copy(
+                                    fontSize = 22.sp,
+                                    lineHeight = 28.sp,
+                                    fontWeight = FontWeight.Bold
                                 )
                             )
-                        }
-
-                        SegmentedButtonsRow(
-                            modifier = Modifier.padding(end = 8.dp),
-                            items = items,
-                            onClick = { index ->
-                                when (items[index].key) {
-                                    "filter" -> showOrderDialog = true
-                                }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color.Transparent
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                        actions = {
+                            val items = buildImmutableList {
+                                add(
+                                    SegmentedButtonItem(
+                                        "search",
+                                        R.drawable.ic_search_24
+                                    )
+                                )
+                                add(
+                                    SegmentedButtonItem(
+                                        "filter",
+                                        R.drawable.ic_filter_list_round_24
+                                    )
+                                )
                             }
-                        )
-                    }
-                )
+
+                            SegmentedButtonsRow(
+                                modifier = Modifier.padding(end = 8.dp),
+                                items = items,
+                                onClick = { index ->
+                                    when (items[index].key) {
+                                        "search" -> friendsViewModel.onSearchOpened()
+                                        "filter" -> showOrderDialog = true
+                                    }
+                                }
+                            )
+                        }
+                    )
+                }
             }
         }
     ) { padding ->
-        FriendsScreen(
-            viewModel = friendsViewModel,
-            orderType = orderType,
-            padding = padding,
-            onPhotoClicked = onPhotoClicked,
-            onMessageClicked = onMessageClicked,
-            setCanScrollBackward = { canScrollBackward = it },
-            onScrolledToTop = onScrolledToTop
-        )
+        if (searchQuery != null) {
+            val results by friendsViewModel.searchResults.collectAsStateWithLifecycle()
+
+            FriendsSearchList(
+                results = results,
+                padding = padding,
+                onPhotoClicked = onPhotoClicked,
+                onMessageClicked = onMessageClicked,
+                onRetry = friendsViewModel::onSearchRetry,
+                setCanScrollBackward = { canScrollBackward = it },
+                onScrolledToTop = onScrolledToTop
+            )
+        } else {
+            FriendsScreen(
+                viewModel = friendsViewModel,
+                orderType = orderType,
+                padding = padding,
+                onPhotoClicked = onPhotoClicked,
+                onMessageClicked = onMessageClicked,
+                setCanScrollBackward = { canScrollBackward = it },
+                onScrolledToTop = onScrolledToTop
+            )
+        }
     }
 }

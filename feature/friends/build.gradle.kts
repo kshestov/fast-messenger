@@ -5,6 +5,8 @@ plugins {
 
 android {
     namespace = "dev.meloda.fast.friends"
+
+    testOptions.unitTests.isIncludeAndroidResources = true
 }
 
 dependencies {
@@ -33,4 +35,7 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
 
     implementation(libs.kotlin.serialization)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
 }

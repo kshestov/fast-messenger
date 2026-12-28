@@ -12,6 +12,7 @@ import dev.meloda.fast.domain.LoadConvosByIdUseCase
 import dev.meloda.fast.domain.LoadUserByIdUseCase
 import dev.meloda.fast.domain.LoadUsersByIdsUseCase
 import dev.meloda.fast.domain.QrLoginUseCase
+import dev.meloda.fast.domain.SearchUsersUseCase
 import dev.meloda.fast.domain.StoreUsersUseCase
 import dev.meloda.fast.domain.UploadAttachmentUseCase
 import org.koin.core.module.dsl.singleOf
@@ -26,6 +27,7 @@ val domainModule = module {
     singleOf(::GetLocalUsersByIdsUseCase)
     singleOf(::LoadUserByIdUseCase)
     singleOf(::LoadUsersByIdsUseCase)
+    singleOf(::SearchUsersUseCase)
     singleOf(::StoreUsersUseCase)
 
     singleOf(::AccountUseCaseImpl) bind AccountUseCase::class

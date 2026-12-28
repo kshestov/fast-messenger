@@ -7,20 +7,37 @@ import dev.meloda.fast.common.extensions.listenValue
 import dev.meloda.fast.common.extensions.setValue
 import dev.meloda.fast.data.State
 import dev.meloda.fast.data.processState
+import dev.meloda.fast.data.UserConfig
+import dev.meloda.fast.data.VkMemoryCache
 import dev.meloda.fast.datastore.UserSettings
 import dev.meloda.fast.domain.FriendsUseCase
 import dev.meloda.fast.domain.LoadUsersByIdsUseCase
+import dev.meloda.fast.domain.SearchUsersUseCase
 import dev.meloda.fast.domain.util.asPresentation
 import dev.meloda.fast.domain.util.formatStatus
+import dev.meloda.fast.domain.util.searchByName
 import dev.meloda.fast.domain.util.withStatusesFrom
 import dev.meloda.fast.friends.model.FriendsScreenState
+import dev.meloda.fast.friends.model.FriendsSearchResults
 import dev.meloda.fast.model.BaseError
 import dev.meloda.fast.model.api.domain.VkUser
 import dev.meloda.fast.network.VkErrorCode
 import dev.meloda.fast.ui.model.vk.UiFriend
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 interface FriendsViewModel {
 
@@ -29,6 +46,17 @@ interface FriendsViewModel {
     val imagesToPreload: StateFlow<List<String>>
     val currentOffset: StateFlow<Int>
     val canPaginate: StateFlow<Boolean>
+
+    /** Null while the search is closed. */
+    val searchQuery: StateFlow<String?>
+    val searchResults: StateFlow<FriendsSearchResults>
+
+    fun onSearchOpened()
+    fun onSearchQueryChanged(query: String)
+    fun onSearchClosed()
+
+    /** Loads again what the search failed to load. */
+    fun onSearchRetry()
 
     fun onPaginationConditionsMet()
 
@@ -45,9 +73,11 @@ interface FriendsViewModel {
     fun onOrderTypeChanged(newOrderType: String)
 }
 
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 class FriendsViewModelImpl(
     private val friendsUseCase: FriendsUseCase,
     private val loadUsersByIdsUseCase: LoadUsersByIdsUseCase,
+    private val searchUsersUseCase: SearchUsersUseCase,
     private val userSettings: UserSettings,
     private val resources: Resources
 ) : ViewModel(), FriendsViewModel {
@@ -61,9 +91,110 @@ class FriendsViewModelImpl(
 
     private val friends = MutableStateFlow<List<VkUser>>(emptyList())
 
+    override val searchQuery = MutableStateFlow<String?>(null)
+    private val searchAttempt = MutableStateFlow(0)
+    private val allFriends = MutableStateFlow(Found())
+    private val foundPeople = MutableStateFlow(Found())
+
+    override val searchResults: StateFlow<FriendsSearchResults> = combine(
+        searchQuery, friends, allFriends, foundPeople, userSettings.useContactNames
+    ) { query, loaded, all, people, useContactNames ->
+        // Deferred, so that only the latest input is searched.
+        query?.let { { findFriends(it, loaded, all, people, useContactNames) } }
+    }
+        .mapLatest { find -> find?.invoke() ?: FriendsSearchResults.EMPTY }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, FriendsSearchResults.EMPTY)
+
     init {
         userSettings.useContactNames.listenValue(viewModelScope) { showFriends() }
         loadFriends()
+        searchPeople()
+    }
+
+    override fun onSearchOpened() {
+        loadAllFriends()
+        searchQuery.value = ""
+    }
+
+    override fun onSearchQueryChanged(query: String) {
+        // The text field can report a change when the search is already closed.
+        searchQuery.update { old -> if (old == null) null else query }
+    }
+
+    override fun onSearchClosed() {
+        searchQuery.value = null
+    }
+
+    override fun onSearchRetry() {
+        if (allFriends.value.isFailed) loadAllFriends()
+        if (foundPeople.value.isFailed) searchAttempt.update { it + 1 }
+    }
+
+    /** The list on the screen is loaded in pages, but the search needs everyone. */
+    private fun loadAllFriends() {
+        allFriends.update { it.copy(isLoading = true, isFailed = false) }
+
+        friendsUseCase.getFriends(count = MAX_FRIENDS_PER_REQUEST, offset = 0)
+            .listenValue(viewModelScope) { state ->
+                state.processState(
+                    error = { allFriends.update { it.copy(isLoading = false, isFailed = true) } },
+                    success = { users -> allFriends.value = Found(users) }
+                )
+            }
+    }
+
+    private fun searchPeople() {
+        viewModelScope.launch {
+            combine(searchQuery, searchAttempt) { query, attempt ->
+                query.orEmpty().trim() to attempt
+            }
+                .distinctUntilChanged()
+                .debounce { (query, _) -> if (query.isEmpty()) 0L else SEARCH_DELAY_MILLIS }
+                .collectLatest { (query, _) ->
+                    if (query.isEmpty()) {
+                        foundPeople.value = Found()
+                        return@collectLatest
+                    }
+
+                    searchUsersUseCase(query = query, count = FOUND_PEOPLE_COUNT).collect { state ->
+                        state.processState(
+                            error = { foundPeople.value = Found(query = query, isFailed = true) },
+                            success = { users -> foundPeople.value = Found(users, query) }
+                        )
+                        if (state.isLoading()) {
+                            foundPeople.update { it.copy(isLoading = true, isFailed = false) }
+                        }
+                    }
+                }
+        }
+    }
+
+    private fun findFriends(
+        query: String,
+        loaded: List<VkUser>,
+        all: Found,
+        people: Found,
+        useContactNames: Boolean
+    ): FriendsSearchResults {
+        val friends = all.users.ifEmpty { loaded }
+        val knownIds = friends.mapTo(hashSetOf(UserConfig.userId), VkUser::id)
+
+        return FriendsSearchResults(
+            query = query,
+            friends = friends
+                .searchByName(query) { userId ->
+                    if (useContactNames) VkMemoryCache.getContact(userId)?.name else null
+                }
+                .map { it.toUi() },
+            people = if (query.isBlank()) {
+                emptyList()
+            } else {
+                people.users.filter { it.id !in knownIds }.distinctBy(VkUser::id).map { it.toUi() }
+            },
+            isLoading = all.isLoading || people.isLoading || people.query != query.trim(),
+            isFailed = all.isFailed || people.isFailed
+        )
     }
 
     override fun onPaginationConditionsMet() {
@@ -206,10 +337,23 @@ class FriendsViewModelImpl(
         }
     }
 
+    private data class Found(
+        val users: List<VkUser> = emptyList(),
+        val query: String = "",
+        val isLoading: Boolean = false,
+        val isFailed: Boolean = false
+    )
+
     private companion object {
         const val LOAD_COUNT = 30
 
         // Limit of users.get.
         const val MAX_USERS_PER_REQUEST = 1000
+
+        // Limit of friends.get.
+        const val MAX_FRIENDS_PER_REQUEST = 5000
+
+        const val FOUND_PEOPLE_COUNT = 100
+        const val SEARCH_DELAY_MILLIS = 400L
     }
 }

@@ -248,6 +248,11 @@
     <string name="friends_order_name">Ім\'я</string>
     <string name="friends_order_random">Випадково</string>
     <string name="friends_order_by_title">Впорядкувати за</string>
+    <string name="friends_search_hint">Пошук людей</string>
+    <string name="friends_search_global">Глобальний пошук</string>
+    <string name="friends_search_failed">Не вдалося завантажити всі результати</string>
+    <string name="friends_search_empty">Нікого не знайдено</string>
+    <string name="action_clear">Очистити</string>
     <string name="chat_attachment_photos">Фото</string>
     <string name="chat_attachment_videos">Відео</string>
     <string name="chat_attachment_music">Музика</string>

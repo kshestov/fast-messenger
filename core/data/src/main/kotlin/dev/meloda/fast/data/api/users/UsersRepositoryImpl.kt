@@ -7,6 +7,7 @@ import dev.meloda.fast.model.api.data.VkUserData
 import dev.meloda.fast.model.api.domain.VkUser
 import dev.meloda.fast.model.api.domain.asEntity
 import dev.meloda.fast.model.api.requests.UsersGetRequest
+import dev.meloda.fast.model.api.requests.UsersSearchRequest
 import dev.meloda.fast.model.database.VkUserEntity
 import dev.meloda.fast.model.database.asExternalModel
 import dev.meloda.fast.network.RestApiErrorDomain
@@ -49,6 +50,23 @@ class UsersRepositoryImpl(
             errorMapper = { error ->
                 error?.toDomain()
             }
+        )
+    }
+
+    override suspend fun search(
+        query: String,
+        count: Int,
+        fields: String
+    ): ApiResult<List<VkUser>, RestApiErrorDomain> = withContext(Dispatchers.IO) {
+        val requestModel = UsersSearchRequest(query = query, count = count, fields = fields)
+
+        service.search(requestModel.map).mapApiResult(
+            successMapper = { apiResponse ->
+                apiResponse.requireResponse().items
+                    .map(VkUserData::mapToDomain)
+                    .also(VkMemoryCache::appendUsers)
+            },
+            errorMapper = { error -> error?.toDomain() }
         )
     }
 

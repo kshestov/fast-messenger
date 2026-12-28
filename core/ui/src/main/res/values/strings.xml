@@ -266,6 +266,11 @@
     <string name="friends_order_name">Name</string>
     <string name="friends_order_random">Random</string>
     <string name="friends_order_by_title">Order by</string>
+    <string name="friends_search_hint">Search people</string>
+    <string name="friends_search_global">Global search</string>
+    <string name="friends_search_failed">Not all results could be loaded</string>
+    <string name="friends_search_empty">No one found</string>
+    <string name="action_clear">Clear</string>
     <string name="chat_attachment_photos">Photos</string>
     <string name="chat_attachment_videos">Videos</string>
     <string name="chat_attachment_music">Music</string>

@@ -14,3 +14,17 @@ data class UsersGetRequest(
                 nomCase?.let { this["nom_case"] = it }
             }
 }
+
+data class UsersSearchRequest(
+    val query: String,
+    val count: Int,
+    val fields: String
+) {
+
+    val map
+        get() = mapOf(
+            "q" to query,
+            "count" to count.toString(),
+            "fields" to fields
+        )
+}
