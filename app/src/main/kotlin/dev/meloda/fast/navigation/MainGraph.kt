@@ -28,16 +28,16 @@ fun NavGraphBuilder.mainScreen(
 ) {
     val navigationItems = ImmutableList.of(
         BottomNavigationItem(
-            titleResId = R.string.title_friends,
-            selectedIconResId = R.drawable.ic_group_fill_round_24,
-            unselectedIconResId = R.drawable.ic_group_round_24,
-            route = Friends,
-        ),
-        BottomNavigationItem(
             titleResId = R.string.title_convos,
             selectedIconResId = R.drawable.ic_mail_fill_round_24,
             unselectedIconResId = R.drawable.ic_mail_round_24,
             route = ConvoGraph
+        ),
+        BottomNavigationItem(
+            titleResId = R.string.title_friends,
+            selectedIconResId = R.drawable.ic_group_fill_round_24,
+            unselectedIconResId = R.drawable.ic_group_round_24,
+            route = Friends,
         ),
         BottomNavigationItem(
             titleResId = R.string.title_profile,

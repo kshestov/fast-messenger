@@ -78,6 +78,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.meloda.fast.ui.R
 import androidx.compose.ui.unit.sp
 
+/** The tab that opens first and that the back button returns to. */
+private const val CONVOS_TAB_INDEX = 0
+
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 fun MainScreen(
@@ -95,13 +98,13 @@ fun MainScreen(
     val navController = rememberNavController()
 
     var selectedItemIndex by rememberSaveable {
-        mutableIntStateOf(1)
+        mutableIntStateOf(CONVOS_TAB_INDEX)
     }
 
-    BackHandler(enabled = selectedItemIndex != 1) {
+    BackHandler(enabled = selectedItemIndex != CONVOS_TAB_INDEX) {
         val currentRoute = navigationItems[selectedItemIndex].route
 
-        selectedItemIndex = 1
+        selectedItemIndex = CONVOS_TAB_INDEX
         navController.navigate(navigationItems[selectedItemIndex].route) {
             popUpTo(route = currentRoute) {
                 inclusive = true
