@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import dev.meloda.fast.common.model.UiImage
 import dev.meloda.fast.ui.R
+import dev.meloda.fast.ui.components.BirthdayIcon
 import dev.meloda.fast.ui.basic.ContentAlpha
 import dev.meloda.fast.ui.basic.LocalContentAlpha
 import dev.meloda.fast.ui.components.DotsFlashing
@@ -61,8 +62,6 @@ import dev.meloda.fast.ui.util.getImage
 import dev.meloda.fast.ui.util.getResourcePainter
 import dev.meloda.fast.ui.util.getString
 import androidx.compose.ui.unit.sp
-
-val BirthdayColor = Color(0xffb00b69)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -193,35 +192,6 @@ fun ConvoItem(
                             )
                         }
                     }
-
-                    if (convo.isBirthday) {
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .size(16.dp)
-                                .background(
-                                    MaterialTheme.colorScheme.background
-                                )
-                                .padding(2.dp)
-                                .align(Alignment.TopEnd)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .matchParentSize()
-                                    .background(BirthdayColor)
-                            ) {
-                                Icon(
-                                    modifier = Modifier
-                                        .align(Alignment.Center)
-                                        .size(10.dp),
-                                    painter = painterResource(id = R.drawable.ic_cake_fill_round_24),
-                                    contentDescription = "Birthday icon",
-                                    tint = Color.White
-                                )
-                            }
-                        }
-                    }
                 }
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -244,6 +214,9 @@ fun ConvoItem(
                                 overflow = TextOverflow.Ellipsis,
                                 style = titleStyle,
                             )
+                            if (convo.isBirthday) {
+                                BirthdayIcon(modifier = Modifier.padding(start = 6.dp))
+                            }
                             if (convo.isMuted) {
                                 Icon(
                                     modifier = Modifier

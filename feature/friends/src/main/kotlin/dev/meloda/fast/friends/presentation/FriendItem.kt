@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import dev.meloda.fast.ui.R
+import dev.meloda.fast.ui.components.BirthdayIcon
 import dev.meloda.fast.ui.model.vk.UiFriend
 
 @Composable
@@ -92,18 +93,24 @@ fun FriendItem(
         Spacer(modifier = Modifier.width(14.dp))
 
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = friend.title,
-                minLines = 1,
-                maxLines = maxLines,
-                overflow = TextOverflow.Ellipsis,
-                // 16 dp semibold, like contact names in Telegram.
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontSize = 16.sp,
-                    lineHeight = 20.sp,
-                    fontWeight = FontWeight.SemiBold
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = friend.title,
+                    modifier = Modifier.weight(1f, fill = false),
+                    minLines = 1,
+                    maxLines = maxLines,
+                    overflow = TextOverflow.Ellipsis,
+                    // 16 dp semibold, like contact names in Telegram.
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 16.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 )
-            )
+                if (friend.isBirthday) {
+                    BirthdayIcon(modifier = Modifier.padding(start = 6.dp))
+                }
+            }
 
             friend.status?.let { status ->
                 Text(

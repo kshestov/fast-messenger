@@ -1,0 +1,25 @@
+<!-- In its own colors: draw it with Image or without a tint -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp"
+    android:height="28dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Candles -->
+    <path android:fillColor="#4FC3F7" android:pathData="M12,13h4v11h-4z" />
+    <path android:fillColor="#81E07A" android:pathData="M22,11h4v13h-4z" />
+    <path android:fillColor="#C792FF" android:pathData="M32,13h4v11h-4z" />
+    <!-- Flames -->
+    <path android:fillColor="#FF9800" android:pathData="M14,3.5C16.4,6.6 17.2,8 17.2,9.3a3.2,3.2 0,0 1,-6.4 0C10.8,8 11.6,6.6 14,3.5z" />
+    <path android:fillColor="#FF9800" android:pathData="M24,1.5C26.4,4.6 27.2,6 27.2,7.3a3.2,3.2 0,0 1,-6.4 0C20.8,6 21.6,4.6 24,1.5z" />
+    <path android:fillColor="#FF9800" android:pathData="M34,3.5C36.4,6.6 37.2,8 37.2,9.3a3.2,3.2 0,0 1,-6.4 0C30.8,8 31.6,6.6 34,3.5z" />
+    <path android:fillColor="#FFEB3B" android:pathData="M14,7.3c1.2,1.4 1.5,2 1.5,2.7a1.5,1.5 0,0 1,-3 0C12.5,9.3 12.8,8.7 14,7.3z" />
+    <path android:fillColor="#FFEB3B" android:pathData="M24,5.3c1.2,1.4 1.5,2 1.5,2.7a1.5,1.5 0,0 1,-3 0C22.5,7.3 22.8,6.7 24,5.3z" />
+    <path android:fillColor="#FFEB3B" android:pathData="M34,7.3c1.2,1.4 1.5,2 1.5,2.7a1.5,1.5 0,0 1,-3 0C32.5,9.3 32.8,8.7 34,7.3z" />
+    <!-- Cake -->
+    <path android:fillColor="#FF5C9A" android:pathData="M10,21h28a4,4 0,0 1,4 4v18H6V25a4,4 0,0 1,4 -4z" />
+    <path android:fillColor="#FFD54F" android:pathData="M6,34h36v3.5H6z" />
+    <!-- Icing -->
+    <path android:fillColor="#FFF6E9" android:pathData="M10,21h28a4,4 0,0 1,4 4v3a3,3 0,0 1,-6 0a3,3 0,0 1,-6 0v2a3,3 0,0 1,-6 0v-2a3,3 0,0 1,-6 0a3,3 0,0 1,-6 0v1a3,3 0,0 1,-6 0v-4a4,4 0,0 1,4 -4z" />
+    <!-- Plate -->
+    <path android:fillColor="#B3E5FC" android:pathData="M4.5,42h39a2,2 0,0 1,0 4h-39a2,2 0,0 1,0 -4z" />
+</vector>

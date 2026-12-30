@@ -14,5 +14,6 @@ data class UiFriend(
     val onlineStatus: OnlineStatus,
     val photo400Orig: UiImage?,
     val photo50: UiImage?,
-    val status: String? = null
+    val status: String? = null,
+    val isBirthday: Boolean = false
 )

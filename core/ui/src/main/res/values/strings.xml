@@ -429,4 +429,5 @@
     <string name="video_message_send">Send</string>
     <string name="video_message_switch_camera">Switch the camera</string>
     <string name="video_message_close">Close</string>
+    <string name="birthday_today">Birthday today</string>
 </resources>

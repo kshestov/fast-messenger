@@ -1,10 +1,12 @@
 package dev.meloda.fast.convos.presentation
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -17,6 +19,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.meloda.fast.common.ImmutableList
@@ -25,7 +33,7 @@ import dev.meloda.fast.ui.R
 
 private const val MAX_NAMES = 3
 
-/** Opens the chat on click only when there is a single person to congratulate. */
+/** A name opens the chat with that person; the whole banner does when there is only one. */
 @Composable
 fun BirthdayBanner(
     users: ImmutableList<BirthdayUser>,
@@ -67,17 +75,17 @@ fun BirthdayBanner(
                 .padding(start = 16.dp, top = 4.dp, end = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_cake_fill_round_24),
+            Image(
+                painter = painterResource(R.drawable.ic_birthday_cake),
                 contentDescription = null,
-                tint = BirthdayColor
+                modifier = Modifier.size(36.dp)
             )
             Spacer(modifier = Modifier.width(12.dp))
             Text(
                 modifier = Modifier
                     .weight(1f)
                     .padding(vertical = 8.dp),
-                text = text,
+                text = text.withLinks(users.values.take(MAX_NAMES), onUserClick),
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis
@@ -89,5 +97,29 @@ fun BirthdayBanner(
                 )
             }
         }
+    }
+}
+
+/** Makes the names of [users], which go one after another in the text, clickable. */
+private fun String.withLinks(
+    users: List<BirthdayUser>,
+    onUserClick: (Long) -> Unit
+): AnnotatedString = buildAnnotatedString {
+    append(this@withLinks)
+    var searchFrom = 0
+    users.forEach { user ->
+        val start = this@withLinks.indexOf(user.name, searchFrom)
+        if (start < 0 || user.name.isEmpty()) return@forEach
+        val end = start + user.name.length
+        searchFrom = end
+        addLink(
+            LinkAnnotation.Clickable(
+                tag = user.id.toString(),
+                styles = TextLinkStyles(SpanStyle(fontWeight = FontWeight.Bold)),
+                linkInteractionListener = { onUserClick(user.id) }
+            ),
+            start,
+            end
+        )
     }
 }

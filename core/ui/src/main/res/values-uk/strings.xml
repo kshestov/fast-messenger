@@ -417,4 +417,5 @@
     <string name="video_message_send">Надіслати</string>
     <string name="video_message_switch_camera">Змінити камеру</string>
     <string name="video_message_close">Закрити</string>
+    <string name="birthday_today">Сьогодні день народження</string>
 </resources>

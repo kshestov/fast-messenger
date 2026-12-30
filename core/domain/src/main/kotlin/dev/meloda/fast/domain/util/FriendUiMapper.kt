@@ -5,6 +5,7 @@ import dev.meloda.fast.data.VkMemoryCache
 import dev.meloda.fast.model.api.domain.VkUser
 import dev.meloda.fast.model.api.domain.photo
 import dev.meloda.fast.ui.model.vk.UiFriend
+import java.util.Calendar
 
 fun VkUser.asPresentation(
     useContactNames: Boolean = false
@@ -20,5 +21,6 @@ fun VkUser.asPresentation(
     photo400Orig = (photo(400) ?: photo400Orig)?.let(UiImage::Url),
     firstName = firstName,
     lastName = lastName,
-    photo50 = (photo(50) ?: photo50)?.let(UiImage::Url)
+    photo50 = (photo(50) ?: photo50)?.let(UiImage::Url),
+    isBirthday = isBirthdayOn(birthday, Calendar.getInstance())
 )
