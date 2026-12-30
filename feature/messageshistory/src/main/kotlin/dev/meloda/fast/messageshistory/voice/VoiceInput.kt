@@ -1,9 +1,6 @@
 package dev.meloda.fast.messageshistory.voice
 
 import android.content.Context
-import android.media.AudioAttributes
-import android.media.AudioFocusRequest
-import android.media.AudioManager
 import android.media.MediaRecorder
 import android.os.Build
 import dev.meloda.fast.logger.FastLogger
@@ -36,8 +33,7 @@ class MediaRecorderVoiceInput(
     override val mimeType = if (isOpusSupported) "audio/ogg" else "audio/mp4"
     override val fileExtension = if (isOpusSupported) "ogg" else "m4a"
 
-    private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-    private var focusRequest: AudioFocusRequest? = null
+    private val audioFocus = RecordingAudioFocus(context)
     private var recorder: MediaRecorder? = null
 
     override fun start(file: File): Boolean {
@@ -58,7 +54,7 @@ class MediaRecorderVoiceInput(
                 setOutputFile(file.path)
                 prepare()
                 // Music and voice messages must not get into the recording
-                requestFocus()
+                audioFocus.request()
                 start()
             }
             recorder = newRecorder
@@ -88,14 +84,14 @@ class MediaRecorderVoiceInput(
             false
         } finally {
             current.release()
-            abandonFocus()
+            audioFocus.abandon()
         }
     }
 
     private fun fail(recorder: MediaRecorder, error: Exception): Boolean {
         logger.error(this::class, "Cannot record a voice message", error)
         recorder.release()
-        abandonFocus()
+        audioFocus.abandon()
         return false
     }
 
@@ -103,33 +99,4 @@ class MediaRecorderVoiceInput(
     private fun createRecorder(): MediaRecorder =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(context)
         else MediaRecorder()
-
-    @Suppress("DEPRECATION")
-    private fun requestFocus() {
-        val gain = AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val request = AudioFocusRequest.Builder(gain)
-                .setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                        .build()
-                )
-                .build()
-            focusRequest = request
-            audioManager.requestAudioFocus(request)
-        } else {
-            audioManager.requestAudioFocus(null, AudioManager.STREAM_MUSIC, gain)
-        }
-    }
-
-    @Suppress("DEPRECATION")
-    private fun abandonFocus() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            focusRequest?.let(audioManager::abandonAudioFocusRequest)
-            focusRequest = null
-        } else {
-            audioManager.abandonAudioFocus(null)
-        }
-    }
 }

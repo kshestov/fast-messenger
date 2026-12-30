@@ -10,6 +10,7 @@ import dev.meloda.fast.model.BaseError
 import dev.meloda.fast.model.api.domain.VkFileDomain
 import dev.meloda.fast.model.api.domain.VkMessage
 import dev.meloda.fast.ui.model.vk.MessageUiItem
+import dev.meloda.fast.messageshistory.video.VideoRecording
 import dev.meloda.fast.messageshistory.voice.VoiceRecordingState
 import dev.meloda.fast.model.api.domain.VkPollDomain
 import kotlinx.coroutines.flow.StateFlow
@@ -71,6 +72,10 @@ interface MessagesHistoryViewModel {
     /** Starts to record a voice message; the microphone must be allowed already. */
     fun onVoiceRecordingRequested()
     fun onVoiceRecordingDeleted()
+
+    /** Called over and over while a video message is recorded. */
+    fun onVideoMessageRecording()
+    fun onVideoMessageRecorded(recording: VideoRecording)
 
     fun onPaginationConditionsMet()
 

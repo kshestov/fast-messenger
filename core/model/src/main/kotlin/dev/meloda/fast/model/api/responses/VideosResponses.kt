@@ -22,3 +22,31 @@ data class VideosUploadResponse(
     @Json(name = "video_id") val videoid: Long?,
     @Json(name = "error") val error: String?
 )
+
+/** The shapes a video message can have; every client cuts the square video by its shape. */
+@JsonClass(generateAdapter = true)
+data class VideoMessageShapesResponse(
+    @Json(name = "shapes") val shapes: List<Shape>?,
+    @Json(name = "shape_orders") val order: List<Long>?
+) {
+
+    @JsonClass(generateAdapter = true)
+    data class Shape(
+        @Json(name = "id") val id: Long
+    )
+
+    /** The one VK's own apps offer first. */
+    val defaultShapeId: Long?
+        get() {
+            val ids = shapes.orEmpty().map(Shape::id)
+            return order.orEmpty().firstOrNull { it in ids } ?: ids.firstOrNull()
+        }
+}
+
+@JsonClass(generateAdapter = true)
+data class VideoMessageUploadInfoResponse(
+    @Json(name = "upload_url") val uploadUrl: String,
+    @Json(name = "video_id") val videoId: Long,
+    @Json(name = "owner_id") val ownerId: Long,
+    @Json(name = "access_key") val accessKey: String?
+)

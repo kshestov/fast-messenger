@@ -21,6 +21,9 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.meloda.fast.datastore.AppSettings
 import dev.meloda.fast.messageshistory.MessagesHistoryViewModel
@@ -77,6 +80,17 @@ fun MessagesHistoryRoute(
         }
     }
 
+    var isVideoRecorderOpen by rememberSaveable { mutableStateOf(false) }
+    val cameraLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { granted ->
+        if (granted.values.all { it }) {
+            isVideoRecorderOpen = true
+        } else {
+            Toast.makeText(context, R.string.video_message_no_permission, Toast.LENGTH_LONG).show()
+        }
+    }
+
     LifecycleResumeEffect(viewModel) {
         viewModel.onScreenVisibilityChanged(true)
         onPauseOrDispose { viewModel.onScreenVisibilityChanged(false) }
@@ -106,7 +120,9 @@ fun MessagesHistoryRoute(
     }
 
     CompositionLocalProvider(LocalPolls provides polls) {
-        ProvideVoicePlayer(isRecording = voiceRecording?.isStopped == false) {
+        ProvideVoicePlayer(
+            isRecording = voiceRecording?.isStopped == false || isVideoRecorderOpen
+        ) {
             MessagesHistoryScreen(
                 screenState = screenState,
                 messages = messages.toImmutableList(),
@@ -138,6 +154,14 @@ fun MessagesHistoryRoute(
                     )
                 },
                 onPickFilesClicked = { pickFilesLauncher.launch(arrayOf("*/*")) },
+                onVideoMessageClicked = {
+                    val isAllowed = videoMessagePermissions.all { permission ->
+                        ContextCompat.checkSelfPermission(context, permission) ==
+                                PackageManager.PERMISSION_GRANTED
+                    }
+                    if (isAllowed) isVideoRecorderOpen = true
+                    else cameraLauncher.launch(videoMessagePermissions)
+                },
                 onPendingAttachmentClicked = viewModel::onPendingAttachmentClicked,
                 onPendingAttachmentRemoved = viewModel::onPendingAttachmentRemoved,
                 onActionButtonClicked = {
@@ -184,6 +208,17 @@ fun MessagesHistoryRoute(
                 onRequestReplyToMessage = viewModel::onRequestReplyToMessage,
                 onKeyboardShown = viewModel::onKeyboardShown
             )
+
+            if (isVideoRecorderOpen) {
+                VideoMessageRecorderScreen(
+                    onRecording = viewModel::onVideoMessageRecording,
+                    onSend = { recording ->
+                        isVideoRecorderOpen = false
+                        viewModel.onVideoMessageRecorded(recording)
+                    },
+                    onClose = { isVideoRecorderOpen = false }
+                )
+            }
         }
     }
 
@@ -196,3 +231,6 @@ fun MessagesHistoryRoute(
         onItemPicked = viewModel::onDialogItemPicked
     )
 }
+
+private val videoMessagePermissions =
+    arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)

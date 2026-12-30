@@ -32,6 +32,12 @@ dependencies {
     implementation(libs.media3.ui.compose)
     implementation(libs.media3.ui)
 
+    implementation(libs.camerax.core)
+    implementation(libs.camerax.camera2)
+    implementation(libs.camerax.lifecycle)
+    implementation(libs.camerax.video)
+    implementation(libs.camerax.view)
+
     implementation(platform(libs.compose.bom))
     implementation(libs.bundles.compose)
 

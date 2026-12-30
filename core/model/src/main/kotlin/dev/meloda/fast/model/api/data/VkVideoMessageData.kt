@@ -81,7 +81,9 @@ data class VkVideoMessageData(
             image = image.orEmpty().filter { it.width / it.height == 1 }.maxByOrNull { it.width }?.url,
             videoUrl = videoUrl,
             failoverVideoUrl = failoverUrl(videoUrl, failoverHost),
-            durationSeconds = duration
+            durationSeconds = duration,
+            ownerId = owner_id ?: 0,
+            accessKey = access_key
         )
     }
 }

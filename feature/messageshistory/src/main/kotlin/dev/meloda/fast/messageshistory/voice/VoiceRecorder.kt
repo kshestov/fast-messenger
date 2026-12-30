@@ -23,12 +23,12 @@ data class VoiceRecordingState(
 )
 
 class VoiceRecording(
-    val file: File,
+    override val file: File,
     val mimeType: String,
     val seconds: Int,
     /** 128 values 0..31, like VK makes them. */
     val waveform: List<Int>
-)
+) : OutgoingRecording
 
 /** Records one voice message at a time into [directory]. */
 class VoiceRecorder(

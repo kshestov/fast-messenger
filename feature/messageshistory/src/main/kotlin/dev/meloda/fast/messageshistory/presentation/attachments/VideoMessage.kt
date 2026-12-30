@@ -1,5 +1,6 @@
 package dev.meloda.fast.messageshistory.presentation.attachments
 
+import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -44,6 +45,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -94,8 +97,20 @@ fun VideoMessage(
         when {
             current != null -> if (current.isPlaying) current.pause() else current.play()
 
-            url != null -> {
+            url == null -> Toast.makeText(
+                context, R.string.video_message_processing, Toast.LENGTH_SHORT
+            ).show()
+
+            else -> {
                 player = buildVkExoPlayer(context).apply {
+                    setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(C.USAGE_MEDIA)
+                            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                            .build(),
+                        // A recording that starts in the chat pauses it
+                        /* handleAudioFocus = */ true
+                    )
                     addListener(object : Player.Listener {
                         override fun onIsPlayingChanged(playing: Boolean) {
                             isPlaying = playing

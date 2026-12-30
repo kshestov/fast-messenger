@@ -12,7 +12,9 @@ data class VkVideoMessageDomain(
      * the IP that called the API, which breaks on mobile networks; this one does not.
      */
     val failoverVideoUrl: String? = null,
-    val durationSeconds: Int? = null
+    val durationSeconds: Int? = null,
+    val ownerId: Long = 0,
+    val accessKey: String? = null
 ) : VkAttachment {
 
     override val type: AttachmentType = AttachmentType.VIDEO_MESSAGE

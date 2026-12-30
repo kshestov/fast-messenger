@@ -419,4 +419,14 @@
     </plurals>
     <string name="poll_vote_final">This vote can’t be changed</string>
     <string name="poll_unvote_first">Retract your vote first</string>
+    <string name="attach_video_message">Video message</string>
+    <string name="video_message_no_permission">Allow access to the camera and the microphone to record video messages</string>
+    <string name="video_message_camera_failed">Could not turn on the camera</string>
+    <string name="video_message_record_failed">Could not record the video</string>
+    <string name="video_message_too_short">The video message is too short</string>
+    <string name="video_message_processing">The video is still being processed by VK</string>
+    <string name="video_message_start">Start recording</string>
+    <string name="video_message_send">Send</string>
+    <string name="video_message_switch_camera">Switch the camera</string>
+    <string name="video_message_close">Close</string>
 </resources>

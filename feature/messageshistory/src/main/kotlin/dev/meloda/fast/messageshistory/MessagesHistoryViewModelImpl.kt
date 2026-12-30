@@ -74,6 +74,9 @@ import dev.meloda.fast.messageshistory.model.MessageNavigation
 import dev.meloda.fast.messageshistory.model.MessageOption
 import dev.meloda.fast.messageshistory.model.MessagesHistoryScreenState
 import dev.meloda.fast.messageshistory.model.PendingAttachment
+import dev.meloda.fast.messageshistory.presentation.asAttachment
+import dev.meloda.fast.messageshistory.video.VideoRecording
+import dev.meloda.fast.messageshistory.voice.OutgoingRecording
 import dev.meloda.fast.messageshistory.voice.VoiceInput
 import dev.meloda.fast.messageshistory.voice.VoiceRecorder
 import dev.meloda.fast.messageshistory.voice.VoiceRecording
@@ -82,8 +85,10 @@ import dev.meloda.fast.messageshistory.navigation.MessagesHistory
 import dev.meloda.fast.model.BaseError
 import dev.meloda.fast.model.LongPollParsedEvent
 import dev.meloda.fast.model.api.domain.FormatDataType
+import dev.meloda.fast.model.api.domain.VkAttachment
 import dev.meloda.fast.model.api.domain.VkFileDomain
 import dev.meloda.fast.model.api.domain.afterTextChange
+import dev.meloda.fast.model.api.domain.VkVideoMessageDomain
 import dev.meloda.fast.model.api.domain.canBeEditedWithoutLoss
 import dev.meloda.fast.model.api.domain.clippedTo
 import dev.meloda.fast.model.api.domain.hasContentWithoutText
@@ -103,6 +108,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -185,6 +191,9 @@ class MessagesHistoryViewModelImpl(
 
     /** What a message that isn't sent yet needs besides itself, by its randomId. */
     private val outgoing = mutableMapOf<Long, Outgoing>()
+
+    /** Video messages sent from here by their ids: how they are shown, and their files. */
+    private val sentVideos = mutableMapOf<Long, Pair<VkVideoMessageDomain, VideoRecording>>()
 
     private val uploadJobs = mutableMapOf<Long, Job>()
     private var nextAttachmentKey = 0L
@@ -825,12 +834,17 @@ class MessagesHistoryViewModelImpl(
         if (recording == null) showToast(R.string.voice_too_short) else sendMessage(recording)
     }
 
+    override fun onVideoMessageRecording() = reportActivity(ACTIVITY_VIDEO_MESSAGE)
+
+    override fun onVideoMessageRecorded(recording: VideoRecording) = sendMessage(recording)
+
     private fun showToast(textResId: Int) {
         Toast.makeText(applicationContext, textResId, Toast.LENGTH_SHORT).show()
     }
 
     override fun onCleared() {
         voiceRecorder.cancel()
+        sentVideos.values.forEach { (_, recording) -> recording.delete() }
     }
 
     override fun onActionButtonClicked() {
@@ -2031,10 +2045,10 @@ class MessagesHistoryViewModelImpl(
         }
     }
 
-    /** Sends what is in the input bar, or only the [voice] message and leaves the rest there. */
-    private fun sendMessage(voice: VoiceRecording? = null) {
+    /** Sends what is in the input bar, or only the [recording] and leaves the rest there. */
+    private fun sendMessage(recording: OutgoingRecording? = null) {
         val pendingAttachments = screenState.value.attachments
-        if (voice == null && pendingAttachments.any { it.isUploading }) {
+        if (recording == null && pendingAttachments.any { it.isUploading }) {
             Toast.makeText(
                 applicationContext,
                 R.string.message_attachments_still_uploading,
@@ -2042,7 +2056,7 @@ class MessagesHistoryViewModelImpl(
             ).show()
             return
         }
-        if (voice == null && pendingAttachments.any { it.isFailed }) {
+        if (recording == null && pendingAttachments.any { it.isFailed }) {
             Toast.makeText(
                 applicationContext,
                 R.string.message_attachments_upload_failed,
@@ -2053,22 +2067,25 @@ class MessagesHistoryViewModelImpl(
 
         val localId = nextLocalId--
         val attachmentsToSend =
-            if (voice != null) listOf(voice.asAttachment(localId))
-            else pendingAttachments.mapNotNull { it.uploaded }.ifEmpty { null }
+            when (recording) {
+                is VoiceRecording -> listOf(recording.asAttachment(localId))
+                is VideoRecording -> listOf(recording.asAttachment(localId, UserConfig.userId))
+                else -> pendingAttachments.mapNotNull { it.uploaded }.ifEmpty { null }
+            }
 
         // While a message is edited, the reply above the input bar belongs to the edit
         val isEditing = screenState.value.editCmId != null
         val forwards = if (isEditing) emptyList() else screenState.value.forwards
         val replyCmId = if (isEditing) null else replyToCmId
 
-        if (voice == null) {
+        if (recording == null) {
             lastMessageText = screenState.value.message.text.takeIf { it.isNotBlank() }
         }
 
         val newMessage = VkMessage(
             id = localId,
             cmId = localId,
-            text = if (voice == null) lastMessageText else null,
+            text = if (recording == null) lastMessageText else null,
             isOut = true,
             peerId = screenState.value.convoId,
             fromId = UserConfig.userId,
@@ -2095,10 +2112,10 @@ class MessagesHistoryViewModelImpl(
             isPinned = false,
             isSpam = false,
             pinnedAt = null,
-            formatData = if (voice == null) formatData else null,
+            formatData = if (recording == null) formatData else null,
             isDeleted = false
         )
-        if (voice == null) formatData = formatData.copy(items = emptyList())
+        if (recording == null) formatData = formatData.copy(items = emptyList())
         messages.setValue { old -> listOf(newMessage).plus(old) }
         syncUiMessages()
         if (loadedUpToId != null) onReturnToNewestClicked()
@@ -2107,8 +2124,8 @@ class MessagesHistoryViewModelImpl(
             replyToCmId = null
             screenState.setValue { old ->
                 old.copy(
-                    message = if (voice == null) TextFieldValue() else old.message,
-                    attachments = if (voice == null) emptyList() else old.attachments,
+                    message = if (recording == null) TextFieldValue() else old.message,
+                    attachments = if (recording == null) emptyList() else old.attachments,
                     forwards = emptyList(),
                     replyTitle = null,
                     replyText = null
@@ -2128,10 +2145,10 @@ class MessagesHistoryViewModelImpl(
             else -> forwards.asForwardRequest()
         }
 
-        if (voice == null) saveDraft()
+        if (recording == null) saveDraft()
         lastActivity = null
 
-        outgoing[newMessage.randomId] = Outgoing(forward, voice)
+        outgoing[newMessage.randomId] = Outgoing(forward, recording)
         send(newMessage)
     }
 
@@ -2155,14 +2172,14 @@ class MessagesHistoryViewModelImpl(
             withContext(NonCancellable) {
                 var newMessage = message
 
-                if (extras.voice != null) {
-                    val uploaded = uploadVoice(message.peerId, extras.voice)
+                if (extras.recording != null) {
+                    val uploaded = uploadRecording(message.peerId, extras.recording)
                     if (uploaded == null) {
                         onSendingFailed(newMessage)
                         return@withContext
                     }
                     newMessage = message.copy(attachments = listOf(uploaded))
-                    outgoing[message.randomId] = extras.copy(voice = null)
+                    outgoing[message.randomId] = extras.copy(recording = null)
                 }
 
                 messagesUseCase.sendMessage(
@@ -2192,6 +2209,40 @@ class MessagesHistoryViewModelImpl(
                 }
             }
         }
+    }
+
+    private suspend fun uploadRecording(
+        peerId: Long,
+        recording: OutgoingRecording
+    ): VkAttachment? = when (recording) {
+        is VoiceRecording -> uploadVoice(peerId, recording)
+        is VideoRecording -> uploadVideoMessage(recording)
+        else -> null
+    }
+
+    private suspend fun uploadVideoMessage(recording: VideoRecording): VkVideoMessageDomain? {
+        val result = uploadAttachmentUseCase.uploadVideoMessage(recording.file, "video/mp4")
+        // Not every account may send them; without the reason a retry looks broken
+        (result as? State.Error.ApiError)?.let { error ->
+            Toast.makeText(applicationContext, error.errorMessage, Toast.LENGTH_LONG).show()
+        }
+        val uploaded = (result as? State.Success)?.data ?: return null
+
+        val local = recording.asAttachment(uploaded.id, uploaded.ownerId)
+            .copy(accessKey = uploaded.accessKey)
+        // The chat may be closed by now, then nobody will play the file
+        if (viewModelScope.isActive) sentVideos[uploaded.id] = local to recording
+        else recording.delete()
+        return local
+    }
+
+    /** VK needs time to process a new video; until then the recorded file is played. */
+    private fun VkMessage.withRecordedVideo(): VkMessage {
+        if (sentVideos.isEmpty()) return this
+        val video = attachments?.singleOrNull() as? VkVideoMessageDomain ?: return this
+        if (video.videoUrl != null) return this
+        val (recorded, _) = sentVideos[video.id] ?: return this
+        return copy(attachments = listOf(recorded))
     }
 
     private suspend fun uploadVoice(peerId: Long, voice: VoiceRecording): VkAudioMessageDomain? {
@@ -2225,15 +2276,15 @@ class MessagesHistoryViewModelImpl(
     /** A message that is still on its way keeps its data until the answer. */
     private fun forgetUnsent(messages: List<VkMessage>) {
         messages.filter(VkMessage::isFailed).forEach { message ->
-            outgoing.remove(message.randomId)?.voice?.file?.delete()
+            outgoing.remove(message.randomId)?.recording?.delete()
         }
     }
 
     private data class Outgoing(
         /** "forward" parameter: the replied or the forwarded messages. */
         val forward: String?,
-        /** A voice message that isn't uploaded yet. */
-        val voice: VoiceRecording?
+        /** A voice or a video message that isn't uploaded yet. */
+        val recording: OutgoingRecording?
     )
 
     private fun confirmDeleteCurrentEditMessage() {
@@ -2493,7 +2544,7 @@ class MessagesHistoryViewModelImpl(
         val reactionImages = screenState.value.reactionAssets.associate { it.id to it.imageUrl }
 
         val newUiMessages = messages.mapIndexed { index, message ->
-            message.asPresentation(
+            message.withRecordedVideo().asPresentation(
                 resourceProvider = resourceProvider,
                 showName = true,
                 prevMessage = messages.getOrNull(index + 1),
@@ -2519,6 +2570,7 @@ class MessagesHistoryViewModelImpl(
 
         private const val ACTIVITY_TYPING = "typing"
         private const val ACTIVITY_VOICE = "audiomessage"
+        private const val ACTIVITY_VIDEO_MESSAGE = "videomessage"
         private const val ACTIVITY_REPEAT_MILLIS = 5_000L
         private const val INTERACTION_VISIBLE_MILLIS = 6_000L
 

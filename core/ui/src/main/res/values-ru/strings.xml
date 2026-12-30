@@ -408,4 +408,14 @@
     </plurals>
     <string name="poll_vote_final">В этом опросе голос изменить нельзя</string>
     <string name="poll_unvote_first">Сначала отмени свой голос</string>
+    <string name="attach_video_message">Видеосообщение</string>
+    <string name="video_message_no_permission">Разреши доступ к камере и микрофону, чтобы записывать видеосообщения</string>
+    <string name="video_message_camera_failed">Не удалось включить камеру</string>
+    <string name="video_message_record_failed">Не удалось записать видео</string>
+    <string name="video_message_too_short">Видеосообщение слишком короткое</string>
+    <string name="video_message_processing">ВКонтакте ещё обрабатывает это видео</string>
+    <string name="video_message_start">Начать запись</string>
+    <string name="video_message_send">Отправить</string>
+    <string name="video_message_switch_camera">Сменить камеру</string>
+    <string name="video_message_close">Закрыть</string>
 </resources>

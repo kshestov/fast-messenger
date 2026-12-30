@@ -98,6 +98,7 @@ fun InputBar(
     onEmojiButtonLongClicked: () -> Unit = {},
     onPickPhotosClicked: () -> Unit = {},
     onPickFilesClicked: () -> Unit = {},
+    onVideoMessageClicked: () -> Unit = {},
     onPendingAttachmentClicked: (key: Long) -> Unit = {},
     onPendingAttachmentRemoved: (key: Long) -> Unit = {},
     onActionButtonClicked: () -> Unit = {},
@@ -356,6 +357,21 @@ fun InputBar(
                                     onPickFilesClicked()
                                 }
                             )
+                            DropdownMenuItem(
+                                text = {
+                                    Text(text = stringResource(R.string.attach_video_message))
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_video_fill_round_24),
+                                        contentDescription = null
+                                    )
+                                },
+                                onClick = {
+                                    showAttachMenu = false
+                                    onVideoMessageClicked()
+                                }
+                            )
                         }
                     }
                 }
@@ -374,6 +390,17 @@ fun InputBar(
                     if (AppSettings.General.enableHaptic && actionMode == ActionMode.RECORD_AUDIO) {
                         view.performHapticFeedback(HapticFeedbackConstantsCompat.CONTEXT_CLICK)
                     }
+                },
+                // The microphone held down records a video message
+                onLongClick = if (voiceRecording == null && actionMode == ActionMode.RECORD_AUDIO) {
+                    {
+                        if (AppSettings.General.enableHaptic) {
+                            view.performHapticFeedback(HapticFeedbackConstantsCompat.LONG_PRESS)
+                        }
+                        onVideoMessageClicked()
+                    }
+                } else {
+                    null
                 }
             ) {
                 AnimatedContent(

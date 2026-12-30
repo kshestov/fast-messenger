@@ -10,6 +10,7 @@ import dev.meloda.fast.model.api.domain.VkAudioMessageDomain
 import dev.meloda.fast.model.api.domain.VkFileDomain
 import dev.meloda.fast.model.api.domain.VkPhotoDomain
 import dev.meloda.fast.model.api.domain.VkVideoDomain
+import dev.meloda.fast.model.api.domain.VkVideoMessageDomain
 import dev.meloda.fast.model.api.requests.PhotosSaveMessagePhotoRequest
 import dev.meloda.fast.model.api.responses.FilesSaveFileResponse
 import dev.meloda.fast.model.api.responses.PhotosUploadPhotoResponse
@@ -145,6 +146,34 @@ class UploadAttachmentUseCase(
             views = 0,
             duration = 0,
             isShortVideo = false
+        )
+    }
+
+    /**
+     * Like [uploadVideo], but the video is created with a shape. The result has no links:
+     * VK gives them later, when it has processed the video.
+     */
+    suspend fun uploadVideoMessage(
+        file: File,
+        mimeType: String?
+    ): State<VkVideoMessageDomain> = runSteps {
+        val shapeId = videosRepository.getVideoMessageShapes().orFail().defaultShapeId
+            ?: throw StepFailed(State.UNKNOWN_ERROR)
+        val created = videosRepository.getVideoMessageUploadInfo(shapeId).orFail()
+        val uploaded = videosRepository.upload(
+            url = created.uploadUrl,
+            file = file,
+            fileName = file.name,
+            mimeType = mimeType
+        ).orFail()
+
+        if (uploaded.error != null) throw StepFailed(uploadError(uploaded.error))
+
+        VkVideoMessageDomain(
+            id = created.videoId,
+            image = null,
+            ownerId = created.ownerId,
+            accessKey = created.accessKey
         )
     }
 

@@ -1,6 +1,8 @@
 package dev.meloda.fast.network.service.videos
 
 import com.slack.eithernet.ApiResult
+import dev.meloda.fast.model.api.responses.VideoMessageShapesResponse
+import dev.meloda.fast.model.api.responses.VideoMessageUploadInfoResponse
 import dev.meloda.fast.model.api.responses.VideosSaveResponse
 import dev.meloda.fast.model.api.responses.VideosUploadResponse
 import dev.meloda.fast.network.ApiResponse
@@ -20,6 +22,18 @@ interface VideosService {
     suspend fun save(
         @FieldMap map: Map<String, String>
     ): ApiResult<ApiResponse<VideosSaveResponse>, RestApiError>
+
+    @FormUrlEncoded
+    @POST(VideosUrls.GET_VIDEO_MESSAGE_SHAPES)
+    suspend fun getVideoMessageShapes(
+        @FieldMap map: Map<String, String>
+    ): ApiResult<ApiResponse<VideoMessageShapesResponse>, RestApiError>
+
+    @FormUrlEncoded
+    @POST(VideosUrls.GET_VIDEO_MESSAGE_UPLOAD_INFO)
+    suspend fun getVideoMessageUploadInfo(
+        @FieldMap map: Map<String, String>
+    ): ApiResult<ApiResponse<VideoMessageUploadInfoResponse>, RestApiError>
 
     @Multipart
     @POST

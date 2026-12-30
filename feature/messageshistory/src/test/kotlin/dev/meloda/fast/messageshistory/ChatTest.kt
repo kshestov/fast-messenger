@@ -30,6 +30,7 @@ import dev.meloda.fast.model.api.domain.VkMessage
 import dev.meloda.fast.model.api.responses.MessagesSendResponse
 import dev.meloda.fast.network.service.files.FilesService
 import dev.meloda.fast.network.service.polls.PollsService
+import dev.meloda.fast.network.service.videos.VideosService
 import java.lang.reflect.Proxy
 import java.time.Duration
 import kotlinx.coroutines.delay
@@ -59,6 +60,7 @@ abstract class ChatTest {
 
     protected var filesService: FilesService = fake()
     protected var pollsService: PollsService = fake()
+    protected var videosService: VideosService = fake()
     protected var voiceInput: VoiceInput = fake()
 
     @Before
@@ -124,7 +126,8 @@ abstract class ChatTest {
             ),
             getMessageReadPeersUseCase = GetMessageReadPeersUseCase(fake()),
             uploadAttachmentUseCase = UploadAttachmentUseCase(
-                PhotosRepository(fake()), FilesRepository(filesService), VideosRepository(fake())
+                PhotosRepository(fake()), FilesRepository(filesService),
+                VideosRepository(videosService)
             ),
             documentOpener = DocumentOpener(context),
             pollUseCase = PollUseCase(PollsRepository(pollsService)),
