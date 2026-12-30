@@ -37,6 +37,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowToast
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -335,7 +337,10 @@ class ChatActionsTest : ChatTest() {
     @Test
     fun `a vote brings the results`() {
         val votes = mutableListOf<Map<*, *>>()
+        // Without it the answer may come before the second tap
+        val canAnswer = CountDownLatch(1)
         pollsService = fake { method, args ->
+            canAnswer.await(5, TimeUnit.SECONDS)
             when (method) {
                 "addVote" -> {
                     votes += args[0] as Map<*, *>
@@ -351,6 +356,7 @@ class ChatActionsTest : ChatTest() {
         viewModel.onPollVoted(poll, setOf(2))
         // The second tap before the answer
         viewModel.onPollVoted(poll, setOf(1))
+        canAnswer.countDown()
         waitForAnswers()
 
         assertEquals("2", votes.single()["answer_ids"])
@@ -363,7 +369,9 @@ class ChatActionsTest : ChatTest() {
     fun `a vote is changed by taking the old one back, and an error is explained`() {
         val calls = mutableListOf<String>()
         var isAllowed = true
+        val canAnswer = CountDownLatch(1)
         pollsService = fake { method, args ->
+            canAnswer.await(5, TimeUnit.SECONDS)
             val params = args[0] as Map<*, *>
             calls += "$method ${params["answer_id"] ?: params["answer_ids"] ?: ""}".trim()
             when {
@@ -379,6 +387,7 @@ class ChatActionsTest : ChatTest() {
 
         viewModel.onPollVoted(poll, setOf(2))
         assertEquals(setOf(poll.pollKey), viewModel.votingPolls.value)
+        canAnswer.countDown()
         waitForAnswers()
         assertEquals(listOf("deleteVote 1", "addVote 2", "getById"), calls)
         assertEquals(emptySet<String>(), viewModel.votingPolls.value)
