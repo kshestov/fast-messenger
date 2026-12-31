@@ -105,12 +105,12 @@ fun ChatMaterialsScreen(
 
     val titles = remember(contactState.areFriendsShown) {
         listOfNotNull(
+            R.string.contact_friends.takeIf { contactState.areFriendsShown },
             R.string.chat_attachment_photos,
             R.string.chat_attachment_videos,
             R.string.chat_attachment_music,
             R.string.chat_attachment_files,
             R.string.chat_attachment_links,
-            R.string.contact_friends.takeIf { contactState.areFriendsShown },
         )
     }
 
@@ -206,8 +206,8 @@ fun ChatMaterialsScreen(
                         .weight(1f)
                         .nestedScroll(headerState.nestedScrollConnection),
                 ) { index ->
-                    when (index) {
-                        0 -> {
+                    when (titles[index]) {
+                        R.string.chat_attachment_photos -> {
                             val viewModel: ChatMaterialsViewModel =
                                 koinViewModel<ChatMaterialsViewModelImpl>(named(MaterialType.PHOTO))
                             val screenState by viewModel.screenState.collectAsStateWithLifecycle()
@@ -228,7 +228,7 @@ fun ChatMaterialsScreen(
                             )
                         }
 
-                        1 -> {
+                        R.string.chat_attachment_videos -> {
                             val viewModel: ChatMaterialsViewModel =
                                 koinViewModel<ChatMaterialsViewModelImpl>(named(MaterialType.VIDEO))
                             val screenState by viewModel.screenState.collectAsStateWithLifecycle()
@@ -248,7 +248,7 @@ fun ChatMaterialsScreen(
                             )
                         }
 
-                        2 -> {
+                        R.string.chat_attachment_music -> {
                             val viewModel: ChatMaterialsViewModel =
                                 koinViewModel<ChatMaterialsViewModelImpl>(named(MaterialType.AUDIO))
                             val screenState by viewModel.screenState.collectAsStateWithLifecycle()
@@ -268,7 +268,7 @@ fun ChatMaterialsScreen(
                             )
                         }
 
-                        3 -> {
+                        R.string.chat_attachment_files -> {
                             val viewModel: ChatMaterialsViewModel =
                                 koinViewModel<ChatMaterialsViewModelImpl>(named(MaterialType.FILE))
                             val screenState by viewModel.screenState.collectAsStateWithLifecycle()
@@ -289,7 +289,7 @@ fun ChatMaterialsScreen(
                             )
                         }
 
-                        4 -> {
+                        R.string.chat_attachment_links -> {
                             val viewModel: ChatMaterialsViewModel =
                                 koinViewModel<ChatMaterialsViewModelImpl>(named(MaterialType.LINK))
                             val screenState by viewModel.screenState.collectAsStateWithLifecycle()
@@ -309,7 +309,7 @@ fun ChatMaterialsScreen(
                             )
                         }
 
-                        5 -> {
+                        R.string.contact_friends -> {
                             val viewModel: ContactFriendsViewModel = koinViewModel()
                             val friendsState by viewModel.screenState.collectAsStateWithLifecycle()
 
