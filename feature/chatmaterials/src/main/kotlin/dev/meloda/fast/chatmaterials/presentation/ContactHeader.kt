@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -68,18 +69,29 @@ internal fun ContactHeader(
     ) {
         Box {
             val avatarUrl = state.avatar.extractUrl()
-            AsyncImage(
-                model = state.avatar.getImage(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(104.dp)
-                    .clip(CircleShape)
-                    .then(
+            val avatarModifier = Modifier
+                .size(104.dp)
+                .clip(CircleShape)
+            val avatarImage = state.avatar.getImage()
+
+            // The icon shown until the photo is known: the image loader crashes on a painter
+            if (avatarImage is Painter) {
+                Icon(
+                    painter = avatarImage,
+                    contentDescription = null,
+                    modifier = avatarModifier
+                )
+            } else {
+                AsyncImage(
+                    model = avatarImage,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = avatarModifier.then(
                         if (avatarUrl != null) Modifier.clickable { onAvatarClicked(avatarUrl) }
                         else Modifier
                     )
-            )
+                )
+            }
             if (state.isOnline) {
                 Box(
                     modifier = Modifier
