@@ -3,6 +3,8 @@ package dev.meloda.fast.ui.components
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -10,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.meloda.fast.common.util.AndroidUtils
 import dev.meloda.fast.ui.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -52,6 +55,16 @@ object ExternalLinks {
         }
     }
 
+    internal fun copy(context: Context, request: Request) {
+        // A geo: link is of no use outside of the phone, unlike the web map
+        AndroidUtils.copyText(context = context, text = request.fallbackUrl ?: request.url)
+
+        // Newer versions of Android show what was copied themselves
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
+            Toast.makeText(context, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun view(url: String) = Intent(Intent.ACTION_VIEW, url.toUri())
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 }
@@ -72,7 +85,12 @@ fun ExternalLinkDialogHost() {
             ExternalLinks.dismiss()
             ExternalLinks.launch(context, current)
         },
-        cancelText = stringResource(R.string.cancel),
-        cancelAction = ExternalLinks::dismiss
+        cancelText = stringResource(R.string.action_copy_link),
+        cancelAction = {
+            ExternalLinks.dismiss()
+            ExternalLinks.copy(context, current)
+        },
+        neutralText = stringResource(R.string.cancel),
+        neutralAction = ExternalLinks::dismiss
     )
 }
