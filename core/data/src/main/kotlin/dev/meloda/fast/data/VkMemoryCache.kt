@@ -68,7 +68,7 @@ object VkMemoryCache {
         contacts.forEach { contact -> VkMemoryCache[contact.userId] = contact }
     }
 
-    operator fun set(userid: Long, user: VkUser) {
+    operator fun set(userId: Long, user: VkUser) {
         users[userId] = user
     }
 
