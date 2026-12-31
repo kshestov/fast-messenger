@@ -215,6 +215,8 @@
     <string name="settings_general_title">General</string>
     <string name="settings_general_contact_names_title">Use contact names</string>
     <string name="settings_general_contact_names_summary">App will use available contact names for users</string>
+    <string name="settings_general_keep_in_archive_title">Keep chats in the archive</string>
+    <string name="settings_general_keep_in_archive_summary">A chat stays there when a new message comes. When off, chats with notifications return to the main list</string>
     <string name="settings_general_show_emoji_button_title">Show emoji button</string>
     <string name="settings_general_show_emoji_button_summary">Show emoji button in chat panel</string>
     <string name="settings_general_show_attachment_button_title">Show attachment button</string>

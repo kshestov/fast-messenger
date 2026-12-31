@@ -122,6 +122,14 @@ object AppSettings {
             )
             set(value) = put(SettingsKeys.KEY_SHOW_ATTACHMENT_BUTTON, value)
 
+        /** Whether a chat stays in the archive when a message comes to it. */
+        var keepChatsInArchive: Boolean
+            get() = get(
+                SettingsKeys.KEY_KEEP_CHATS_IN_ARCHIVE,
+                SettingsKeys.DEFAULT_VALUE_KEEP_CHATS_IN_ARCHIVE
+            )
+            set(value) = put(SettingsKeys.KEY_KEEP_CHATS_IN_ARCHIVE, value)
+
         var showManualRefreshOptions: Boolean
             get() = get(
                 SettingsKeys.KEY_SHOW_MANUAL_REFRESH_OPTIONS,

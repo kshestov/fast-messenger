@@ -197,6 +197,8 @@
     <string name="settings_general_title">Основне</string>
     <string name="settings_general_contact_names_title">Використовувати імена контактів</string>
     <string name="settings_general_contact_names_summary">Додаток буде використовувати доступні імена контактів для користувачів</string>
+    <string name="settings_general_keep_in_archive_title">Залишати чати в архіві</string>
+    <string name="settings_general_keep_in_archive_summary">Чат залишиться в архіві, коли надійде нове повідомлення. Якщо вимкнено, чати зі звуком повертаються до загального списку</string>
     <string name="settings_general_show_emoji_button_title">Показувати кнопку емодзі</string>
     <string name="settings_general_show_emoji_button_summary">Показувати кнопку емодзі на панелі чату</string>
     <string name="settings_general_show_attachment_button_title">Показувати кнопку вкладень</string>

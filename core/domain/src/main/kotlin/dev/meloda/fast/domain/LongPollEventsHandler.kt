@@ -4,9 +4,11 @@ import dev.meloda.fast.data.VkMemoryCache
 import dev.meloda.fast.database.dao.ConvoDao
 import dev.meloda.fast.database.dao.MessageDao
 import dev.meloda.fast.logger.FastLogger
+import dev.meloda.fast.model.ConvosFilter
 import dev.meloda.fast.model.InteractionType
 import dev.meloda.fast.model.LongPollEvent
 import dev.meloda.fast.model.LongPollParsedEvent
+import dev.meloda.fast.model.api.domain.VkConvo
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +27,8 @@ class LongPollEventsHandler(
     private val convoDao: ConvoDao,
     private val messageDao: MessageDao,
 ) {
+    private val archiveKeeper = ArchiveKeeper(convoUseCase)
+
     private val job = SupervisorJob()
 
     private val exceptionHandler =
@@ -57,8 +61,62 @@ class LongPollEventsHandler(
         }
     }
 
-    private suspend fun handleNextEvent(event: LongPollParsedEvent) {
-        when (event) {
+    /** The chats of a list have come from the network. */
+    fun onConvosLoaded(filter: ConvosFilter, convos: List<VkConvo>) {
+        coroutineScope.launch {
+            when (filter) {
+                ConvosFilter.ARCHIVE -> archiveKeeper.rememberAll(convos)
+
+                ConvosFilter.ALL -> {
+                    // VK could return them while the app was closed
+                    convos.forEach { convo ->
+                        if (archiveKeeper.putBackIfReturned(convo.id, convo.lastCmId)) {
+                            handleNextEvent(convo.asArchived())
+                        }
+                    }
+                    archiveKeeper.learn()
+                }
+
+                else -> Unit
+            }
+        }
+    }
+
+    /** Has to be called before the user takes a chat out of the archive. */
+    suspend fun onUnarchiveRequested(convoId: Long) = archiveKeeper.forget(convoId)
+
+    private fun VkConvo.asArchived() = LongPollParsedEvent.ChatArchived(
+        convo = copy(isArchived = true),
+        archived = true
+    )
+
+    /** Puts the chat back in the archive when VK has returned it because of a message. */
+    private suspend fun keepInArchive(event: LongPollParsedEvent): LongPollParsedEvent = when {
+        event is LongPollParsedEvent.ChatArchived && !event.archived -> {
+            val convo = event.convo
+            if (archiveKeeper.putBackIfReturned(convo.id, convo.lastCmId)) convo.asArchived()
+            else event
+        }
+
+        event is LongPollParsedEvent.ChatArchived -> {
+            archiveKeeper.remember(event.convo.id, event.convo.lastCmId)
+            event
+        }
+
+        event is LongPollParsedEvent.MessageNew && !event.inArchive -> event.copy(
+            inArchive = archiveKeeper.putBackIfReturned(event.message.peerId, event.message.cmId)
+        )
+
+        event is LongPollParsedEvent.MessageNew -> {
+            archiveKeeper.remember(event.message.peerId, event.message.cmId)
+            event
+        }
+
+        else -> event
+    }
+
+    private suspend fun handleNextEvent(receivedEvent: LongPollParsedEvent) {
+        when (val event = keepInArchive(receivedEvent)) {
             is LongPollParsedEvent.AudioMessageListened -> {
 
             }
@@ -73,6 +131,8 @@ class LongPollEventsHandler(
                     this::class,
                     "isArchived ${event.convo.isArchived}: updated $affectedRows rows."
                 )
+
+                emitEvent(LongPollEvent.CHAT_ARCHIVED, event)
             }
 
             is LongPollParsedEvent.ChatCleared -> {

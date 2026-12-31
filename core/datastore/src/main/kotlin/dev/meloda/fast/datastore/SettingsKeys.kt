@@ -15,6 +15,8 @@ object SettingsKeys {
     const val DEFAULT_VALUE_SHOW_ATTACHMENT_BUTTON = true
     const val KEY_SHOW_MANUAL_REFRESH_OPTIONS = "show_manual_refresh_options"
     const val DEFAULT_VALUE_SHOW_MANUAL_REFRESH_OPTIONS = false
+    const val KEY_KEEP_CHATS_IN_ARCHIVE = "keep_chats_in_archive"
+    const val DEFAULT_VALUE_KEEP_CHATS_IN_ARCHIVE = false
 
     const val KEY_APPEARANCE = "appearance"
     const val KEY_APPEARANCE_MULTILINE = "appearance_multiline"
@@ -60,6 +62,9 @@ object SettingsKeys {
 
 
     const val KEY_BIRTHDAY_BANNER_CLOSED = "birthday_banner_closed"
+
+    /** By account: chats of the archive with their last messages. */
+    const val KEY_ARCHIVED_CONVOS = "archived_convos"
 
     const val KEY_SHOW_DEBUG_CATEGORY = "show_debug_category"
     const val ID_DMITRY = 37610580L

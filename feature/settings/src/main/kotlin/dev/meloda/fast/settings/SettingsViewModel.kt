@@ -396,6 +396,12 @@ class SettingsViewModel(
             text = UiText.Resource(R.string.settings_general_contact_names_summary),
             defaultValue = SettingsKeys.DEFAULT_VALUE_USE_CONTACT_NAMES
         )
+        val generalKeepChatsInArchive = SettingsItem.Switch(
+            key = SettingsKeys.KEY_KEEP_CHATS_IN_ARCHIVE,
+            title = UiText.Resource(R.string.settings_general_keep_in_archive_title),
+            text = UiText.Resource(R.string.settings_general_keep_in_archive_summary),
+            defaultValue = SettingsKeys.DEFAULT_VALUE_KEEP_CHATS_IN_ARCHIVE
+        )
         val generalShowEmojiButton = SettingsItem.Switch(
             key = SettingsKeys.KEY_SHOW_EMOJI_BUTTON,
             title = UiText.Resource(R.string.settings_general_show_emoji_button_title),
@@ -600,6 +606,7 @@ class SettingsViewModel(
         val generalList = listOf(
             generalTitle,
             generalUseContactNames,
+            generalKeepChatsInArchive,
             generalShowEmojiButton,
             generalShowAttachmentButton,
             generalShowManualRefreshOptions,

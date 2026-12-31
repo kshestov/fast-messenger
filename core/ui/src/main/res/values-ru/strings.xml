@@ -198,6 +198,8 @@
     <string name="settings_general_title">Основное</string>
     <string name="settings_general_contact_names_title">Использовать имена контактов</string>
     <string name="settings_general_contact_names_summary">Приложение будет использовать доступные имена контактов для пользователей</string>
+    <string name="settings_general_keep_in_archive_title">Оставлять чаты в архиве</string>
+    <string name="settings_general_keep_in_archive_summary">Чат останется в архиве, когда придёт новое сообщение. Если выключено, чаты со звуком возвращаются в общий список</string>
     <string name="settings_general_show_emoji_button_title">Показывать кнопку эмоджи</string>
     <string name="settings_general_show_emoji_button_summary">Показывать кнопку эмоджи на панели чата</string>
     <string name="settings_general_show_attachment_button_title">Показывать кнопку вложений</string>

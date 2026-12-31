@@ -62,7 +62,7 @@ import java.util.Calendar
 
 @Immutable
 class ConvosViewModel(
-    eventsHandler: LongPollEventsHandler,
+    private val eventsHandler: LongPollEventsHandler,
     val filter: ConvosFilter,
     private val convoUseCase: ConvoUseCase,
     private val messagesUseCase: MessagesUseCase,
@@ -357,7 +357,8 @@ class ConvosViewModel(
                     val newConvos = if (offset == 0) {
                         response
                     } else {
-                        convos.plus(response)
+                        // A chat out of the archive can be older than what was loaded
+                        convos.plus(response).distinctBy(VkConvo::id)
                     }
 
                     val itemsCountSufficient = response.size == LOAD_COUNT
@@ -380,6 +381,7 @@ class ConvosViewModel(
                     }
 
                     convoUseCase.storeConvos(response)
+                    eventsHandler.onConvosLoaded(filter, loadedConvos)
 
                     replaceConvos(newConvos)
 
@@ -499,8 +501,10 @@ class ConvosViewModel(
     }
 
     private fun archiveConvo(peerId: Long, archive: Boolean) {
-        convoUseCase.changeArchivedState(peerId, archive)
-            .listenValue(viewModelScope) { state ->
+        viewModelScope.launch {
+            if (!archive) eventsHandler.onUnarchiveRequested(peerId)
+
+            convoUseCase.changeArchivedState(peerId, archive).collect { state ->
                 state.processState(
                     error = {},
                     success = {
@@ -515,6 +519,7 @@ class ConvosViewModel(
                     }
                 )
             }
+        }
     }
 
     // TODO: 03-Apr-25, Danil Nikolaev: handle business messages
@@ -779,6 +784,11 @@ class ConvosViewModel(
 
         val newConvos = convos.toMutableList()
 
+        // The chat can be there already: a new message in it comes as an event of its own
+        if (event.archived == (filter == ConvosFilter.ARCHIVE)) {
+            newConvos.removeAll { it.id == convo.id }
+        }
+
         when (filter) {
             ConvosFilter.BUSINESS_NOTIFY -> Unit
 
@@ -803,7 +813,7 @@ class ConvosViewModel(
 
                     newConvos.removeAt(index)
                 } else {
-                    newConvos.add(pinnedConvosCount, convo)
+                    newConvos.add(convo)
                 }
 
                 replaceConvos(newConvos.sorted())
