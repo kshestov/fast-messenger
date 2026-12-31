@@ -11,6 +11,7 @@ import dev.meloda.fast.data.State
 import dev.meloda.fast.data.api.files.FilesRepository
 import dev.meloda.fast.data.api.messages.MessagesHistoryInfo
 import dev.meloda.fast.data.api.photos.PhotosRepository
+import dev.meloda.fast.data.api.links.LinksRepository
 import dev.meloda.fast.data.api.polls.PollsRepository
 import dev.meloda.fast.data.api.videos.VideosRepository
 import dev.meloda.fast.database.CacheDatabase
@@ -20,6 +21,7 @@ import dev.meloda.fast.domain.GetMessageReadPeersUseCase
 import dev.meloda.fast.domain.LoadConvosByIdUseCase
 import dev.meloda.fast.domain.LongPollEventsHandler
 import dev.meloda.fast.domain.UploadAttachmentUseCase
+import dev.meloda.fast.domain.LinkPreviewUseCase
 import dev.meloda.fast.domain.PollUseCase
 import dev.meloda.fast.logger.FastLogger
 import dev.meloda.fast.messageshistory.model.MessagesHistoryArguments
@@ -29,6 +31,7 @@ import dev.meloda.fast.model.api.domain.VkConvo
 import dev.meloda.fast.model.api.domain.VkMessage
 import dev.meloda.fast.model.api.responses.MessagesSendResponse
 import dev.meloda.fast.network.service.files.FilesService
+import dev.meloda.fast.network.service.links.LinksService
 import dev.meloda.fast.network.service.polls.PollsService
 import dev.meloda.fast.network.service.videos.VideosService
 import java.lang.reflect.Proxy
@@ -61,6 +64,7 @@ abstract class ChatTest {
     protected var filesService: FilesService = fake()
     protected var pollsService: PollsService = fake()
     protected var videosService: VideosService = fake()
+    protected var linksService: LinksService = fake()
     protected var voiceInput: VoiceInput = fake()
 
     @Before
@@ -131,6 +135,7 @@ abstract class ChatTest {
             ),
             documentOpener = DocumentOpener(context),
             pollUseCase = PollUseCase(PollsRepository(pollsService)),
+            linkPreviewUseCase = LinkPreviewUseCase(LinksRepository(linksService)),
             voiceInput = voiceInput,
             eventsHandler = events,
             longPollController = longPoll,

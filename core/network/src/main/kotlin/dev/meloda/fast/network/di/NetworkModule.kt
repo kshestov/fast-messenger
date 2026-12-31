@@ -21,6 +21,7 @@ import dev.meloda.fast.network.service.auth.AuthService
 import dev.meloda.fast.network.service.convos.ConvosService
 import dev.meloda.fast.network.service.files.FilesService
 import dev.meloda.fast.network.service.friends.FriendsService
+import dev.meloda.fast.network.service.links.LinksService
 import dev.meloda.fast.network.service.longpoll.LongPollService
 import dev.meloda.fast.network.service.messages.MessagesService
 import dev.meloda.fast.network.service.oauth.OAuthService
@@ -86,6 +87,7 @@ val networkModule = module {
     single { service(AudiosService::class.java) }
     single { service(ConvosService::class.java) }
     single { service(FilesService::class.java) }
+    single { service(LinksService::class.java) }
     single { service(LongPollService::class.java) }
     single { service(MessagesService::class.java) }
     single { service(PhotosService::class.java) }

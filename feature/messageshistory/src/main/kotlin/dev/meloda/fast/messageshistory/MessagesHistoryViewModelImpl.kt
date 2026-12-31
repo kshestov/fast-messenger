@@ -1,6 +1,7 @@
 package dev.meloda.fast.messageshistory
 
 import android.os.SystemClock
+import dev.meloda.fast.domain.LinkPreviewUseCase
 import dev.meloda.fast.domain.PollUseCase
 import dev.meloda.fast.domain.util.extractInteractionText
 import dev.meloda.fast.messageshistory.presentation.attachments.pollKey
@@ -133,6 +134,7 @@ class MessagesHistoryViewModelImpl(
     private val uploadAttachmentUseCase: UploadAttachmentUseCase,
     private val documentOpener: DocumentOpener,
     private val pollUseCase: PollUseCase,
+    private val linkPreviewUseCase: LinkPreviewUseCase,
     voiceInput: VoiceInput,
     private val eventsHandler: LongPollEventsHandler,
     longPollController: LongPollController,
@@ -181,6 +183,11 @@ class MessagesHistoryViewModelImpl(
     override val updatedPolls = MutableStateFlow<Map<String, VkPollDomain>>(emptyMap())
     override val votingPolls = MutableStateFlow<Set<String>>(emptySet())
     private val requestedPolls = mutableSetOf<String>()
+
+    override val linkPreviews = linkPreviewUseCase.previews
+    private val requestedLinks = mutableSetOf<String>()
+    private val linksToLoad = linkedSetOf<String>()
+    private var linksJob: Job? = null
 
     /** What was reported last with [reportActivity], and when. */
     private var lastActivity: Pair<String, Long>? = null
@@ -1029,6 +1036,23 @@ class MessagesHistoryViewModelImpl(
                 State.Error.ConnectionError -> requestedPolls -= poll.pollKey
                 // Closed for the user: the link stays
                 else -> Unit
+            }
+        }
+    }
+
+    /** Links on the screen are asked for together, not one by one. */
+    override fun onLinkPreviewRequested(url: String) {
+        if (url in linkPreviews.value || !requestedLinks.add(url)) return
+        linksToLoad += url
+        if (linksJob?.isActive == true) return
+
+        linksJob = viewModelScope.launch {
+            while (linksToLoad.isNotEmpty()) {
+                delay(LINKS_DELAY_MS)
+                val urls = linksToLoad.take(LINKS_AT_ONCE)
+                linksToLoad -= urls.toSet()
+                // They will be asked for again when they are on the screen next time
+                if (!linkPreviewUseCase.load(urls)) requestedLinks -= urls.toSet()
             }
         }
     }
@@ -2573,6 +2597,9 @@ class MessagesHistoryViewModelImpl(
         private const val ACTIVITY_VIDEO_MESSAGE = "videomessage"
         private const val ACTIVITY_REPEAT_MILLIS = 5_000L
         private const val INTERACTION_VISIBLE_MILLIS = 6_000L
+
+        private const val LINKS_DELAY_MS = 300L
+        private const val LINKS_AT_ONCE = 10
 
         const val MESSAGES_LOAD_COUNT = 30
 

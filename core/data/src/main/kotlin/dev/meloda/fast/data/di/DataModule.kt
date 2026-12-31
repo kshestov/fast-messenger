@@ -18,6 +18,7 @@ import dev.meloda.fast.data.api.messages.MessagesRepositoryImpl
 import dev.meloda.fast.data.api.oauth.OAuthRepository
 import dev.meloda.fast.data.api.oauth.OAuthRepositoryImpl
 import dev.meloda.fast.data.api.photos.PhotosRepository
+import dev.meloda.fast.data.api.links.LinksRepository
 import dev.meloda.fast.data.api.polls.PollsRepository
 import dev.meloda.fast.data.api.users.UsersRepository
 import dev.meloda.fast.data.api.users.UsersRepositoryImpl
@@ -63,6 +64,7 @@ val dataModule = module {
     singleOf(::PhotosRepository)
 
     singleOf(::PollsRepository)
+    singleOf(::LinksRepository)
 
     singleOf(::UsersRepositoryImpl) bind UsersRepository::class
 

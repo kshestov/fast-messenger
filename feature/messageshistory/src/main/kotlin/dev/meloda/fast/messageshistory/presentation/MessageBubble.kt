@@ -58,6 +58,8 @@ import dev.meloda.fast.messageshistory.presentation.attachments.Reply
 import dev.meloda.fast.model.api.domain.VkAttachment
 import dev.meloda.fast.model.api.domain.VkStickerDomain
 import dev.meloda.fast.model.api.domain.VkVideoMessageDomain
+import dev.meloda.fast.messageshistory.presentation.attachments.linkPreview
+import dev.meloda.fast.model.api.domain.VkLinkDomain
 import dev.meloda.fast.ui.common.FastPreview
 import dev.meloda.fast.ui.model.vk.SendingStatus
 import dev.meloda.fast.ui.model.vk.UiForwardedMessage
@@ -91,6 +93,10 @@ fun MessageBubble(
     onReplyClick: () -> Unit = {},
 ) {
     val density = LocalDensity.current
+
+    // VK doesn't always attach the page a link in the text leads to
+    @Suppress("NAME_SHADOWING")
+    val attachments = attachments ?: textLinkAttachment(text)
 
     val currentOnClick by rememberUpdatedState(onClick)
     val currentOnLongClick by rememberUpdatedState(onLongClick)
@@ -357,6 +363,25 @@ fun MessageBubble(
                 attachments = if (attachments != null) attachmentsBlock else null
             )
         }
+    }
+}
+
+/** The page behind the first link in [text], once its preview is loaded. */
+@Composable
+private fun textLinkAttachment(text: AnnotatedString?): ImmutableList<VkAttachment>? {
+    val url = remember(text) { text?.let(::findFirstLink) } ?: return null
+    val preview = linkPreview(url) ?: return null
+    return remember(url, preview) {
+        ImmutableList.of<VkAttachment>(
+            VkLinkDomain(
+                url = url,
+                title = preview.title,
+                caption = null,
+                photo = null,
+                target = null,
+                isFavorite = false
+            )
+        )
     }
 }
 

@@ -127,6 +127,18 @@ private fun MessageTextPreview() {
 /** Links VK marked up in format_data come as string annotations with the URL as the item. */
 private fun String.looksLikeUrl(): Boolean = Patterns.WEB_URL.matcher(this).matches()
 
+private fun String.withScheme(): String = if (contains("://")) this else "https://$this"
+
+/** The first link in [text], of those [MessageText] makes tappable. */
+internal fun findFirstLink(text: AnnotatedString): String? {
+    val marked = text.getStringAnnotations(0, text.length)
+        .filter { it.item.looksLikeUrl() }
+        .map { it.start to it.item }
+    val typed = findTextLinks(text.text).map { it.first to text.text.substring(it) }
+    // The address VK marked up goes before the text it is hidden under
+    return (marked + typed).minByOrNull { it.first }?.second?.withScheme()
+}
+
 /**
  * Makes links in [text] tappable: the ones VK marked up and plain addresses
  * typed in the text. A tap asks whether to open the link, see [ExternalLinks].
@@ -135,7 +147,7 @@ private fun addLinks(builder: AnnotatedString.Builder, text: AnnotatedString) {
     val taken = mutableListOf<IntRange>()
 
     fun link(url: String, start: Int, end: Int, underline: Boolean) {
-        val target = if (url.contains("://")) url else "https://$url"
+        val target = url.withScheme()
         builder.addLink(
             LinkAnnotation.Clickable(
                 tag = target,

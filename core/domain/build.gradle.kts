@@ -23,4 +23,5 @@ dependencies {
     implementation(libs.compose.ui)
 
     testImplementation(libs.junit)
+    testImplementation(libs.moshi.kotlin)
 }

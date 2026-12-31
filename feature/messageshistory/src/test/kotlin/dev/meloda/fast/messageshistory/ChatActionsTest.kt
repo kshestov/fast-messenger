@@ -23,6 +23,8 @@ import dev.meloda.fast.model.api.domain.asRequestString
 import dev.meloda.fast.model.api.responses.FilesGetMessagesUploadServerResponse
 import dev.meloda.fast.model.api.responses.FilesSaveFileResponse
 import dev.meloda.fast.model.api.responses.FilesUploadFileResponse
+import dev.meloda.fast.model.LinkPreview
+import dev.meloda.fast.model.api.responses.ParseLinksResponse
 import dev.meloda.fast.network.ApiResponse
 import dev.meloda.fast.network.RestApiError
 import org.junit.Assert.assertEquals
@@ -397,6 +399,42 @@ class ChatActionsTest : ChatTest() {
         waitForAnswers()
         assertTrue(ShadowToast.getTextOfLatestToast().endsWith("Access to poll denied"))
         assertEquals(emptySet<String>(), viewModel.votingPolls.value)
+    }
+
+    @Test
+    fun `previews of the links on the screen are loaded together and once`() {
+        val requests = mutableListOf<String?>()
+        var isOffline = true
+        linksService = fake { _, args ->
+            requests += (args[0] as Map<*, *>)["links"] as String?
+            if (isOffline) ApiResult.networkFailure(java.io.IOException())
+            else ApiResult.success(
+                ApiResponse(
+                    null,
+                    ParseLinksResponse(
+                        listOf(null, ParseLinksResponse.Item(ParseLinksResponse.Link("Bridge")))
+                    )
+                )
+            )
+        }
+        val viewModel = open()
+        val urls = listOf("https://a.ru", "https://b.ru/?q=1&w=2")
+        urls.forEach(viewModel::onLinkPreviewRequested)
+        waitForAnswers()
+        assertEquals(emptyMap<String, LinkPreview?>(), viewModel.linkPreviews.value)
+
+        isOffline = false
+        repeat(3) {
+            urls.forEach(viewModel::onLinkPreviewRequested)
+            waitForAnswers()
+        }
+        assertEquals(2, requests.size)
+        val sent = org.json.JSONArray(requests.last())
+        assertEquals(urls, List(sent.length(), sent::getString))
+        assertEquals(
+            mapOf(urls[0] to null, urls[1] to LinkPreview("Bridge", null)),
+            viewModel.linkPreviews.value
+        )
     }
 
     @Test

@@ -12,6 +12,7 @@ import dev.meloda.fast.model.api.domain.VkMessage
 import dev.meloda.fast.ui.model.vk.MessageUiItem
 import dev.meloda.fast.messageshistory.video.VideoRecording
 import dev.meloda.fast.messageshistory.voice.VoiceRecordingState
+import dev.meloda.fast.model.LinkPreview
 import dev.meloda.fast.model.api.domain.VkPollDomain
 import kotlinx.coroutines.flow.StateFlow
 
@@ -65,6 +66,10 @@ interface MessagesHistoryViewModel {
 
     /** Votes for the answers, or takes the vote back when there are none. */
     fun onPollVoted(poll: VkPollDomain, answerIds: Set<Long>)
+
+    /** Previews of the links in messages, null for the ones that have none. */
+    val linkPreviews: StateFlow<Map<String, LinkPreview?>>
+    fun onLinkPreviewRequested(url: String)
 
     /** Null when no voice message is recorded. */
     val voiceRecording: StateFlow<VoiceRecordingState?>

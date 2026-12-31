@@ -16,6 +16,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,9 +37,27 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
 import coil.imageLoader
+import dev.meloda.fast.model.LinkPreview
 import dev.meloda.fast.model.api.domain.VkLinkDomain
 import dev.meloda.fast.ui.basic.ContentAlpha
 import dev.meloda.fast.ui.basic.LocalContentAlpha
+
+/** Previews of the links VK sent no picture for. */
+@Immutable
+data class LinkPreviewsState(
+    val loaded: Map<String, LinkPreview?> = emptyMap(),
+    val onRequest: (url: String) -> Unit = {}
+)
+
+val LocalLinkPreviews = compositionLocalOf { LinkPreviewsState() }
+
+/** The preview of the page at [url], or null while it is not loaded or when there is none. */
+@Composable
+internal fun linkPreview(url: String): LinkPreview? {
+    val previews = LocalLinkPreviews.current
+    LaunchedEffect(url) { previews.onRequest(url) }
+    return previews.loaded[url]
+}
 
 @Composable
 fun Link(
@@ -58,14 +79,15 @@ fun Link(
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        var errorLoading by remember {
+        var errorLoading by remember(item) {
             mutableStateOf(false)
         }
 
         // TODO: 11-Apr-25, Danil Nikolaev: extract to ui model
-        val preview by remember(item) {
-            derivedStateOf { item.photo?.getMaxSize()?.url }
-        }
+        val ownPhoto = remember(item) { item.photo?.getMaxSize()?.url }
+        val loaded = if (ownPhoto == null) linkPreview(item.url) else null
+        val preview = ownPhoto ?: loaded?.photoUrl
+        val title = item.title?.takeIf(String::isNotBlank) ?: loaded?.title
         val urlFirstChar by remember(item) {
             derivedStateOf {
                 item.url
@@ -108,9 +130,9 @@ fun Link(
         Spacer(modifier = Modifier.width(8.dp))
 
         Column(modifier = Modifier.weight(1f)) {
-            if (item.title != null) {
+            if (title != null) {
                 Text(
-                    text = item.title!!,
+                    text = title,
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -118,17 +140,17 @@ fun Link(
             }
 
             LocalContentAlpha(
-                alpha = if (item.title != null) ContentAlpha.medium
+                alpha = if (title != null) ContentAlpha.medium
                 else ContentAlpha.high
             ) {
                 Text(
                     text = item.url,
-                    style = if (item.title != null) {
+                    style = if (title != null) {
                         MaterialTheme.typography.bodyMedium
                     } else {
                         MaterialTheme.typography.bodyLarge
                     },
-                    maxLines = if (item.title != null) 1 else 2,
+                    maxLines = if (title != null) 1 else 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }

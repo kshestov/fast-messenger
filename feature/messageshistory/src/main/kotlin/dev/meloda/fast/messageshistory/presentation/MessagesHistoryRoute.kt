@@ -1,5 +1,7 @@
 package dev.meloda.fast.messageshistory.presentation
 
+import dev.meloda.fast.messageshistory.presentation.attachments.LinkPreviewsState
+import dev.meloda.fast.messageshistory.presentation.attachments.LocalLinkPreviews
 import dev.meloda.fast.messageshistory.presentation.attachments.LocalPolls
 import dev.meloda.fast.messageshistory.presentation.attachments.PollsState
 import androidx.compose.runtime.CompositionLocalProvider
@@ -56,6 +58,7 @@ fun MessagesHistoryRoute(
     val showKeyboard by viewModel.showKeyboard.collectAsStateWithLifecycle()
     val updatedPolls by viewModel.updatedPolls.collectAsStateWithLifecycle()
     val votingPolls by viewModel.votingPolls.collectAsStateWithLifecycle()
+    val loadedLinkPreviews by viewModel.linkPreviews.collectAsStateWithLifecycle()
     val voiceRecording by viewModel.voiceRecording.collectAsStateWithLifecycle()
 
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -119,7 +122,14 @@ fun MessagesHistoryRoute(
         )
     }
 
-    CompositionLocalProvider(LocalPolls provides polls) {
+    val linkPreviews = remember(loadedLinkPreviews, viewModel) {
+        LinkPreviewsState(loadedLinkPreviews, viewModel::onLinkPreviewRequested)
+    }
+
+    CompositionLocalProvider(
+        LocalPolls provides polls,
+        LocalLinkPreviews provides linkPreviews
+    ) {
         ProvideVoicePlayer(
             isRecording = voiceRecording?.isStopped == false || isVideoRecorderOpen
         ) {

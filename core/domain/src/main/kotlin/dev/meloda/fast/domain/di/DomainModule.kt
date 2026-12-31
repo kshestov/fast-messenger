@@ -15,6 +15,7 @@ import dev.meloda.fast.domain.QrLoginUseCase
 import dev.meloda.fast.domain.SearchUsersUseCase
 import dev.meloda.fast.domain.StoreUsersUseCase
 import dev.meloda.fast.domain.UploadAttachmentUseCase
+import dev.meloda.fast.domain.LinkPreviewUseCase
 import dev.meloda.fast.domain.PollUseCase
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
@@ -42,4 +43,5 @@ val domainModule = module {
 
     singleOf(::UploadAttachmentUseCase)
     singleOf(::PollUseCase)
+    singleOf(::LinkPreviewUseCase)
 }
