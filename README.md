@@ -48,7 +48,9 @@ The application is also a personal engineering project used to explore and apply
 - Paginated conversation list
 - Manual refresh
 - Pinned conversations
-- Archived conversations
+- Archived conversations, with a setting to keep them in the archive
+- Search among chats and messages
+- Birthdays of friends
 - Read marks for your last message
 - Online status dot on avatars
 - Conversation deletion
@@ -60,7 +62,10 @@ The application is also a personal engineering project used to explore and apply
 - Paginated message history
 - Manual refresh
 - Scroll-to-bottom button
-- Contact online status in the chat header
+- Contact online status and typing in the chat header
+- Date of the messages while scrolling
+- Drafts of unsent messages
+- Recording and sending voice and video messages
 - Sending text messages with automatic sentence capitalization
 - Editing sent messages
 - Reactions: viewing and sending
@@ -79,12 +84,13 @@ The application is also a personal engineering project used to explore and apply
 - Photos
 - Videos with full-screen playback
 - Video messages played inline
+- Voice messages
 - Audio
 - Documents
-- Links
+- Links with previews
 - Locations
 - Stickers
-- Polls
+- Polls with voting
 - Gifts
 - Wall posts and comments
 - Posts forwarded from VK channels
@@ -99,11 +105,11 @@ The application is also a personal engineering project used to explore and apply
 
 ### Media and people
 
-- In-app photo viewer
+- In-app photo viewer with zoom and saving to the gallery
 - External media opening with confirmation for external links
-- Chat materials
-- Friend list with sorting
-- Online friends filter
+- Contact card: attachments, notifications, blocking and the friends of a person
+- Friend list with sorting and the time they were last online
+- Search among friends and all people of VK
 - User profiles
 
 ### Offline cache
