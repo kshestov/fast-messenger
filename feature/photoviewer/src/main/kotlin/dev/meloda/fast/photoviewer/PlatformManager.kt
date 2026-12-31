@@ -15,6 +15,7 @@ import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.core.content.FileProvider
 import dev.meloda.fast.logger.FastLogger
+import dev.meloda.fast.ui.R
 import java.io.File
 
 interface PlatformManager {
@@ -30,6 +31,9 @@ class PlatformManagerImpl(
     private val logger: FastLogger,
     private val clipboardManager: ClipboardManager
 ) : PlatformManager {
+
+    /** Folder in Pictures for images saved from the app. */
+    private val galleryFolder get() = context.getString(R.string.app_name)
 
     override fun shareFile(filePath: String): Boolean {
         return try {
@@ -96,7 +100,7 @@ class PlatformManagerImpl(
                     put(MediaStore.Images.Media.MIME_TYPE, mimeType)
                     put(
                         MediaStore.Images.Media.RELATIVE_PATH,
-                        "${Environment.DIRECTORY_PICTURES}/$GALLERY_FOLDER"
+                        "${Environment.DIRECTORY_PICTURES}/$galleryFolder"
                     )
                     put(MediaStore.Images.Media.IS_PENDING, 1)
                 }
@@ -120,7 +124,7 @@ class PlatformManagerImpl(
                 @Suppress("DEPRECATION")
                 val dir = File(
                     Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
-                    GALLERY_FOLDER
+                    galleryFolder
                 )
                 check(dir.exists() || dir.mkdirs()) { "Could not create $dir" }
                 val file = File(dir, fileName)
@@ -150,6 +154,3 @@ class PlatformManagerImpl(
         }
     }
 }
-
-/** Folder in Pictures for images saved from the app. */
-private const val GALLERY_FOLDER = "Fast"

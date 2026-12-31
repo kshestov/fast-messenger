@@ -11,10 +11,20 @@ android {
     namespace = "dev.meloda.fastvk"
 
     defaultConfig {
-        applicationId = "dev.meloda.fastvk"
+        // Releases of the fork have their own id, so they can be installed next to the original
+        applicationId = providers.gradleProperty("fast.applicationId")
+            .getOrElse("dev.meloda.fastvk")
+        providers.gradleProperty("fast.appName").orNull?.let { name ->
+            resValue("string", "app_name", name)
+            resValue("string", "fast_messenger", name)
+        }
 
-        versionCode = 11
-        versionName = "0.2.3"
+        versionCode = 12
+        versionName = "0.3.0"
+    }
+
+    buildFeatures {
+        resValues = true
     }
 
     signingConfigs {
