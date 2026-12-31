@@ -268,6 +268,11 @@
     <string name="contact_mute">Выкл. звук</string>
     <string name="contact_unmute">Вкл. звук</string>
     <string name="contact_members">Участников: %1$d</string>
+    <string name="contact_friends">Друзья</string>
+    <string name="contact_friends_search_hint">Поиск по друзьям</string>
+    <string name="contact_friends_hidden">Список друзей скрыт</string>
+    <string name="contact_friends_failed">Не удалось загрузить друзей</string>
+    <string name="contact_friends_none">Друзей нет</string>
     <string name="contact_mute_failed">Не удалось изменить уведомления</string>
     <string name="chat_muted">Уведомления выключены</string>
     <string name="contact_blacklisted">В чёрном списке</string>

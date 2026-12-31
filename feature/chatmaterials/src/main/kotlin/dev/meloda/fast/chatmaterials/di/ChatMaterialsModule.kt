@@ -1,6 +1,7 @@
 package dev.meloda.fast.chatmaterials.di
 
 import dev.meloda.fast.chatmaterials.ChatMaterialsViewModelImpl
+import dev.meloda.fast.chatmaterials.ContactFriendsViewModel
 import dev.meloda.fast.chatmaterials.ContactViewModel
 import dev.meloda.fast.chatmaterials.model.MaterialType
 import org.koin.core.module.dsl.viewModel
@@ -10,6 +11,7 @@ import org.koin.dsl.module
 
 val chatMaterialsModule = module {
     viewModelOf(::ContactViewModel)
+    viewModelOf(::ContactFriendsViewModel)
 
     viewModel(named(MaterialType.PHOTO)) {
         ChatMaterialsViewModelImpl(

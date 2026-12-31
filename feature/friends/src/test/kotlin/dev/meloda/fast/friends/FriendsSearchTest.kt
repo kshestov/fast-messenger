@@ -49,6 +49,8 @@ class FriendsSearchTest {
             override fun getAllFriends(order: String, count: Int?, offset: Int?): Flow<State<FriendsInfo>> =
                 error("Not used")
 
+            override fun getFriendsOf(userId: Long): Flow<State<List<VkUser>>> = error("Not used")
+
             override fun getOnlineFriends(count: Int?, offset: Int?): Flow<State<List<Long>>> =
                 error("Not used")
 

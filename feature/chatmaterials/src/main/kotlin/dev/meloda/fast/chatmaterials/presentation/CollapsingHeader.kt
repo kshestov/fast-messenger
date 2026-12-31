@@ -47,6 +47,10 @@ internal class CollapsingHeaderState(
         return offset - old
     }
 
+    fun collapse() {
+        offset = -height.toFloat()
+    }
+
     fun onMeasured(newHeight: Int) {
         if (height == newHeight) return
         height = newHeight

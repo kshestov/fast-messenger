@@ -19,6 +19,9 @@ interface FriendsRepository {
         offset: Int?
     ): ApiResult<List<VkUser>, RestApiErrorDomain>
 
+    /** Everyone in the friends of [userId], sorted by name. */
+    suspend fun getFriendsOf(userId: Long): ApiResult<List<VkUser>, RestApiErrorDomain>
+
     suspend fun getOnlineFriends(
         count: Int?,
         offset: Int?

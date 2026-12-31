@@ -19,6 +19,9 @@ interface FriendsUseCase {
         offset: Int?
     ): Flow<State<List<VkUser>>>
 
+    /** Everyone in the friends of [userId], sorted by name. */
+    fun getFriendsOf(userId: Long): Flow<State<List<VkUser>>>
+
     fun getOnlineFriends(
         count: Int?,
         offset: Int?

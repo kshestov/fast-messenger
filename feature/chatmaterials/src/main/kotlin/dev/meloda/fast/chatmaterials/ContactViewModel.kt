@@ -51,7 +51,10 @@ class ContactViewModel(
     val peerId: Long = arguments.peerId
 
     private val _screenState = MutableStateFlow(
-        ContactScreenState(isChatButtonVisible = !arguments.isFromChat)
+        ContactScreenState(
+            isChatButtonVisible = !arguments.isFromChat,
+            areFriendsShown = peerId in 1..<CHAT_PEER_ID_START
+        )
     )
     val screenState: StateFlow<ContactScreenState> = _screenState.asStateFlow()
 

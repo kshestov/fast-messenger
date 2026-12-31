@@ -397,6 +397,13 @@ fun RootScreen(
                             chatMaterialsScreen(
                                 onBack = navController::navigateUp,
                                 onNavigateToChat = navController::navigateToMessagesHistory,
+                                onNavigateToContact = { peerId ->
+                                    navController.navigateToChatMaterials(
+                                        peerId = peerId,
+                                        cmId = 0,
+                                        isFromChat = false
+                                    )
+                                },
                                 onPhotoClicked = { urls, index ->
                                     photoViewerInfo = PhotoViewArguments(
                                         imageUrls = urls,

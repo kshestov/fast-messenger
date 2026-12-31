@@ -34,6 +34,11 @@ class FriendsUseCaseImpl(private val repository: FriendsRepository) :
         emit(newState)
     }
 
+    override fun getFriendsOf(userId: Long): Flow<State<List<VkUser>>> = flow {
+        emit(State.Loading)
+        emit(repository.getFriendsOf(userId).mapToState())
+    }
+
     override fun getOnlineFriends(
         count: Int?, offset: Int?
     ): Flow<State<List<Long>>> = flow {

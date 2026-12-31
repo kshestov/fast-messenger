@@ -25,13 +25,15 @@ data class ChatMaterials(
 fun NavGraphBuilder.chatMaterialsScreen(
     onBack: () -> Unit,
     onPhotoClicked: (urls: List<String>, index: Int) -> Unit,
-    onNavigateToChat: (peerId: Long) -> Unit
+    onNavigateToChat: (peerId: Long) -> Unit,
+    onNavigateToContact: (peerId: Long) -> Unit
 ) {
     composable<ChatMaterials> {
         ChatMaterialsRoute(
             onBack = onBack,
             onPhotoClicked = onPhotoClicked,
-            onNavigateToChat = onNavigateToChat
+            onNavigateToChat = onNavigateToChat,
+            onNavigateToContact = onNavigateToContact
         )
     }
 }

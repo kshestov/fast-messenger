@@ -10,8 +10,9 @@ data class VkUserData(
     @Json(name = "id") val id: Long,
     @Json(name = "first_name") val firstName: String,
     @Json(name = "last_name") val lastName: String,
-    @Json(name = "can_access_closed") val canAccessClosed: Boolean,
-    @Json(name = "is_closed") val isClosed: Boolean,
+    // Deleted and blocked users come without some of the fields that have a default here
+    @Json(name = "can_access_closed") val canAccessClosed: Boolean = false,
+    @Json(name = "is_closed") val isClosed: Boolean = false,
     @Json(name = "can_invite_to_chats") val canInviteToChats: Boolean = false,
     @Json(name = "sex") val sex: Int?,
     @Json(name = "photo_50") val photo50: String?,
@@ -21,7 +22,7 @@ data class VkUserData(
     @Json(name = "photo_base") val photoBase: String?,
     @Json(name = "online_info") val onlineInfo: OnlineInfo?,
     @Json(name = "last_seen") val lastSeen: LastSeen?,
-    @Json(name = "screen_name") val screenName: String,
+    @Json(name = "screen_name") val screenName: String = "",
     @Json(name = "bdate") val birthday: String?,
     @Json(name = "mobile_phone") val mobilePhone: String? = null,
     @Json(name = "blacklisted_by_me") val blacklistedByMe: Int? = null

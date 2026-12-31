@@ -15,6 +15,8 @@ dependencies {
     api(projects.core.logger)
     implementation(projects.core.presentation)
 
+    implementation(libs.coil.compose)
+
     implementation(libs.haze)
     implementation(libs.haze.materials)
 

@@ -1,4 +1,4 @@
-package dev.meloda.fast.friends.presentation
+package dev.meloda.fast.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import dev.meloda.fast.ui.R
-import dev.meloda.fast.ui.components.BirthdayIcon
 import dev.meloda.fast.ui.model.vk.UiFriend
 
 @Composable
@@ -38,10 +37,16 @@ fun FriendItem(
     friend: UiFriend,
     maxLines: Int,
     onPhotoClicked: (url: String) -> Unit,
-    onMessageClicked: (userid: Long) -> Unit
+    onMessageClicked: (userid: Long) -> Unit,
+    onClick: (() -> Unit)? = null
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (onClick != null) Modifier.clickable(onClick = onClick).padding(vertical = 8.dp)
+                else Modifier
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Spacer(modifier = Modifier.width(12.dp))

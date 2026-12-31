@@ -32,6 +32,7 @@ import dev.chrisbanes.haze.hazeSource
 import dev.meloda.fast.friends.model.FriendsSearchResults
 import dev.meloda.fast.friends.navigation.Friends
 import dev.meloda.fast.ui.R
+import dev.meloda.fast.ui.components.FriendItem
 import dev.meloda.fast.ui.model.vk.UiFriend
 import dev.meloda.fast.ui.theme.LocalBottomPadding
 import dev.meloda.fast.ui.theme.LocalHazeState

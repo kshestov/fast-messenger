@@ -71,6 +71,35 @@ class FriendsRepositoryImpl(
         )
     }
 
+    override suspend fun getFriendsOf(
+        userId: Long
+    ): ApiResult<List<VkUser>, RestApiErrorDomain> = withContext(Dispatchers.IO) {
+        val friends = mutableListOf<VkUser>()
+
+        do {
+            val requestModel = GetFriendsRequest(
+                order = "name",
+                count = MAX_FRIENDS_PER_REQUEST,
+                offset = friends.size,
+                fields = VkConstants.USER_FIELDS,
+                extended = null,
+                userId = userId
+            )
+            val page = service.getFriends(requestModel.map).mapApiResult(
+                successMapper = { it.requireResponse().items.map(VkUserData::mapToDomain) },
+                errorMapper = { error -> error?.toDomain() }
+            ).successOrElse { failure -> return@withContext failure }
+
+            friends += page
+        } while (page.size == MAX_FRIENDS_PER_REQUEST)
+
+        // Their cards open with a name and a photo at once. More can be known about someone
+        // who is in the cache already.
+        VkMemoryCache.appendUsers(friends.filter { VkMemoryCache.getUser(it.id) == null })
+
+        ApiResult.success(friends.distinctBy(VkUser::id))
+    }
+
     override suspend fun getOnlineFriends(
         count: Int?,
         offset: Int?
@@ -86,5 +115,10 @@ class FriendsRepositoryImpl(
 
     override suspend fun storeUsers(users: List<VkUser>) = withContext(Dispatchers.IO) {
         dao.insertAll(users.map(VkUser::asEntity))
+    }
+
+    private companion object {
+        // Limit of friends.get.
+        const val MAX_FRIENDS_PER_REQUEST = 5000
     }
 }

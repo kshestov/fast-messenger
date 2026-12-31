@@ -285,6 +285,11 @@
     <string name="contact_mute">Mute</string>
     <string name="contact_unmute">Unmute</string>
     <string name="contact_members">Members: %1$d</string>
+    <string name="contact_friends">Friends</string>
+    <string name="contact_friends_search_hint">Search friends</string>
+    <string name="contact_friends_hidden">The list of friends is hidden</string>
+    <string name="contact_friends_failed">Could not load the friends</string>
+    <string name="contact_friends_none">No friends</string>
     <string name="contact_mute_failed">Could not change the notifications</string>
     <string name="chat_muted">Notifications are off</string>
     <string name="contact_blacklisted">In the blacklist</string>

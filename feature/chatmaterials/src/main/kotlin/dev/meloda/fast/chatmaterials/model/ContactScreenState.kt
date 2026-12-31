@@ -20,5 +20,7 @@ data class ContactScreenState(
     val isMuted: Boolean? = null,
     /** Null until it is known and for anyone but other users. */
     val isBlacklisted: Boolean? = null,
-    val isChatButtonVisible: Boolean = false
+    val isChatButtonVisible: Boolean = false,
+    /** Only people have friends. */
+    val areFriendsShown: Boolean = false
 )

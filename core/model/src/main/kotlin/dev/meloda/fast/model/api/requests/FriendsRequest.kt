@@ -5,12 +5,15 @@ data class GetFriendsRequest(
     val count: Int?,
     val offset: Int?,
     val fields: String?,
-    val extended: Boolean?
+    val extended: Boolean?,
+    /** Whose friends to list, null for the current user. */
+    val userId: Long? = null
 ) {
 
     val map
         get() = mutableMapOf<String, String>()
             .apply {
+                userId?.let { this["user_id"] = it.toString() }
                 order?.let { this["order"] = it }
                 count?.let { this["count"] = it.toString() }
                 offset?.let { this["offset"] = it.toString() }

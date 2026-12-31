@@ -42,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.chrisbanes.haze.HazeState
 import dev.meloda.fast.chatmaterials.ChatMaterialsViewModel
 import dev.meloda.fast.chatmaterials.ChatMaterialsViewModelImpl
+import dev.meloda.fast.chatmaterials.ContactFriendsViewModel
 import dev.meloda.fast.chatmaterials.ContactViewModel
 import dev.meloda.fast.chatmaterials.model.ContactScreenState
 import dev.meloda.fast.chatmaterials.model.MaterialType
@@ -62,10 +63,16 @@ fun ChatMaterialsRoute(
     onBack: () -> Unit,
     onPhotoClicked: (urls: List<String>, index: Int) -> Unit,
     onNavigateToChat: (peerId: Long) -> Unit,
+    onNavigateToContact: (peerId: Long) -> Unit,
     viewModel: ContactViewModel = koinViewModel()
 ) {
     val contactState by viewModel.screenState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    // A second tap during the transition must not open the same screen twice
+    val ifResumed: (action: () -> Unit) -> Unit = { action ->
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) action()
+    }
 
     ChatMaterialsScreen(
         contactState = contactState,
@@ -74,12 +81,9 @@ fun ChatMaterialsRoute(
         onFileClicked = viewModel::onFileClicked,
         onMuteClicked = viewModel::onMuteClicked,
         onBlacklistClicked = viewModel::onBlacklistClicked,
-        onChatClicked = {
-            // A second tap during the transition must not open the chat twice
-            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                onNavigateToChat(viewModel.peerId)
-            }
-        }
+        onChatClicked = { ifResumed { onNavigateToChat(viewModel.peerId) } },
+        onFriendClicked = { userId -> ifResumed { onNavigateToContact(userId) } },
+        onFriendMessageClicked = { userId -> ifResumed { onNavigateToChat(userId) } }
     )
 }
 
@@ -92,18 +96,21 @@ fun ChatMaterialsScreen(
     onFileClicked: (VkFileDomain) -> Unit = {},
     onMuteClicked: () -> Unit = {},
     onBlacklistClicked: () -> Unit = {},
-    onChatClicked: () -> Unit = {}
+    onChatClicked: () -> Unit = {},
+    onFriendClicked: (userId: Long) -> Unit = {},
+    onFriendMessageClicked: (userId: Long) -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val hazeState = remember { HazeState(true) }
 
-    val titles = remember {
-        listOf(
+    val titles = remember(contactState.areFriendsShown) {
+        listOfNotNull(
             R.string.chat_attachment_photos,
             R.string.chat_attachment_videos,
             R.string.chat_attachment_music,
             R.string.chat_attachment_files,
             R.string.chat_attachment_links,
+            R.string.contact_friends.takeIf { contactState.areFriendsShown },
         )
     }
 
@@ -299,6 +306,23 @@ fun ChatMaterialsScreen(
                                 setCanScrollBackward = { scrolledPages[index] = it },
                                 canPaginate = canPaginate,
                                 onPaginationConditionsMet = viewModel::onPaginationConditionsMet
+                            )
+                        }
+
+                        5 -> {
+                            val viewModel: ContactFriendsViewModel = koinViewModel()
+                            val friendsState by viewModel.screenState.collectAsStateWithLifecycle()
+
+                            ContactFriendsScreen(
+                                state = friendsState,
+                                padding = padding,
+                                onQueryChanged = viewModel::onQueryChanged,
+                                onSearchFocused = headerState::collapse,
+                                onRefresh = viewModel::onRefresh,
+                                setCanScrollBackward = { scrolledPages[index] = it },
+                                onPhotoClicked = { url -> onPhotoClicked(listOf(url), 0) },
+                                onFriendClicked = onFriendClicked,
+                                onMessageClicked = onFriendMessageClicked
                             )
                         }
 
