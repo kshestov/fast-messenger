@@ -27,13 +27,17 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ElevatedAssistChip
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.Text
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -63,7 +67,7 @@ import dev.meloda.fast.ui.util.getResourcePainter
 import dev.meloda.fast.ui.util.getString
 import androidx.compose.ui.unit.sp
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun ConvoItem(
     onItemClick: (convoId: Long) -> Unit,
@@ -388,24 +392,29 @@ fun ConvoItem(
                                 Spacer(modifier = Modifier.width(8.dp))
                             }
 
-                            ElevatedAssistChip(
-                                onClick = { onOptionClicked(option) },
-                                leadingIcon = {
-                                    option.icon.getResourcePainter()?.let { painter ->
-                                        Icon(
-                                            painter = painter,
-                                            contentDescription = "Chip icon",
-                                            modifier = Modifier.size(16.dp),
-                                            tint = if (option is ConvoOption.Delete) {
-                                                MaterialTheme.colorScheme.error
-                                            } else LocalContentColor.current
-                                        )
+                            // The screen turns highlighting off while the menu is open
+                            CompositionLocalProvider(
+                                LocalRippleConfiguration provides RippleConfiguration()
+                            ) {
+                                ElevatedAssistChip(
+                                    onClick = { onOptionClicked(option) },
+                                    leadingIcon = {
+                                        option.icon.getResourcePainter()?.let { painter ->
+                                            Icon(
+                                                painter = painter,
+                                                contentDescription = "Chip icon",
+                                                modifier = Modifier.size(16.dp),
+                                                tint = if (option is ConvoOption.Delete) {
+                                                    MaterialTheme.colorScheme.error
+                                                } else LocalContentColor.current
+                                            )
+                                        }
+                                    },
+                                    label = {
+                                        Text(text = option.title.getString().orEmpty())
                                     }
-                                },
-                                label = {
-                                    Text(text = option.title.getString().orEmpty())
-                                }
-                            )
+                                )
+                            }
 
                             if (index == convo.options.lastIndex) {
                                 Spacer(modifier = Modifier.width(8.dp))

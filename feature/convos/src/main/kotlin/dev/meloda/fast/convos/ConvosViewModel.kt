@@ -176,6 +176,10 @@ class ConvosViewModel(
                 onOptionClicked(intent.option)
             }
 
+            ConvoIntent.MenuDismiss -> {
+                collapseConvos()
+            }
+
             ConvoIntent.PaginationConditionsMet -> {
                 onPaginationConditionsMet()
             }

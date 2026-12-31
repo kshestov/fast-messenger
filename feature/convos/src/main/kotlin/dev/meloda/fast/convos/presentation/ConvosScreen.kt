@@ -6,6 +6,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -28,7 +29,9 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -38,6 +41,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -47,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,6 +76,7 @@ import dev.meloda.fast.ui.components.NoItemsView
 import dev.meloda.fast.ui.components.SegmentedButtonItem
 import dev.meloda.fast.ui.components.SegmentedButtonsRow
 import dev.meloda.fast.ui.components.VkErrorView
+import dev.meloda.fast.ui.model.vk.UiConvo
 import dev.meloda.fast.ui.theme.LocalBottomPadding
 import dev.meloda.fast.ui.theme.LocalHazeState
 import dev.meloda.fast.ui.theme.LocalReselectedTab
@@ -165,208 +171,232 @@ fun ConvosScreen(
 
     val networkState = LocalNetworkState.current
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        contentWindowInsets = WindowInsets.statusBars,
-        topBar = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = stringResource(
-                                id = when {
-                                    networkState == NetworkState.DISCONNECTED -> R.string.title_no_network
-                                    screenState.isLoading -> R.string.title_loading
-                                    isArchive -> R.string.title_archive
-                                    else -> R.string.title_convos
-                                }
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.headlineSmall.merge(
-                                TextStyle(
-                                    fontSize = 22.sp,
-                                    lineHeight = 28.sp,
-                                    fontWeight = FontWeight.Bold
+    // While the menu of a chat is open, a tap outside of it only closes the menu.
+    val isMenuOpen = screenState.convos.any(UiConvo::isExpanded)
+    val dismissMenuOr: (action: () -> Unit) -> Unit = { action ->
+        if (isMenuOpen) handleIntent(ConvoIntent.MenuDismiss) else action()
+    }
+
+    // Such a tap opens nothing, so nothing outside of the menu is highlighted.
+    CompositionLocalProvider(
+        LocalRippleConfiguration provides if (isMenuOpen) null else RippleConfiguration()
+    ) {
+        Scaffold(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    // Gets only the taps that no chat or button has taken
+                    if (isMenuOpen) {
+                        Modifier.pointerInput(Unit) {
+                            detectTapGestures { handleIntent(ConvoIntent.MenuDismiss) }
+                        }
+                    } else Modifier
+                ),
+            contentWindowInsets = WindowInsets.statusBars,
+            topBar = {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    TopAppBar(
+                        title = {
+                            Text(
+                                text = stringResource(
+                                    id = when {
+                                        networkState == NetworkState.DISCONNECTED -> R.string.title_no_network
+                                        screenState.isLoading -> R.string.title_loading
+                                        isArchive -> R.string.title_archive
+                                        else -> R.string.title_convos
+                                    }
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.headlineSmall.merge(
+                                    TextStyle(
+                                        fontSize = 22.sp,
+                                        lineHeight = 28.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 )
                             )
-                        )
-                    },
-                    navigationIcon = {
-                        if (isArchive) {
-                            IconButton(onClick = { handleIntent(ConvoIntent.Back) }) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_arrow_back_round_24),
-                                    contentDescription = null
-                                )
-                            }
-                        }
-                    },
-                    actions = {
-                        val dropDownItems: List<@Composable () -> Unit> = buildList {}
-
-                        val items = buildImmutableList {
-                            if (!isArchive) {
-                                add(SegmentedButtonItem("search", R.drawable.ic_search_24))
-                                add(SegmentedButtonItem("archive", R.drawable.ic_archive_round_24))
-                            }
-
-                            if (AppSettings.General.showManualRefreshOptions) {
-                                add(SegmentedButtonItem("refresh", R.drawable.ic_refresh_round_24))
-                            }
-
-                            if (dropDownItems.isNotEmpty()) {
-                                add(SegmentedButtonItem("more", R.drawable.ic_more_vert_round_24))
-                            }
-                        }
-
-
-                        SegmentedButtonsRow(
-                            modifier = Modifier.padding(end = 8.dp),
-                            items = items,
-                            onClick = { index ->
-                                when (items[index].key) {
-                                    "search" -> onSearchClick()
-                                    "archive" -> handleIntent(ConvoIntent.ArchiveClick)
-                                    "refresh" -> handleIntent(ConvoIntent.Refresh)
-                                    "more" -> dropDownMenuExpanded = true
-
-                                    else -> Unit
+                        },
+                        navigationIcon = {
+                            if (isArchive) {
+                                IconButton(onClick = { handleIntent(ConvoIntent.Back) }) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_arrow_back_round_24),
+                                        contentDescription = null
+                                    )
                                 }
                             }
-                        )
+                        },
+                        actions = {
+                            val dropDownItems: List<@Composable () -> Unit> = buildList {}
 
-                        if (dropDownItems.isNotEmpty()) {
-                            DropdownMenu(
-                                modifier = Modifier.defaultMinSize(minWidth = 140.dp),
-                                expanded = dropDownMenuExpanded,
-                                onDismissRequest = { dropDownMenuExpanded = false },
-                                offset = DpOffset(x = (-4).dp, y = (-60).dp)
-                            ) {
-                                dropDownItems.forEach { it.invoke() }
+                            val items = buildImmutableList {
+                                if (!isArchive) {
+                                    add(SegmentedButtonItem("search", R.drawable.ic_search_24))
+                                    add(SegmentedButtonItem("archive", R.drawable.ic_archive_round_24))
+                                }
+
+                                if (AppSettings.General.showManualRefreshOptions) {
+                                    add(SegmentedButtonItem("refresh", R.drawable.ic_refresh_round_24))
+                                }
+
+                                if (dropDownItems.isNotEmpty()) {
+                                    add(SegmentedButtonItem("more", R.drawable.ic_more_vert_round_24))
+                                }
                             }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = toolbarContainerColor.copy(
-                            alpha = if (currentTheme.enableBlur) toolbarColorAlpha else 1f
-                        )
-                    ),
-                    modifier = Modifier
-                        .then(
-                            if (currentTheme.enableBlur) {
-                                Modifier.hazeEffect(
-                                    state = hazeState,
-                                    style = HazeMaterials.regular(toolbarContainerColor)
-                                )
-                            } else Modifier
-                        )
-                        .fillMaxWidth(),
-                )
 
-                val showHorizontalProgressBar by remember(screenState) {
-                    derivedStateOf { screenState.isLoading && screenState.convos.isNotEmpty() }
-                }
-                // Drawn over the list and takes no height: otherwise the top padding grows
-                // and the whole list moves down on every refresh.
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(0.dp)
-                        .wrapContentHeight(align = Alignment.Top, unbounded = true)
-                ) {
-                    // Inside a Column the unqualified name is the ColumnScope overload
-                    androidx.compose.animation.AnimatedVisibility(showHorizontalProgressBar) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    }
-                }
-            }
-        },
-        floatingActionButton = {
-            if (!isArchive) {
-                val offsetY by animateIntAsState(
-                    targetValue = if (listState.isScrollingUp()) 0 else 600
-                )
 
-                Column {
-                    FloatingActionButton(
-                        onClick = { handleIntent(ConvoIntent.CreateChatClick) },
-                        modifier = Modifier.offset {
-                            IntOffset(0, offsetY)
-                        }
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_edit_round_24),
-                            contentDescription = "Add chat button"
-                        )
-                    }
+                            SegmentedButtonsRow(
+                                modifier = Modifier.padding(end = 8.dp),
+                                items = items,
+                                onClick = { index ->
+                                    dismissMenuOr {
+                                        when (items[index].key) {
+                                            "search" -> onSearchClick()
+                                            "archive" -> handleIntent(ConvoIntent.ArchiveClick)
+                                            "refresh" -> handleIntent(ConvoIntent.Refresh)
+                                            "more" -> dropDownMenuExpanded = true
 
-                    Spacer(modifier = Modifier.height(LocalBottomPadding.current))
-                }
-            }
-        }
-    ) { padding ->
-        when {
-            // TODO: 30.05.2026, Danil Nikolaev: move to UI State
-            // A list shown from the cache stays on screen when the network
-            // fails; only a lost session or blocked account replaces it.
-            screenState.error != null && (
-                    screenState.convos.isEmpty() ||
-                            screenState.error is BaseError.SessionExpired ||
-                            screenState.error is BaseError.AccountBlocked
-                    ) -> {
-                VkErrorView(
-                    baseError = screenState.error,
-                    onButtonClick = { handleIntent(ConvoIntent.ErrorActionButtonClick) }
-                )
-            }
+                                            else -> Unit
+                                        }
+                                    }
+                                }
+                            )
 
-            screenState.isLoading && screenState.convos.isEmpty() -> FullScreenContainedLoader()
-
-            else -> {
-                val pullToRefreshState = rememberPullToRefreshState()
-
-                PullToRefreshBox(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(start = padding.calculateStartPadding(LayoutDirection.Ltr))
-                        .padding(end = padding.calculateEndPadding(LayoutDirection.Ltr))
-                        .padding(bottom = padding.calculateBottomPadding()),
-                    state = pullToRefreshState,
-                    isRefreshing = screenState.isLoading,
-                    onRefresh = { handleIntent(ConvoIntent.Refresh) },
-                    indicator = {
-                        PullToRefreshDefaults.Indicator(
-                            state = pullToRefreshState,
-                            isRefreshing = screenState.isLoading,
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .padding(top = padding.calculateTopPadding()),
-                        )
-                    }
-                ) {
-                    ConvosList(
-                        convos = screenState.convos,
-                        onConvosClick = { handleIntent(ConvoIntent.ItemClick(it)) },
-                        onConvosLongClick = { handleIntent(ConvoIntent.ItemLongClick(it)) },
-                        screenState = screenState,
-                        state = listState,
-                        maxLines = maxLines,
-                        modifier = if (currentTheme.enableBlur) {
-                            Modifier.hazeSource(state = hazeState)
-                        } else {
-                            Modifier
-                        }.fillMaxSize(),
-                        onBirthdayBannerClose = { handleIntent(ConvoIntent.BirthdayBannerClose) },
-                        onOptionClicked = { handleIntent(ConvoIntent.OptionItemClick(it)) },
-                        padding = padding
+                            if (dropDownItems.isNotEmpty()) {
+                                DropdownMenu(
+                                    modifier = Modifier.defaultMinSize(minWidth = 140.dp),
+                                    expanded = dropDownMenuExpanded,
+                                    onDismissRequest = { dropDownMenuExpanded = false },
+                                    offset = DpOffset(x = (-4).dp, y = (-60).dp)
+                                ) {
+                                    dropDownItems.forEach { it.invoke() }
+                                }
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = toolbarContainerColor.copy(
+                                alpha = if (currentTheme.enableBlur) toolbarColorAlpha else 1f
+                            )
+                        ),
+                        modifier = Modifier
+                            .then(
+                                if (currentTheme.enableBlur) {
+                                    Modifier.hazeEffect(
+                                        state = hazeState,
+                                        style = HazeMaterials.regular(toolbarContainerColor)
+                                    )
+                                } else Modifier
+                            )
+                            .fillMaxWidth(),
                     )
 
-                    if (screenState.convos.isEmpty()) {
-                        NoItemsView(
-                            buttonText = stringResource(R.string.action_refresh),
-                            onButtonClick = { handleIntent(ConvoIntent.Refresh) }
+                    val showHorizontalProgressBar by remember(screenState) {
+                        derivedStateOf { screenState.isLoading && screenState.convos.isNotEmpty() }
+                    }
+                    // Drawn over the list and takes no height: otherwise the top padding grows
+                    // and the whole list moves down on every refresh.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(0.dp)
+                            .wrapContentHeight(align = Alignment.Top, unbounded = true)
+                    ) {
+                        // Inside a Column the unqualified name is the ColumnScope overload
+                        androidx.compose.animation.AnimatedVisibility(showHorizontalProgressBar) {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            },
+            floatingActionButton = {
+                if (!isArchive) {
+                    val offsetY by animateIntAsState(
+                        targetValue = if (listState.isScrollingUp()) 0 else 600
+                    )
+
+                    Column {
+                        FloatingActionButton(
+                            onClick = { dismissMenuOr { handleIntent(ConvoIntent.CreateChatClick) } },
+                            modifier = Modifier.offset {
+                                IntOffset(0, offsetY)
+                            }
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_edit_round_24),
+                                contentDescription = "Add chat button"
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(LocalBottomPadding.current))
+                    }
+                }
+            }
+        ) { padding ->
+            when {
+                // TODO: 30.05.2026, Danil Nikolaev: move to UI State
+                // A list shown from the cache stays on screen when the network
+                // fails; only a lost session or blocked account replaces it.
+                screenState.error != null && (
+                        screenState.convos.isEmpty() ||
+                                screenState.error is BaseError.SessionExpired ||
+                                screenState.error is BaseError.AccountBlocked
+                        ) -> {
+                    VkErrorView(
+                        baseError = screenState.error,
+                        onButtonClick = { handleIntent(ConvoIntent.ErrorActionButtonClick) }
+                    )
+                }
+
+                screenState.isLoading && screenState.convos.isEmpty() -> FullScreenContainedLoader()
+
+                else -> {
+                    val pullToRefreshState = rememberPullToRefreshState()
+
+                    PullToRefreshBox(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(start = padding.calculateStartPadding(LayoutDirection.Ltr))
+                            .padding(end = padding.calculateEndPadding(LayoutDirection.Ltr))
+                            .padding(bottom = padding.calculateBottomPadding()),
+                        state = pullToRefreshState,
+                        isRefreshing = screenState.isLoading,
+                        onRefresh = { handleIntent(ConvoIntent.Refresh) },
+                        indicator = {
+                            PullToRefreshDefaults.Indicator(
+                                state = pullToRefreshState,
+                                isRefreshing = screenState.isLoading,
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .padding(top = padding.calculateTopPadding()),
+                            )
+                        }
+                    ) {
+                        ConvosList(
+                            convos = screenState.convos,
+                            onConvosClick = { dismissMenuOr { handleIntent(ConvoIntent.ItemClick(it)) } },
+                            onConvosLongClick = { handleIntent(ConvoIntent.ItemLongClick(it)) },
+                            screenState = screenState,
+                            state = listState,
+                            maxLines = maxLines,
+                            modifier = if (currentTheme.enableBlur) {
+                                Modifier.hazeSource(state = hazeState)
+                            } else {
+                                Modifier
+                            }.fillMaxSize(),
+                            onBirthdayBannerClose = {
+                                dismissMenuOr { handleIntent(ConvoIntent.BirthdayBannerClose) }
+                            },
+                            onOptionClicked = { handleIntent(ConvoIntent.OptionItemClick(it)) },
+                            padding = padding
                         )
+
+                        if (screenState.convos.isEmpty()) {
+                            NoItemsView(
+                                buttonText = stringResource(R.string.action_refresh),
+                                onButtonClick = { handleIntent(ConvoIntent.Refresh) }
+                            )
+                        }
                     }
                 }
             }

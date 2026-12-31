@@ -7,6 +7,7 @@ sealed class ConvoIntent {
     data class ItemClick(val convoId: Long) : ConvoIntent()
     data class ItemLongClick(val convoId: Long) : ConvoIntent()
     data class OptionItemClick(val option: ConvoOption) : ConvoIntent()
+    data object MenuDismiss : ConvoIntent()
     data object PaginationConditionsMet : ConvoIntent()
 
     data object Back : ConvoIntent()
