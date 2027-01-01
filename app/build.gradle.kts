@@ -101,6 +101,7 @@ dependencies {
     implementation(projects.feature.profile)
     implementation(projects.feature.photoviewer)
     implementation(projects.feature.createchat)
+    implementation(projects.feature.music)
 
     implementation(projects.core.logger)
     implementation(projects.core.common)

@@ -9,7 +9,9 @@ data class VkAudioDomain(
     val artist: String,
     val url: String,
     val duration: Int,
-    val accessKey: String?
+    val accessKey: String?,
+    /** Cover of the album, null when the track has none. */
+    val coverUrl: String? = null
 ) : VkAttachment {
 
     override val type: AttachmentType = AttachmentType.AUDIO

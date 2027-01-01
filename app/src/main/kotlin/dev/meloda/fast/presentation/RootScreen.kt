@@ -60,6 +60,8 @@ import dev.meloda.fast.languagepicker.navigation.navigateToLanguagePicker
 import dev.meloda.fast.messageshistory.navigation.messagesHistoryScreen
 import dev.meloda.fast.messageshistory.navigation.navigateToMessagesHistory
 import dev.meloda.fast.model.api.domain.VkUser
+import dev.meloda.fast.music.MusicPlayer
+import dev.meloda.fast.music.MusicPlayerHost
 import dev.meloda.fast.navigation.Main
 import dev.meloda.fast.navigation.mainScreen
 import dev.meloda.fast.photoviewer.model.PhotoViewArguments
@@ -444,6 +446,7 @@ fun RootScreen(
                                         }
 
                                         SettingsNavigationIntent.LogOut -> {
+                                            MusicPlayer.stop()
                                             navController.navigateToAuth(true)
                                         }
                                     }
@@ -457,6 +460,8 @@ fun RootScreen(
                             onDismiss = { photoViewerInfo = null },
                             arguments = photoViewerInfo,
                         )
+
+                        MusicPlayerHost()
 
                         CaptchaScreen(
                             captchaRedirectUri = captchaRedirectUri,

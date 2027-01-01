@@ -106,6 +106,7 @@ The application is also a personal engineering project used to explore and apply
 ### Media and people
 
 - In-app photo viewer with zoom and saving to the gallery
+- Music player with a queue, background playback and a mini player
 - External media opening with confirmation for external links
 - Contact card: attachments, notifications, blocking and the friends of a person
 - Friend list with sorting and the time they were last online
@@ -138,6 +139,7 @@ app
 │   ├── friends
 │   ├── languagepicker
 │   ├── messageshistory
+│   ├── music
 │   ├── photoviewer
 │   ├── profile
 │   └── settings

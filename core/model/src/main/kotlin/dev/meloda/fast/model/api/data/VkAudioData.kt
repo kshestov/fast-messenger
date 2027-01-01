@@ -10,12 +10,12 @@ data class VkAudioData(
     @Json(name = "title") val title: String,
     @Json(name = "artist") val artist: String,
     @Json(name = "duration") val duration: Int,
-    @Json(name = "url") val url: String,
-    @Json(name = "date") val date: Int,
+    @Json(name = "url") val url: String = "",
+    @Json(name = "date") val date: Int = 0,
     @Json(name = "owner_id") val ownerId: Long,
     @Json(name = "access_key") val accessKey: String?,
-    @Json(name = "is_explicit") val isExplicit: Boolean,
-    @Json(name = "is_focus_track") val isFocusTrack: Boolean,
+    @Json(name = "is_explicit") val isExplicit: Boolean = false,
+    @Json(name = "is_focus_track") val isFocusTrack: Boolean = false,
     @Json(name = "is_licensed") val isLicensed: Boolean?,
     @Json(name = "genre_id") val genreId: Long?,
     @Json(name = "album") val album: Album?,
@@ -26,14 +26,14 @@ data class VkAudioData(
         @Json(name = "id") val id: Long,
         @Json(name = "title") val title: String,
         @Json(name = "owner_id") val ownerId: Long,
-        @Json(name = "access_key") val accessKey: String,
+        @Json(name = "access_key") val accessKey: String?,
         @Json(name = "thumb") val thumb: Thumb?
     ) {
 
         @JsonClass(generateAdapter = true)
         data class Thumb(
-            @Json(name = "width") val width: Int,
-            @Json(name = "height") val height: Int,
+            @Json(name = "width") val width: Int?,
+            @Json(name = "height") val height: Int?,
             @Json(name = "photo_34") val photo34: String?,
             @Json(name = "photo_68") val photo68: String?,
             @Json(name = "photo_135") val photo135: String?,
@@ -51,6 +51,7 @@ data class VkAudioData(
         artist = artist,
         url = url,
         duration = duration,
-        accessKey = accessKey
+        accessKey = accessKey,
+        coverUrl = album?.thumb?.run { photo600 ?: photo1200 ?: photo300 ?: photo270 ?: photo135 }
     )
 }

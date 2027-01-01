@@ -1,6 +1,7 @@
 package dev.meloda.fast.chatmaterials.presentation.materials
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -39,6 +40,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,6 +50,8 @@ import dev.chrisbanes.haze.hazeSource
 import dev.meloda.fast.chatmaterials.model.ChatMaterialsScreenState
 import dev.meloda.fast.chatmaterials.model.UiChatMaterial
 import dev.meloda.fast.model.BaseError
+import dev.meloda.fast.music.MusicPlayer
+import dev.meloda.fast.music.isTrackPlaying
 import dev.meloda.fast.ui.R
 import dev.meloda.fast.ui.basic.ContentAlpha
 import dev.meloda.fast.ui.basic.LocalContentAlpha
@@ -76,6 +80,10 @@ fun AudioMaterialsScreen(
     val hazeState = LocalHazeState.current
     val currentTheme = LocalThemeConfig.current
     val listState = rememberLazyListState()
+    val context = LocalContext.current
+    val tracks = remember(screenState.materials) {
+        screenState.materials.filterIsInstance<UiChatMaterial.Audio>().map { it.audio }
+    }
     val pullToRefreshState = rememberPullToRefreshState()
 
     LaunchedEffect(listState) {
@@ -141,10 +149,12 @@ fun AudioMaterialsScreen(
                     }
                     items(screenState.materials) { item ->
                         item as UiChatMaterial.Audio
+                        val isPlaying = isTrackPlaying(item.audio)
 
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .clickable { MusicPlayer.open(context, item.audio, tracks) }
                                 .heightIn(min = 64.dp)
                                 .padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -153,10 +163,18 @@ fun AudioMaterialsScreen(
                                 modifier = Modifier
                                     .clip(CircleShape)
                                     .background(MaterialTheme.colorScheme.primary)
+                                    .clickable {
+                                        MusicPlayer.toggle(context, item.audio, tracks)
+                                    }
                                     .size(42.dp)
                                     .padding(4.dp),
-                                painter = painterResource(R.drawable.ic_play_arrow_fill_round_24),
-                                contentDescription = null,
+                                painter = painterResource(
+                                    if (isPlaying) R.drawable.ic_pause_round_24
+                                    else R.drawable.ic_play_arrow_fill_round_24
+                                ),
+                                contentDescription = stringResource(
+                                    if (isPlaying) R.string.music_pause else R.string.music_play
+                                ),
                                 tint = contentColorFor(MaterialTheme.colorScheme.primary)
                             )
 

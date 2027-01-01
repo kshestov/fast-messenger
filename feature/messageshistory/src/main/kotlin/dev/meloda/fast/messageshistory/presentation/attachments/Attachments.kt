@@ -208,7 +208,9 @@ fun Attachments(
                 AttachmentType.AUDIO -> {
                     Audio(
                         item = attachment as VkAudioDomain,
-                        modifier = Modifier
+                        modifier = Modifier,
+                        tracks = nonPreviewAttachments.filterIsInstance<VkAudioDomain>(),
+                        onLongClick = { currentOnLongClick(attachment) }
                     )
                 }
 

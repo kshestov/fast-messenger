@@ -1,6 +1,7 @@
 package dev.meloda.fast.messageshistory.presentation.attachments
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,10 +22,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.meloda.fast.model.api.domain.VkAudioDomain
+import dev.meloda.fast.music.MusicPlayer
+import dev.meloda.fast.music.isTrackPlaying
 import dev.meloda.fast.ui.R
 import dev.meloda.fast.ui.basic.ContentAlpha
 import dev.meloda.fast.ui.basic.LocalContentAlpha
@@ -33,11 +38,21 @@ import java.util.Locale
 @Composable
 fun Audio(
     modifier: Modifier = Modifier,
-    item: VkAudioDomain
+    item: VkAudioDomain,
+    /** All the tracks of the message, they play one after another. */
+    tracks: List<VkAudioDomain> = listOf(item),
+    onLongClick: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val isPlaying = isTrackPlaying(item)
+
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .combinedClickable(
+                onLongClick = onLongClick,
+                onClick = { MusicPlayer.open(context, item, tracks) }
+            )
             .heightIn(min = 56.dp)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -46,10 +61,19 @@ fun Audio(
             modifier = Modifier
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primary)
+                .combinedClickable(
+                    onLongClick = onLongClick,
+                    onClick = { MusicPlayer.toggle(context, item, tracks) }
+                )
                 .size(36.dp)
                 .padding(4.dp),
-            painter = painterResource(R.drawable.ic_play_arrow_fill_round_24),
-            contentDescription = null,
+            painter = painterResource(
+                if (isPlaying) R.drawable.ic_pause_round_24
+                else R.drawable.ic_play_arrow_fill_round_24
+            ),
+            contentDescription = stringResource(
+                if (isPlaying) R.string.music_pause else R.string.music_play
+            ),
             tint = contentColorFor(MaterialTheme.colorScheme.primary)
         )
 

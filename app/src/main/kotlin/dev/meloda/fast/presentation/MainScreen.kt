@@ -75,6 +75,7 @@ import dev.meloda.fast.common.ImmutableList
 import dev.meloda.fast.common.share.ShareInbox
 import dev.meloda.fast.domain.ForwardInbox
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.meloda.fast.music.MiniPlayer
 import dev.meloda.fast.ui.R
 import androidx.compose.ui.unit.sp
 
@@ -155,6 +156,8 @@ fun MainScreen(
                         }
                     )
                 }
+
+                MiniPlayer()
 
                 Row(
                     modifier = Modifier

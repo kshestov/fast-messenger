@@ -85,7 +85,8 @@ fun VkAttachmentHistoryMessage.asPresentation(): UiChatMaterial? =
                 previewUrl = null,
                 title = attachment.title,
                 artist = attachment.artist,
-                duration = formattedDuration
+                duration = formattedDuration,
+                audio = attachment
             )
         }
 
