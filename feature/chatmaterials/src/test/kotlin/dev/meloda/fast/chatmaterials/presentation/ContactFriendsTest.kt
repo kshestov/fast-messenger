@@ -18,12 +18,15 @@ import dev.meloda.fast.chatmaterials.model.ContactFriendsState
 import dev.meloda.fast.common.provider.ResourceProviderImpl
 import dev.meloda.fast.data.State
 import dev.meloda.fast.datastore.AppSettings
+import dev.meloda.fast.domain.FriendChange
 import dev.meloda.fast.domain.FriendsUseCase
 import dev.meloda.fast.model.FriendsInfo
 import dev.meloda.fast.model.api.data.VkUserData
+import dev.meloda.fast.model.api.domain.FriendStatus
 import dev.meloda.fast.model.api.domain.VkUser
 import dev.meloda.fast.network.VkErrorCode
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -49,6 +52,11 @@ class ContactFriendsTest {
         State.Success(listOf(user(1, "Anna"), user(2, "Boris"), user(3, "Annette")))
 
     private val useCase = object : FriendsUseCase {
+        override val friendChanges = MutableSharedFlow<FriendChange>(extraBufferCapacity = 1)
+
+        override fun setFriend(userId: Long, isFriend: Boolean): Flow<State<FriendStatus>> =
+            error("Not used")
+
         override fun getFriendsOf(userId: Long): Flow<State<List<VkUser>>> {
             requested += userId
             return flowOf(State.Loading, answer)

@@ -1,5 +1,6 @@
 package dev.meloda.fast.network.service.friends
 
+import dev.meloda.fast.model.api.responses.DeleteFriendResponse
 import dev.meloda.fast.model.api.responses.GetFriendsResponse
 import dev.meloda.fast.network.ApiResponse
 import dev.meloda.fast.network.RestApiError
@@ -21,4 +22,16 @@ interface FriendsService {
     suspend fun getOnlineFriends(
         @FieldMap params: Map<String, String>
     ): ApiResult<ApiResponse<List<Long>>, RestApiError>
+
+    @FormUrlEncoded
+    @POST(FriendsUrls.ADD)
+    suspend fun add(
+        @FieldMap params: Map<String, String>
+    ): ApiResult<ApiResponse<Int>, RestApiError>
+
+    @FormUrlEncoded
+    @POST(FriendsUrls.DELETE)
+    suspend fun delete(
+        @FieldMap params: Map<String, String>
+    ): ApiResult<ApiResponse<DeleteFriendResponse>, RestApiError>
 }

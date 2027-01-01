@@ -2,6 +2,7 @@ package dev.meloda.fast.model.api.data
 
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
+import dev.meloda.fast.model.api.domain.FriendStatus
 import dev.meloda.fast.model.api.domain.OnlineStatus
 import dev.meloda.fast.model.api.domain.VkUser
 
@@ -25,7 +26,9 @@ data class VkUserData(
     @Json(name = "screen_name") val screenName: String = "",
     @Json(name = "bdate") val birthday: String?,
     @Json(name = "mobile_phone") val mobilePhone: String? = null,
-    @Json(name = "blacklisted_by_me") val blacklistedByMe: Int? = null
+    @Json(name = "blacklisted_by_me") val blacklistedByMe: Int? = null,
+    @Json(name = "friend_status") val friendStatus: Int? = null,
+    @Json(name = "can_send_friend_request") val canSendFriendRequest: Int? = null
     //...other fields
 ) {
 
@@ -66,7 +69,9 @@ data class VkUserData(
         sex = sex,
         screenName = screenName,
         mobilePhone = mobilePhone,
-        isBlacklisted = blacklistedByMe?.let { it == 1 }
+        isBlacklisted = blacklistedByMe?.let { it == 1 },
+        friendStatus = friendStatus?.let(FriendStatus::parse)
+            ?.takeUnless { it == FriendStatus.NONE && canSendFriendRequest == 0 }
     )
 }
 

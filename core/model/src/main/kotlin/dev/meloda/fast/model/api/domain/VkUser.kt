@@ -22,6 +22,8 @@ data class VkUser(
     val mobilePhone: String? = null,
     /** In the blacklist of the current user. Null when the field was not asked for. */
     val isBlacklisted: Boolean? = null,
+    /** Null when the field was not asked for and for a stranger who takes no requests. */
+    val friendStatus: FriendStatus? = null,
 ) {
     override fun toString() = fullName
 

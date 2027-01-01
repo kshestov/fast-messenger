@@ -19,6 +19,7 @@ import dev.meloda.fast.data.processState
 import dev.meloda.fast.datastore.AppSettings
 import dev.meloda.fast.domain.AccountUseCase
 import dev.meloda.fast.domain.DocumentOpener
+import dev.meloda.fast.domain.FriendsUseCase
 import dev.meloda.fast.domain.LoadConvosByIdUseCase
 import dev.meloda.fast.domain.LoadUserByIdUseCase
 import dev.meloda.fast.domain.LongPollEventsHandler
@@ -26,6 +27,7 @@ import dev.meloda.fast.domain.util.extractAvatar
 import dev.meloda.fast.domain.util.extractTitle
 import dev.meloda.fast.domain.util.formatStatus
 import dev.meloda.fast.model.LongPollParsedEvent
+import dev.meloda.fast.model.api.domain.FriendStatus
 import dev.meloda.fast.model.api.domain.VkConvo
 import dev.meloda.fast.model.api.domain.VkFileDomain
 import dev.meloda.fast.model.api.domain.VkUser
@@ -40,6 +42,7 @@ class ContactViewModel(
     private val loadConvosByIdUseCase: LoadConvosByIdUseCase,
     private val loadUserByIdUseCase: LoadUserByIdUseCase,
     private val accountUseCase: AccountUseCase,
+    private val friendsUseCase: FriendsUseCase,
     private val resourceProvider: ResourceProvider,
     private val applicationContext: Context,
     private val eventsHandler: LongPollEventsHandler,
@@ -62,6 +65,7 @@ class ContactViewModel(
     private var user: VkUser? = VkMemoryCache.getUser(peerId)
     private var isMuteRequested = false
     private var isBlacklistRequested = false
+    private var isFriendRequested = false
 
     init {
         syncState()
@@ -122,12 +126,42 @@ class ContactViewModel(
                         ).show()
                     },
                     success = {
-                        user = user?.copy(isBlacklisted = isBlacklisted)
-                            ?.also { VkMemoryCache[it.id] = it }
-                        syncState()
+                        // VK takes a blocked person out of the friends
+                        updateUser { it.copy(isBlacklisted = isBlacklisted, friendStatus = null) }
+                        if (!isBlacklisted) loadUser()
                     }
                 )
             }
+    }
+
+    /** Adds a friend, or deletes one or the request sent. */
+    fun onFriendClicked() {
+        val isFriend = when (_screenState.value.friendStatus ?: return) {
+            FriendStatus.NONE, FriendStatus.REQUEST_RECEIVED -> true
+            FriendStatus.REQUEST_SENT, FriendStatus.FRIEND -> false
+        }
+        if (isFriendRequested) return
+        isFriendRequested = true
+
+        friendsUseCase.setFriend(userId = peerId, isFriend = isFriend)
+            .listenValue(viewModelScope) { state ->
+                state.processState(
+                    any = { isFriendRequested = false },
+                    error = {
+                        Toast.makeText(
+                            applicationContext,
+                            R.string.contact_friend_failed,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    },
+                    success = { status -> updateUser { it.copy(friendStatus = status) } }
+                )
+            }
+    }
+
+    private fun updateUser(change: (VkUser) -> VkUser) {
+        user = user?.let(change)?.also { VkMemoryCache[it.id] = it }
+        syncState()
     }
 
     private fun setMuted(isMuted: Boolean) {
@@ -155,7 +189,8 @@ class ContactViewModel(
     private fun loadUser() {
         loadUserByIdUseCase(
             userId = peerId,
-            fields = "${VkConstants.USER_FIELDS},contacts,blacklisted_by_me"
+            fields = "${VkConstants.USER_FIELDS},contacts,blacklisted_by_me," +
+                    "friend_status,can_send_friend_request"
         ).listenValue(viewModelScope) { state ->
             state.processState(
                 error = {},
@@ -204,7 +239,8 @@ class ContactViewModel(
                     else -> "https://vk.com/club${-peerId}"
                 },
                 isMuted = if (isSelf) null else convo?.isMuted,
-                isBlacklisted = isBlacklisted
+                isBlacklisted = isBlacklisted,
+                friendStatus = user?.friendStatus?.takeIf { !isSelf && isBlacklisted != true }
             )
         }
     }

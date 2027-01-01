@@ -5,16 +5,19 @@ import com.slack.eithernet.ApiResult
 import dev.meloda.fast.data.State
 import dev.meloda.fast.data.api.users.UsersRepository
 import dev.meloda.fast.datastore.UserSettings
+import dev.meloda.fast.domain.FriendChange
 import dev.meloda.fast.domain.FriendsUseCase
 import dev.meloda.fast.domain.LoadUsersByIdsUseCase
 import dev.meloda.fast.domain.SearchUsersUseCase
 import dev.meloda.fast.friends.model.FriendsSearchResults
 import dev.meloda.fast.model.FriendsInfo
 import dev.meloda.fast.model.api.data.VkUserData
+import dev.meloda.fast.model.api.domain.FriendStatus
 import dev.meloda.fast.model.api.domain.VkUser
 import dev.meloda.fast.network.RestApiErrorDomain
 import dev.meloda.fast.ui.model.vk.UiFriend
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
@@ -38,11 +41,17 @@ class FriendsSearchTest {
     private var isOffline = false
 
     // The first page has 30 friends, the one to find is further.
-    private val friends = List(40) { user(it + 1L, "Друг$it") } + user(100, "Иван")
+    private var friends = List(40) { user(it + 1L, "Друг$it") } + user(100, "Иван")
+    private val changes = MutableSharedFlow<FriendChange>(extraBufferCapacity = 1)
     private val people = listOf(user(100, "Иван"), user(200, "Иванна"))
 
     private val viewModel = FriendsViewModelImpl(
         friendsUseCase = object : FriendsUseCase {
+            override val friendChanges = changes
+
+            override fun setFriend(userId: Long, isFriend: Boolean): Flow<State<FriendStatus>> =
+                error("Not used")
+
             override fun getFriends(order: String, count: Int?, offset: Int?): Flow<State<List<VkUser>>> =
                 flowOf(State.Loading, State.Success(friends.drop(offset ?: 0).take(count ?: 0)))
 
@@ -139,6 +148,25 @@ class FriendsSearchTest {
         viewModel.onSearchRetry()
         val results = awaitResults { !it.isFailed && !it.isLoading }
         assertEquals(listOf(200L), results.people.ids())
+    }
+
+    @Test
+    fun `a friend added or deleted on the card changes the list and the search`() {
+        viewModel.onSearchOpened()
+        viewModel.onSearchQueryChanged("иван")
+        awaitResults { !it.isLoading && it.people.isNotEmpty() }
+
+        changes.tryEmit(FriendChange(userId = 100, isFriend = false))
+        // Found as a stranger now
+        awaitResults { it.friends.isEmpty() && it.people.ids() == listOf(100L, 200L) }
+
+        changes.tryEmit(FriendChange(userId = 1, isFriend = false))
+        friends = listOf(user(200, "Иванна")) + friends
+        awaitResults { viewModel.screenState.value.friends.none { it.userId == 1L } }
+
+        changes.tryEmit(FriendChange(userId = 200, isFriend = true))
+        awaitResults { 200L in it.friends.ids() && 200L !in it.people.ids() }
+        assertEquals(200L, viewModel.screenState.value.friends.first().userId)
     }
 
     @Test

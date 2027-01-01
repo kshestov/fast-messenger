@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import dev.meloda.fast.chatmaterials.model.ContactScreenState
 import dev.meloda.fast.chatmaterials.util.dialablePhone
+import dev.meloda.fast.model.api.domain.FriendStatus
 import dev.meloda.fast.ui.R
 import dev.meloda.fast.ui.components.ExternalLinks
 import dev.meloda.fast.ui.components.MaterialDialog
@@ -57,6 +58,7 @@ internal fun ContactHeader(
     state: ContactScreenState,
     onChatClicked: () -> Unit,
     onMuteClicked: () -> Unit,
+    onFriendClicked: () -> Unit,
     onBlacklistClicked: () -> Unit,
     onAvatarClicked: (url: String) -> Unit,
     modifier: Modifier = Modifier
@@ -172,31 +174,68 @@ internal fun ContactHeader(
         }
 
         state.phone?.let { phone ->
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 12.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { context.dial(phone) }
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_call_round_24),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.width(16.dp))
-                Text(
-                    text = phone,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
+            HeaderRow(
+                iconResId = R.drawable.ic_call_round_24,
+                title = phone,
+                color = MaterialTheme.colorScheme.primary,
+                onClick = { context.dial(phone) }
+            )
+        }
+
+        state.friendStatus?.let { status ->
+            FriendRow(status = status, onConfirmed = onFriendClicked)
         }
 
         state.isBlacklisted?.let { isBlacklisted ->
             BlacklistRow(isBlacklisted = isBlacklisted, onConfirmed = onBlacklistClicked)
         }
+    }
+}
+
+/** Only deleting a friend asks first: a request is easy to send or take back. */
+@Composable
+private fun FriendRow(
+    status: FriendStatus,
+    onConfirmed: () -> Unit
+) {
+    var isDialogShown by rememberSaveable { mutableStateOf(false) }
+
+    when (status) {
+        FriendStatus.NONE, FriendStatus.REQUEST_RECEIVED -> HeaderRow(
+            iconResId = R.drawable.ic_person_add_round_24,
+            title = stringResource(R.string.contact_friend_add),
+            color = MaterialTheme.colorScheme.primary,
+            onClick = onConfirmed
+        )
+
+        FriendStatus.REQUEST_SENT -> HeaderRow(
+            iconResId = R.drawable.ic_person_remove_round_24,
+            title = stringResource(R.string.contact_friend_cancel_request),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            onClick = onConfirmed
+        )
+
+        FriendStatus.FRIEND -> HeaderRow(
+            iconResId = R.drawable.ic_person_remove_round_24,
+            title = stringResource(R.string.contact_friend_delete),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            onClick = { isDialogShown = true }
+        )
+    }
+
+    if (isDialogShown) {
+        MaterialDialog(
+            onDismissRequest = { isDialogShown = false },
+            title = stringResource(R.string.contact_friend_delete_confirm_title),
+            text = stringResource(R.string.contact_friend_delete_confirm_text),
+            confirmText = stringResource(R.string.contact_friend_delete_confirm),
+            confirmAction = {
+                isDialogShown = false
+                onConfirmed()
+            },
+            confirmContainerColor = MaterialTheme.colorScheme.error,
+            cancelText = stringResource(R.string.cancel)
+        )
     }
 }
 
@@ -207,32 +246,17 @@ private fun BlacklistRow(
     onConfirmed: () -> Unit
 ) {
     var isDialogShown by rememberSaveable { mutableStateOf(false) }
-    val color = if (isBlacklisted) MaterialTheme.colorScheme.primary
-    else MaterialTheme.colorScheme.error
 
-    HorizontalDivider(modifier = Modifier.padding(horizontal = 12.dp))
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { if (isBlacklisted) onConfirmed() else isDialogShown = true }
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_block_round_24),
-            contentDescription = null,
-            tint = color
-        )
-        Spacer(modifier = Modifier.width(16.dp))
-        Text(
-            text = stringResource(
-                if (isBlacklisted) R.string.contact_blacklist_remove
-                else R.string.contact_blacklist_add
-            ),
-            style = MaterialTheme.typography.bodyLarge,
-            color = color
-        )
-    }
+    HeaderRow(
+        iconResId = R.drawable.ic_block_round_24,
+        title = stringResource(
+            if (isBlacklisted) R.string.contact_blacklist_remove
+            else R.string.contact_blacklist_add
+        ),
+        color = if (isBlacklisted) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.error,
+        onClick = { if (isBlacklisted) onConfirmed() else isDialogShown = true }
+    )
 
     if (isDialogShown) {
         MaterialDialog(
@@ -247,6 +271,32 @@ private fun BlacklistRow(
             confirmContainerColor = MaterialTheme.colorScheme.error,
             cancelText = stringResource(R.string.cancel)
         )
+    }
+}
+
+/** A line under the buttons, with a divider over it. */
+@Composable
+private fun HeaderRow(
+    iconResId: Int,
+    title: String,
+    color: Color,
+    onClick: () -> Unit
+) {
+    HorizontalDivider(modifier = Modifier.padding(horizontal = 12.dp))
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = painterResource(iconResId),
+            contentDescription = null,
+            tint = color
+        )
+        Spacer(modifier = Modifier.width(16.dp))
+        Text(text = title, style = MaterialTheme.typography.bodyLarge, color = color)
     }
 }
 

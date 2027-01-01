@@ -2,6 +2,7 @@ package dev.meloda.fast.chatmaterials.model
 
 import androidx.compose.runtime.Immutable
 import dev.meloda.fast.common.model.UiImage
+import dev.meloda.fast.model.api.domain.FriendStatus
 import dev.meloda.fast.ui.R
 
 /** The header over the attachments: who or what the chat is with. */
@@ -20,6 +21,8 @@ data class ContactScreenState(
     val isMuted: Boolean? = null,
     /** Null until it is known and for anyone but other users. */
     val isBlacklisted: Boolean? = null,
+    /** Null until it is known and when there is nothing to offer. */
+    val friendStatus: FriendStatus? = null,
     val isChatButtonVisible: Boolean = false,
     /** Only people have friends. */
     val areFriendsShown: Boolean = false

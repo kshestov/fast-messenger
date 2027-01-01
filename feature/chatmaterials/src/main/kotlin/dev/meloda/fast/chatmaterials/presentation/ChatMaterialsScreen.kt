@@ -80,6 +80,7 @@ fun ChatMaterialsRoute(
         onPhotoClicked = onPhotoClicked,
         onFileClicked = viewModel::onFileClicked,
         onMuteClicked = viewModel::onMuteClicked,
+        onContactFriendClicked = viewModel::onFriendClicked,
         onBlacklistClicked = viewModel::onBlacklistClicked,
         onChatClicked = { ifResumed { onNavigateToChat(viewModel.peerId) } },
         onFriendClicked = { userId -> ifResumed { onNavigateToContact(userId) } },
@@ -95,6 +96,7 @@ fun ChatMaterialsScreen(
     onPhotoClicked: (urls: List<String>, index: Int) -> Unit = { _, _ -> },
     onFileClicked: (VkFileDomain) -> Unit = {},
     onMuteClicked: () -> Unit = {},
+    onContactFriendClicked: () -> Unit = {},
     onBlacklistClicked: () -> Unit = {},
     onChatClicked: () -> Unit = {},
     onFriendClicked: (userId: Long) -> Unit = {},
@@ -177,6 +179,7 @@ fun ChatMaterialsScreen(
                 state = contactState,
                 onChatClicked = onChatClicked,
                 onMuteClicked = onMuteClicked,
+                onFriendClicked = onContactFriendClicked,
                 onBlacklistClicked = onBlacklistClicked,
                 onAvatarClicked = { url -> onPhotoClicked(listOf(url), 0) }
             )

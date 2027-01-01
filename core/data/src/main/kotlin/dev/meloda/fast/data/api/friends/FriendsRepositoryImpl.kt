@@ -8,6 +8,7 @@ import dev.meloda.fast.database.dao.UserDao
 import dev.meloda.fast.model.FriendsInfo
 import dev.meloda.fast.model.api.data.VkContactData
 import dev.meloda.fast.model.api.data.VkUserData
+import dev.meloda.fast.model.api.domain.FriendStatus
 import dev.meloda.fast.model.api.domain.VkUser
 import dev.meloda.fast.model.api.domain.asEntity
 import dev.meloda.fast.model.api.requests.GetFriendsRequest
@@ -113,6 +114,30 @@ class FriendsRepositoryImpl(
         service.getOnlineFriends(requestModel.map).mapApiDefault()
     }
 
+    override suspend fun addFriend(
+        userId: Long
+    ): ApiResult<FriendStatus, RestApiErrorDomain> = withContext(Dispatchers.IO) {
+        service.add(mapOf("user_id" to userId.toString())).mapApiResult(
+            successMapper = { response ->
+                if (response.requireResponse() == REQUEST_ACCEPTED) FriendStatus.FRIEND
+                else FriendStatus.REQUEST_SENT
+            },
+            errorMapper = { error -> error?.toDomain() }
+        )
+    }
+
+    override suspend fun deleteFriend(
+        userId: Long
+    ): ApiResult<FriendStatus, RestApiErrorDomain> = withContext(Dispatchers.IO) {
+        service.delete(mapOf("user_id" to userId.toString())).mapApiResult(
+            successMapper = { response ->
+                response.requireResponse()
+                FriendStatus.NONE
+            },
+            errorMapper = { error -> error?.toDomain() }
+        )
+    }
+
     override suspend fun storeUsers(users: List<VkUser>) = withContext(Dispatchers.IO) {
         dao.insertAll(users.map(VkUser::asEntity))
     }
@@ -120,5 +145,8 @@ class FriendsRepositoryImpl(
     private companion object {
         // Limit of friends.get.
         const val MAX_FRIENDS_PER_REQUEST = 5000
+
+        // Answer of friends.add; the other ones mean that a request was sent.
+        const val REQUEST_ACCEPTED = 2
     }
 }

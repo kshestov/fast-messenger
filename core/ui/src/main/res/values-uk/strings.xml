@@ -276,6 +276,13 @@
     <string name="contact_friends_none">Друзів немає</string>
     <string name="contact_mute_failed">Не вдалося змінити сповіщення</string>
     <string name="chat_muted">Сповіщення вимкнено</string>
+    <string name="contact_friend_add">Додати в друзі</string>
+    <string name="contact_friend_cancel_request">Скасувати заявку в друзі</string>
+    <string name="contact_friend_delete">Видалити з друзів</string>
+    <string name="contact_friend_delete_confirm_title">Видалити з друзів?</string>
+    <string name="contact_friend_delete_confirm_text">Ця людина зникне зі списку друзів. Додати знову можна тут же.</string>
+    <string name="contact_friend_delete_confirm">Видалити</string>
+    <string name="contact_friend_failed">Не вдалося змінити список друзів</string>
     <string name="contact_blacklisted">У чорному списку</string>
     <string name="contact_blacklist_add">Заблокувати</string>
     <string name="contact_blacklist_remove">Розблокувати</string>

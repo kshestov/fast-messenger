@@ -10,6 +10,7 @@ import dev.meloda.fast.data.processState
 import dev.meloda.fast.data.UserConfig
 import dev.meloda.fast.data.VkMemoryCache
 import dev.meloda.fast.datastore.UserSettings
+import dev.meloda.fast.domain.FriendChange
 import dev.meloda.fast.domain.FriendsUseCase
 import dev.meloda.fast.domain.LoadUsersByIdsUseCase
 import dev.meloda.fast.domain.SearchUsersUseCase
@@ -108,8 +109,23 @@ class FriendsViewModelImpl(
 
     init {
         userSettings.useContactNames.listenValue(viewModelScope) { showFriends() }
+        friendsUseCase.friendChanges.listenValue(viewModelScope, ::handleFriendChange)
         loadFriends()
         searchPeople()
+    }
+
+    private fun handleFriendChange(change: FriendChange) {
+        if (change.isFriend) {
+            // Only VK knows the place of a new friend in the list
+            loadFriends(offset = 0)
+            if (searchQuery.value != null) loadAllFriends()
+        } else {
+            friends.update { users -> users.filter { it.id != change.userId } }
+            allFriends.update { all ->
+                all.copy(users = all.users.filter { it.id != change.userId })
+            }
+            showFriends()
+        }
     }
 
     override fun onSearchOpened() {

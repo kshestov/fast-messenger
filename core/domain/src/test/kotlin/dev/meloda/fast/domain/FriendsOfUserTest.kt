@@ -7,6 +7,7 @@ import dev.meloda.fast.data.api.friends.FriendsRepositoryImpl
 import dev.meloda.fast.database.dao.UserDao
 import dev.meloda.fast.model.api.data.VkUserData
 import dev.meloda.fast.model.api.domain.VkUser
+import dev.meloda.fast.model.api.responses.DeleteFriendResponse
 import dev.meloda.fast.model.api.responses.GetFriendsResponse
 import dev.meloda.fast.model.database.VkUserEntity
 import dev.meloda.fast.network.ApiResponse
@@ -43,6 +44,14 @@ class FriendsOfUserTest {
             override suspend fun getOnlineFriends(
                 params: Map<String, String>
             ): ApiResult<ApiResponse<List<Long>>, RestApiError> = error("Not used")
+
+            override suspend fun add(
+                params: Map<String, String>
+            ): ApiResult<ApiResponse<Int>, RestApiError> = error("Not used")
+
+            override suspend fun delete(
+                params: Map<String, String>
+            ): ApiResult<ApiResponse<DeleteFriendResponse>, RestApiError> = error("Not used")
         }
         val result = runBlocking { FriendsRepositoryImpl(service, UnusedDao).getFriendsOf(42) }
         return (result as ApiResult.Success).value

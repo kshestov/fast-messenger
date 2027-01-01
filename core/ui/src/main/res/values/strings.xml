@@ -294,6 +294,13 @@
     <string name="contact_friends_none">No friends</string>
     <string name="contact_mute_failed">Could not change the notifications</string>
     <string name="chat_muted">Notifications are off</string>
+    <string name="contact_friend_add">Add to friends</string>
+    <string name="contact_friend_cancel_request">Cancel the friend request</string>
+    <string name="contact_friend_delete">Remove from friends</string>
+    <string name="contact_friend_delete_confirm_title">Remove from friends?</string>
+    <string name="contact_friend_delete_confirm_text">This person will leave your list of friends. You can add them again here.</string>
+    <string name="contact_friend_delete_confirm">Remove</string>
+    <string name="contact_friend_failed">Could not change the friends</string>
     <string name="contact_blacklisted">In the blacklist</string>
     <string name="contact_blacklist_add">Block</string>
     <string name="contact_blacklist_remove">Unblock</string>
