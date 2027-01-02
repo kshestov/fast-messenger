@@ -2,6 +2,7 @@ package dev.meloda.fast.chatmaterials.presentation.materials
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -139,22 +140,28 @@ fun PhotoMaterialsScreen(
                     }
                     itemsIndexed(items = screenState.materials) { index, item ->
                         item as UiChatMaterial.Photo
-                        AsyncImage(
-                            model = item.previewUrl,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(1f)
-                                .clickable(
-                                    onClick = {
-                                        val urls = screenState.materials
-                                            .map { (it as UiChatMaterial.Photo).fullUrl }
-                                        val (around, position) = urls.around(index)
-                                        onPhotoClicked(around, position)
-                                    }
-                                )
-                        )
+                        Box {
+                            AsyncImage(
+                                model = item.previewUrl,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(1f)
+                                    .clickable(
+                                        onClick = {
+                                            val urls = screenState.materials
+                                                .map { (it as UiChatMaterial.Photo).fullUrl }
+                                            val (around, position) = urls.around(index)
+                                            onPhotoClicked(around, position)
+                                        }
+                                    )
+                            )
+                            PictureBadge(
+                                text = item.date(),
+                                modifier = Modifier.align(Alignment.BottomEnd)
+                            )
+                        }
                     }
                     item(span = { GridItemSpan(3) }) {
                         Column(

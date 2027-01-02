@@ -160,7 +160,7 @@ fun LinkMaterialsScreen(
                                 .fillMaxWidth()
                                 .clickable { ExternalLinks.open(item.url) }
                                 .heightIn(min = 72.dp)
-                                .padding(horizontal = 16.dp),
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             var errorLoading by remember {
@@ -232,6 +232,12 @@ fun LinkMaterialsScreen(
                                         },
                                         maxLines = if (item.title != null) 1 else 2,
                                         overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                LocalContentAlpha(alpha = ContentAlpha.medium) {
+                                    Text(
+                                        text = item.date(),
+                                        style = MaterialTheme.typography.bodySmall
                                     )
                                 }
                             }

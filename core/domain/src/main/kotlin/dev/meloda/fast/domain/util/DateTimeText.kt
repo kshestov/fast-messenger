@@ -12,7 +12,6 @@ fun formatDateTime(
     timeMillis: Long,
     nowMillis: Long = System.currentTimeMillis()
 ): String {
-    val locale = resources.configuration.locales[0] ?: Locale.getDefault()
     val moment = Calendar.getInstance().apply { timeInMillis = timeMillis }
     val now = Calendar.getInstance().apply { timeInMillis = nowMillis }
     val time = DateFormat.format("HH:mm", moment).toString()
@@ -28,9 +27,22 @@ fun formatDateTime(
             resources.getString(R.string.user_status_yesterday_at, time)
 
         else -> {
-            val pattern = if (moment.get(Calendar.YEAR) == now.get(Calendar.YEAR)) "d MMM" else "d MMM yyyy"
-            val date = DateFormat.format(DateFormat.getBestDateTimePattern(locale, pattern), moment)
+            val date = formatDate(resources, timeMillis, nowMillis)
             resources.getString(R.string.user_status_date_at, date, time)
         }
     }
+}
+
+/** "24 Dec", with the year if it is another one. */
+fun formatDate(
+    resources: Resources,
+    timeMillis: Long,
+    nowMillis: Long = System.currentTimeMillis()
+): String {
+    val locale = resources.configuration.locales[0] ?: Locale.getDefault()
+    val moment = Calendar.getInstance().apply { timeInMillis = timeMillis }
+    val now = Calendar.getInstance().apply { timeInMillis = nowMillis }
+
+    val pattern = if (moment.get(Calendar.YEAR) == now.get(Calendar.YEAR)) "d MMM" else "d MMM yyyy"
+    return DateFormat.format(DateFormat.getBestDateTimePattern(locale, pattern), moment).toString()
 }

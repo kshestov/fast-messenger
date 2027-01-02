@@ -17,6 +17,7 @@ fun VkAttachmentHistoryMessage.asPresentation(): UiChatMaterial? =
             val attachment = this.attachment as VkPhotoDomain
             UiChatMaterial.Photo(
                 cmId = this.cmId,
+                sentAtSeconds = this.date,
                 previewUrl = attachment.getDefault()?.url.orEmpty(),
                 fullUrl = attachment.getMaxSize()?.url.orEmpty()
             )
@@ -48,6 +49,7 @@ fun VkAttachmentHistoryMessage.asPresentation(): UiChatMaterial? =
 
             UiChatMaterial.Video(
                 cmId = this.cmId,
+                sentAtSeconds = this.date,
                 previewUrl = attachment.images.maxByOrNull(VkVideoDomain.VideoImage::width)?.url.orEmpty(),
                 title = attachment.title,
                 views = attachment.views,
@@ -82,6 +84,7 @@ fun VkAttachmentHistoryMessage.asPresentation(): UiChatMaterial? =
 
             UiChatMaterial.Audio(
                 cmId = this.cmId,
+                sentAtSeconds = this.date,
                 previewUrl = null,
                 title = attachment.title,
                 artist = attachment.artist,
@@ -115,6 +118,7 @@ fun VkAttachmentHistoryMessage.asPresentation(): UiChatMaterial? =
 
             UiChatMaterial.File(
                 cmId = this.cmId,
+                sentAtSeconds = this.date,
                 title = attachment.title,
                 previewUrl = previewUrl,
                 size = AndroidUtils.bytesToHumanReadableSize(attachment.size.toDouble()),
@@ -128,6 +132,7 @@ fun VkAttachmentHistoryMessage.asPresentation(): UiChatMaterial? =
 
             UiChatMaterial.Link(
                 cmId = this.cmId,
+                sentAtSeconds = this.date,
                 title = attachment.title,
                 previewUrl = attachment.photo?.getMaxSize()?.url,
                 url = attachment.url,

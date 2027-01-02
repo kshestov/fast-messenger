@@ -196,7 +196,18 @@ fun AudioMaterialsScreen(
                                 }
                             }
 
-                            Text(text = item.duration)
+                            Spacer(modifier = Modifier.width(8.dp))
+
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(text = item.duration)
+                                Spacer(modifier = Modifier.height(2.dp))
+                                LocalContentAlpha(alpha = ContentAlpha.medium) {
+                                    Text(
+                                        text = item.date(),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
                         }
                     }
                     item {

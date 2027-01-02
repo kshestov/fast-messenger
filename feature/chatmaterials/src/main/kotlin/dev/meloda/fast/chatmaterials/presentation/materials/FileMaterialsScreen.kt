@@ -212,7 +212,7 @@ fun FileMaterialsScreen(
                                 Spacer(modifier = Modifier.height(2.dp))
                                 LocalContentAlpha(alpha = ContentAlpha.medium) {
                                     Text(
-                                        text = item.size,
+                                        text = "${item.size} · ${item.date()}",
                                         style = MaterialTheme.typography.bodyMedium
                                     )
                                 }

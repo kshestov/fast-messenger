@@ -1,7 +1,6 @@
 package dev.meloda.fast.chatmaterials.presentation.materials
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -188,24 +187,9 @@ fun VideoMaterialsScreen(
                                     contentScale = ContentScale.Crop
                                 )
 
-                                Text(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .padding(
-                                            end = 4.dp,
-                                            bottom = 4.dp
-                                        )
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(
-                                            MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
-                                        )
-                                        .padding(
-                                            vertical = 1.dp,
-                                            horizontal = 4.dp
-                                        ),
+                                PictureBadge(
                                     text = item.duration,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.background
+                                    modifier = Modifier.align(Alignment.BottomEnd)
                                 )
                             }
 
@@ -221,7 +205,7 @@ fun VideoMaterialsScreen(
                                 Spacer(modifier = Modifier.height(2.dp))
                                 LocalContentAlpha(alpha = ContentAlpha.medium) {
                                     Text(
-                                        text = "${item.views} views",
+                                        text = "${item.views} views · ${item.date()}",
                                         style = MaterialTheme.typography.bodyMedium
                                     )
                                 }
